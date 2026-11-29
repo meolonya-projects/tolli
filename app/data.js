@@ -281,9 +281,10 @@ const VIVACITE = {
 };
 // Niveau par défaut : « Calme », choisi le 25/11 (fiche 14).
 const VIVACITE_DEF = 'calme';
-// Charte de couleurs (fiche 18 : la version saturée de la fiche 14 est devenue la charte de l'app) : les couleurs de
-// l'interface sont dans style.css (:root) ; celles de la carte (ciel, prairie, collines, lagon, sable, décors) sont avivées
-// de CARTE_SAT (1 : telles quelles) ; les animaux gardent leur robe.
+// Charte de couleurs (version F, choisie le 29/11) : les couleurs de l'interface sont dans style.css (:root) ; celles de
+// la carte (ciel, prairie, collines, lagon, sable, décors) sont avivées de CARTE_SAT (1 : telles quelles) ; les animaux
+// gardent leur robe. Prairie et collines verdies : un vert franc, ni jaune ni bleu (ZONES ; une fois avivées, repères
+// #5FB866 et #9BD995) ; ciel du jour et lagon : #BFEFE1 une fois avivés.
 const CARTE_SAT = 1.35;
 // Ce qu'un gourmand grignote : les plantes (décors qui poussent et ceux de la boutique), sur terre et sous la mer.
 const PLANTES = ['fleurs', 'buisson', 'arbre', 'algue', 'corail'];
@@ -1413,12 +1414,12 @@ const ZONES = {
       k: 'ferme',
       sol: {
         colline: [
-          ['#d3c095', '#b9d3a6'],
-          ['#dcc89b', '#97be86']
+          ['#d3c095', '#b9dcb5'],
+          ['#dcc89b', '#a2d09e']
         ],
-        pre: ['#e8d4a4', '#aacb95'],
-        pre2: ['#dfc994', '#8fb97e'],
-        herbe: '#5e8752'
+        pre: ['#e8d4a4', '#86bd88'],
+        pre2: ['#dfc994', '#6bac70'],
+        herbe: '#498552'
       },
       fond: [],
       cadeau: 'epouvantail'
@@ -1427,12 +1428,12 @@ const ZONES = {
       k: 'prairie',
       sol: {
         colline: [
-          ['#d8c79a', '#c6dca2'],
-          ['#dccb98', '#a7cf88']
+          ['#d8c79a', '#bddfb9'],
+          ['#dccb98', '#a6d3a2']
         ],
-        pre: ['#e9d8a6', '#b9d899'],
-        pre2: ['#e0cd96', '#9fcd84'],
-        herbe: '#5f904f'
+        pre: ['#e9d8a6', '#8fc48d'],
+        pre2: ['#e0cd96', '#73b374'],
+        herbe: '#4e8a52'
       },
       fond: [
         ['buisson', 34, 40, 0.9],
@@ -1447,12 +1448,12 @@ const ZONES = {
       k: 'verger',
       sol: {
         colline: [
-          ['#d2bf96', '#b3cf9b'],
-          ['#d9c496', '#8fb87f']
+          ['#d2bf96', '#b1d5ad'],
+          ['#d9c496', '#97c895']
         ],
-        pre: ['#e6d2a2', '#a3c68e'],
-        pre2: ['#dcc690', '#86b276'],
-        herbe: '#567f4b'
+        pre: ['#e6d2a2', '#7cb680'],
+        pre2: ['#dcc690', '#61a369'],
+        herbe: '#447c4c'
       },
       fond: [
         ['pommier', 26, 42, 0.75],
@@ -1468,7 +1469,7 @@ const ZONES = {
       k: 'lagon',
       sol: {
         mer: [
-          ['#a9b5ad', '#bfe6df'],
+          ['#a9b5ad', '#c5e9de'],
           ['#56645f', '#4e9aa6']
         ],
         sable: ['#9a917c', '#f1ddb0']
@@ -1606,8 +1607,8 @@ const SKY = [
   [0, '#28334d', '#444f6e'],
   [5.5, '#36405f', '#8c86a6'],
   [7, '#f1cbb6', '#f8e8d2'],
-  [10, '#cfe6df', '#f3eedc'],
-  [16, '#d6eae3', '#f4eedd'],
+  [10, '#cbe9e1', '#f3eedc'],
+  [16, '#c5e9de', '#f4eedd'],
   [19, '#f0caa0', '#f7e4bf'],
   [20.5, '#e2ad9c', '#f2d3ae'],
   [22, '#3e4a66', '#727792'],
