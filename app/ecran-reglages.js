@@ -287,19 +287,28 @@ function settings() {
   };
   page(p);
 }
+// Avancer l'horloge du jeu (Jour suivant, +6 heures) : la carte suit, un mot dans la bulle, et la veille à rattraper
+// s'ouvre si la date a changé.
+function plusTard(avance, mot) {
+  avance();
+  save();
+  render();
+  toast(mot);
+  setTimeout(() => {
+    if (veilleDue()) evening();
+  }, 700);
+}
 // Boutons de test (Réglages → Test) : ils ramènent au monde puis agissent ; la date passe par aujourdhui().
 const DEMO = {
-  jour: [
-    'Jour suivant',
-    () => {
-      avancer(S);
-      save();
-      render();
-      toast(`Nouveau jour : ${dateTxt(aujourdhui(S), true)}`);
-      setTimeout(() => {
-        if (veilleDue()) evening();
-      }, 700);
-    }
+  jour: ['Jour suivant', () => plusTard(() => avancer(S), `Nouveau jour : ${dateTxt(aujourdhui(S) + 1, true)}`)],
+  // Cœurs des soins (fiche 20) : un cœur se perd toutes les 6 heures.
+  h6: [
+    '+6 heures',
+    () =>
+      plusTard(
+        () => avancerHeures(S, 6),
+        `6 heures plus tard : ${new Date(heureJeu(S) + 6 * 36e5).toLocaleTimeString('fr-FR', { hour: 'numeric', minute: '2-digit' })}`
+      )
   ],
   ...Object.fromEntries(
     [
@@ -349,7 +358,6 @@ const DEMO = {
     "Avancer d'un an",
     () => {
       avancer(S, 365);
-      anniv(S);
       save();
       render();
       toast('Un an plus tard… regardez les fiches de vos animaux');

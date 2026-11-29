@@ -48,6 +48,7 @@ h1,h2,h3,h4{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.
 .btn{min-height:52px;border:0;border-radius:18px;font:700 var(--t-m) Fredoka,sans-serif;cursor:pointer;background:var(--accent);color:var(--on-accent);box-shadow:0 4px 0 var(--accent-d);padding:6px 10px}
 .btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 0 var(--line)}
 .btn:active{transform:translateY(2px);box-shadow:none}
+.btn:disabled{background:var(--line);color:var(--soft);box-shadow:none;transform:none;cursor:default}
 .btn:focus-visible,.chip:focus-visible,input:focus-visible,.step button:focus-visible,.bascule button:focus-visible,.jauge:focus-visible,.tabbar button:focus-visible,.link:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .demo{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:var(--t-s);color:var(--soft);align-items:center}
 .demo button{background:none;border:1px dashed var(--soft);color:var(--soft);border-radius:999px;padding:6px 12px;font:600 var(--t-s) Nunito;cursor:pointer;min-height:36px}
@@ -237,6 +238,8 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .mbulle rect,.mbulle path{fill:var(--card);stroke:var(--second);stroke-width:1.2}.mbulle circle{fill:var(--soft)}
 .mbulle>g{animation:flotte 2.4s ease-in-out infinite}@keyframes flotte{50%{transform:translateY(-2px)}}
 .calme .mbulle>g{animation:none}
+.nuage path,.nuage circle{fill:var(--card);stroke:var(--soft);stroke-width:.8}.nuage .nc path{fill:#ff7a8a;stroke:none}
+.nuage>g{animation:flotte 2.6s ease-in-out infinite}.calme .nuage>g{animation:none}
 .place{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 152px);transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 14px;font-size:var(--t-s);display:none;white-space:nowrap}.place.on{display:block}
 /* Menu du bas : « Ma journée » au centre, gros bouton qui scintille tant que la soirée n'est pas enregistrée. */
 .tabbar{flex:none;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;width:100%;max-width:560px;margin:0 auto;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(env(safe-area-inset-bottom,0px) + 4px);position:relative;z-index:2}

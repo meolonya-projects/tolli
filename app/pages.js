@@ -171,6 +171,7 @@ function show(keep) {
   if (!on) {
     // La carte est redessinée si l'écran a changé de forme ou si un autre lieu est à afficher.
     if (fitMap() || zoneVue() !== zoneRendue) render();
+    else majNuages();
     setTimeout(() => {
       if (S.soiree) return soireeReprend();
       if (feteDue()) return;

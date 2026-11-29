@@ -1416,6 +1416,16 @@ const SIGNE_ART = {
   etoile: '<path transform="scale(1.4)" d="M0-6l1.6 3.9 4.1.3-3.2 2.7 1 4.1L0 2.7-3.5 5l1-4.1-3.2-2.7 4.1-.3z" fill="#F2C862" stroke="#c99a2e" stroke-width=".6"/>'
 };
 const signeSVG = k => (SIGNE_ART[k] ? `<g class="signe" visibility="hidden" transform="translate(-12 -36)"><g>${SIGNE_ART[k]}</g></g>` : '');
+// Nuage du câlin (fiche 20) : petite bulle de pensée (petits ronds dessous) avec un cœur, au-dessus d'un animal qui n'a
+// pas encore eu son câlin du jour ; posée sur la carte d'après la taille du dessin (monde.js, majNuage).
+// Le cœur est centré sur le corps du nuage (le grand rond, sans les petits ronds dessous), d'après les boîtes mesurées
+// des dessins : corps x −1,40 à 16,37 et y −16,39 à −3,88 (centre 7,48 ; −10,14) ; cœur (HEART) x −6,93 à 6,92 et
+// y −7,64 à 4,00 (centre 0 ; −1,82). À l'échelle 0,55 : 7,6 × 6,4, soit 5 de marge de chaque côté et 3 en haut et en
+// bas ; translation = centre du corps − 0,55 × centre du cœur (vérifié par tests/essai-soins.py).
+const NUAGE_CALIN =
+  '<g class="nuage" visibility="hidden"><g><circle cx="-1" cy="-1" r="1.3"/><circle cx="2" cy="-4.5" r="1.9"/><path d="M-1-9a4 4 0 0 1 4-4 5 5 0 0 1 9-1 4 4 0 0 1 3 7 3.5 3.5 0 0 1-4 3H3a3.5 3.5 0 0 1-4-5z"/><g class="nc" transform="translate(7.49 -9.13) scale(.55)">' +
+  HEART +
+  '</g></g></g>';
 const ruleIcon = i =>
   `<svg viewBox="0 0 24 24" fill="currentColor">${
     {

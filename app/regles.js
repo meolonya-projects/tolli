@@ -65,8 +65,11 @@ const jourDe = t => {
   const d = new Date(t - JOUR_H * 3600e3);
   return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 };
-// La seule date du jour du jeu : celle du téléphone, plus le décalage des boutons de test (s.decal).
-const aujourdhui = (s, t = Date.now()) => jourDe(t) + (s.decal || 0);
+// La seule date du jour du jeu : celle du téléphone, plus les décalages des boutons de test (s.decal en jours ; s.heures
+// en heures, facultatif).
+const aujourdhui = (s, t = Date.now()) => jourDe(t + (s.heures || 0) * 36e5) + (s.decal || 0);
+// L'heure du jeu, en millisecondes (cœurs des soins, fiche 20) : celle du téléphone, plus les mêmes décalages.
+const heureJeu = (s, t = Date.now()) => t + ((s.decal || 0) * 24 + (s.heures || 0)) * 36e5;
 const fait = (s, j) => s.jours.includes(j);
 // Hier se rattrape tant qu'on est le lendemain (même si aujourd'hui est déjà enregistré), un jour au plus : seulement
 // si avant-hier est enregistré (ou pour la toute première soirée), et si la personne ne l'a pas passé.
@@ -109,6 +112,8 @@ const rappelSauvegarde = (s, j = aujourdhui(s)) =>
 const aRaconter = (s, t) => (veilleOuverte(s, t) ? 'veille' : fait(s, aujourdhui(s, t)) ? null : 'jour');
 // Boutons de test : avancer de n jours.
 const avancer = (s, n = 1) => (s.decal = (s.decal || 0) + n);
+// Bouton de test « +6 heures » (fiche 20) : avancer de n heures (cœurs des soins, et la date passé 4 h).
+const avancerHeures = (s, n) => (s.heures = (s.heures || 0) + n);
 const hasSea = animals => animals.some(a => !a.comp && SPEC[a.t] && SPEC[a.t].w === 'lagon');
 // Portions évitées selon le repère des habitudes moyennes en France, réparties par sous-catégorie (compteur s.est,
 // toutes catégories).
@@ -177,16 +182,9 @@ const complet = (s, i) => peuple(s, i) >= ZONE_CIBLE[s.zones[i].w];
 // à fêter dès l'ouverture ; tous ses animaux y restent, même au-delà de la cible.
 const sanctuaireDu = s =>
   ['ferme', 'lagon'].find(w => (w === 'ferme' || s.lagon) && peuple(s, s.zone[w]) >= ZONE_CIBLE[w]) || null;
-// Le sanctuaire i est complet : tous ses animaux au plus haut de leur humeur ; une mission devenue sans objet (l'un de
-// ses animaux) laisse place à une autre.
-function combler(s, i) {
-  s.animals.forEach(a => {
-    if (!isComp(a) && a.z === i) a.mood = 100;
-  });
-  const m = s.mission,
-    a = m && !m.done && m.id != null && s.animals.find(b => b.id == m.id);
-  if (a && !actif(s, a)) newMission(s);
-}
+// Le sanctuaire i est complet : tous ses animaux ont tous leurs cœurs, sans soin (coeurs, fiche 20) ; une mission
+// devenue sans objet (l'un de ses animaux) laisse place à une autre.
+const combler = (s, i) => revoirMission(s);
 // Un animal vient d'arriver dans le sanctuaire i : s'il le complète, ses animaux passent en « Grand bonheur » ; la
 // première fois qu'un lieu en cours est complet, c'est sa fête (fermerZone) ; jamais deux fêtes pour un même lieu
 // (z.fin : la date de sa fête).
@@ -290,6 +288,7 @@ function deuxLieuxPasPleins(s) {
       .map(a => a.id);
   s.animals = s.animals.filter(a => !partent.includes(a.id));
   s.animals.forEach(a => (a.friends = (a.friends || []).filter(id => !partent.includes(id))));
+  decombler(s, i);
   if (s.mission && partent.includes(s.mission.id)) newMission(s);
   jaugePresque(s, w);
 }
@@ -302,10 +301,12 @@ const lieuxPour = (s, a) =>
 // L'animal id part vivre dans le lieu i (un des lieuxPour) : il y apparaît, son journal le note ; le lieu qu'il quitte
 // n'est plus complet (ses habitants redemandent des soins) ; s'il complète le lieu i, ses animaux passent en « Grand
 // bonheur », et c'est la fête si ce lieu ne l'a jamais eue (arriveeDans). Rend false si le lieu ne peut pas l'accueillir.
-function changerDeLieu(s, id, i) {
+function changerDeLieu(s, id, i, t) {
   const a = s.animals.find(b => b.id === id);
   if (!a || !lieuxPour(s, a).includes(i)) return false;
+  const avant = complet(s, a.z) ? a.z : null;
   a.z = i;
+  if (avant != null) decombler(s, avant, t);
   [a.x, a.y] = spot(SPEC[a.t].mv, s.zones[i].w);
   note(s, a, NOUVEAU_FOYER, undefined, { z: i });
   arriveeDans(s, i);
@@ -317,13 +318,62 @@ const lieuDe = (s, a) => s.zones[zoneDe(s, a)].n;
 const savedCount = s => s.animals.filter(a => a.saved).length;
 const isComp = a => !!SPEC[a.t].comp;
 // Amitié : naît seulement comme surprise du soir (fiche 02).
+// Sa première amitié lui donne un cœur pour toujours (fiche 20) : une mission devenue sans objet laisse place à une autre.
 function befriend(s, p, q) {
   p.friends.push(q.id);
   q.friends.push(p.id);
   note(s, p, `Nouvelle amitié avec ${q.name}`, undefined, { ami: q.id });
   note(s, q, `Nouvelle amitié avec ${p.name}`, undefined, { ami: p.id });
+  [p, q].forEach(a => premierBonheur(s, a));
+  revoirMission(s);
 }
+// Ancienne humeur (0 à 100, avant la fiche 20) : son niveau (0 Sérénité … 3 Grand bonheur).
 const moodIx = m => (m >= 75 ? 3 : m >= 50 ? 2 : m >= 25 ? 1 : 0);
+/* ================= cœurs et soins (fiche 20) ================= */
+// 4 niveaux (MOODS), un cœur chacun. Le premier (Sérénité) est toujours allumé ; un cœur d'amitié, pour toujours, dès le
+// premier ami ; les autres viennent des soins : a.soins (0 à 3), un cœur perdu COEURS.perte heures après le dernier cœur
+// gagné ou perdu (a.soinsT : heure du jeu, en ms ; heureJeu), jour et nuit, même app fermée ; jamais sous Sérénité, ni le
+// cœur d'amitié. Dans un sanctuaire complet : tous ses cœurs, sans soin. Le compagnon suit la même règle.
+// t : l'heure du téléphone (Date.now() par défaut), comme pour aujourdhui().
+const amitie = a => (a.friends && a.friends.length ? 1 : 0);
+const soinsMax = a => MOODS.length - 1 - amitie(a);
+// Les cœurs des soins à l'heure t (rien n'est écrit) : { n, T } après les pertes (T : heure du dernier cœur gagné ou
+// perdu ; sans heure gardée, maintenant).
+function soinsA(s, a, t) {
+  const h = heureJeu(s, t),
+    P = COEURS.perte * 36e5;
+  let n = Math.min(a.soins || 0, soinsMax(a)),
+    T = a.soinsT == null ? h : a.soinsT;
+  const k = Math.min(n, Math.max(0, Math.floor((h - T) / P)));
+  return { n: n - k, T: T + k * P };
+}
+// Nombre de cœurs allumés (1 à 4) à l'heure t ; niveau d'humeur = coeurs − 1 (MOODS).
+const coeurs = (s, a, t) => (actif(s, a) ? 1 + amitie(a) + soinsA(s, a, t).n : MOODS.length);
+const comble = (s, a, t) => coeurs(s, a, t) >= MOODS.length;
+// « Grand bonheur pour la première fois » dans son journal (une seule fois).
+function premierBonheur(s, a, t) {
+  if (!comble(s, a, t) || a.flags.anges) return;
+  a.flags.anges = 1;
+  note(s, a, `${cap(MOODS[MOODS.length - 1])} pour la première fois`, aujourdhui(s, t));
+}
+// Un cœur des soins gagné (câlin, friandise) : les pertes d'abord, puis +1, et l'heure repart ; false s'il n'y a plus
+// rien à remplir (sanctuaire complet compris).
+function gagneCoeur(s, a, t) {
+  if (comble(s, a, t)) return false;
+  a.soins = soinsA(s, a, t).n + 1;
+  a.soinsT = heureJeu(s, t);
+  premierBonheur(s, a, t);
+  return true;
+}
+// Le sanctuaire i n'est plus complet (un animal a changé de lieu) : ses animaux suivent de nouveau la règle commune, en
+// partant de tous leurs cœurs (ils les perdent ensuite en douceur).
+function decombler(s, i, t) {
+  s.animals.forEach(a => {
+    if (isComp(a) || a.z !== i) return;
+    a.soins = soinsMax(a);
+    a.soinsT = heureJeu(s, t);
+  });
+}
 /* ================= mondes ================= */
 // La ferme occupe tout le cadre (comme le lagon) : un pré. m < 1 = marge vers le centre.
 const C = { cx: 180, cy: 172 + ROAM / 2, rx: 170, ry: 124 + ROAM / 2 };
@@ -372,7 +422,7 @@ const shownOf = (s, k) => Math.max(0, Math.min(effortOf(s, k), s.shown[k] || 0))
 function mk(s, a) {
   if (a.day == null) a.day = aujourdhui(s);
   if (a.trait == null) a.trait = TRAITS.indexOf(pickOne(TRAITS));
-  if (a.mood == null) a.mood = 20;
+  if (a.soins == null) a.soins = 0;
   if (!a.friends) a.friends = [];
   if (!a.flags) a.flags = {};
   if (!a.journal)
@@ -398,26 +448,34 @@ const note = (s, a, t, d = aujourdhui(s), plus) => {
   a.journal.unshift({ d, t, ...plus });
   if (a.journal.length > 30) a.journal.pop();
 };
-const bump = (s, a, n, d) => {
-  const b = moodIx(a.mood);
-  a.mood = Math.max(0, Math.min(100, a.mood + n));
-  if (moodIx(a.mood) === 3 && b < 3 && !a.flags.anges) {
-    a.flags.anges = 1;
-    note(s, a, `${cap(MOODS[3])} pour la première fois`, d);
-  }
-};
 // Années de liberté (ou de compagnie) d'un animal.
 const yearsWith = (s, a, d = aujourdhui(s)) => Math.floor((d - a.day) / 365);
-function anniv(s, d = aujourdhui(s)) {
-  for (const a of s.animals) {
-    const y = yearsWith(s, a, d);
-    if (y >= 1 && !a.flags['an' + y]) {
+// Anniversaires d'arrivée (fiche 20) : chaque année, le jour de son arrivée, un animal (compagnon compris) trouve
+// COINS.anniv pièces, et son journal le note. Un jour sans ouverture ne fait rien perdre : tout arrive groupé à la
+// visite suivante, une seule fois par anniversaire (a.flags.an1, an2…). Rend les anniversaires fêtés : [{ a, y }].
+function anniversaires(s, d = aujourdhui(s)) {
+  const fetes = [];
+  for (const a of s.animals)
+    for (let y = 1; y <= yearsWith(s, a, d); y++) {
+      if (a.flags['an' + y]) continue;
       a.flags['an' + y] = 1;
-      note(s, a, `${y} an${y > 1 ? 's' : ''} de liberté : joyeux anniversaire !`, d);
-      bump(s, a, 20, d);
+      note(s, a, `${y} an${y > 1 ? 's' : ''} de liberté : joyeux anniversaire !`, a.day + 365 * y);
+      s.coins += COINS.anniv;
+      fetes.push({ a, y });
     }
-  }
+  return fetes;
 }
+// La bulle du compagnon qui regroupe les anniversaires du jour (ANNIV, data.js) ; null s'il n'y en a pas.
+const anniversairesMsg = l =>
+  l.length
+    ? {
+        m: (l.length === 1 ? ANNIV.un.replace('{n}', l[0].a.name) : ANNIV.plusieurs.replace('{k}', l.length)).replace(
+          '{p}',
+          l.length * COINS.anniv
+        ),
+        coins: l.length * COINS.anniv
+      }
+    : null;
 // Les animaux gardés hors du jeu (espèce absente de data.js, sauvegarde.js) gardent leur nom : il n'est jamais redonné.
 const taken = (s, n, self) =>
   s.animals
@@ -543,11 +601,6 @@ function day(s, meals, veille, t) {
   if (s.log.length > 60) s.log.shift();
   s.hist.push(Object.fromEntries(CATS.map(c => [c.k, (meals[c.k] || 0) / MEALS])));
   if (s.hist.length > 7) s.hist.shift();
-  for (const a of s.animals.filter(a => actif(s, a))) {
-    a.mood = Math.max(0, a.mood - 8);
-    bump(s, a, 10 + (a.friends.length ? 3 : 0), j);
-  }
-  anniv(s, j);
   // Une plante pousse tous les 3 jours du calendrier (un jour sur deux de ceux-là dans le lagon, s'il est ouvert).
   let grew = null;
   if (j % 3 === 0) grow(s, (grew = j % 6 === 0 && s.lagon ? 'lagon' : 'ferme'), j);
@@ -613,7 +666,7 @@ function soireeJour(s, meals, veille, t) {
 // Les journées sont enregistrées : mission du lendemain, surprise du soir, phrases du compagnon, puis le déroulé.
 function soireePrete(s) {
   const R = s.soiree;
-  newMission(s);
+  premiereMission(s) || newMission(s);
   R.surprise = surprise(s);
   if (R.surprise && R.surprise.k === 'pieces') R.pieces.surprise += R.surprise.n;
   return soireeDeroule(s);
@@ -690,18 +743,38 @@ const missionTxt = (t, a) => {
   const [other, me] = MISSIONS[t];
   return a && isComp(a) && me ? me : other.replace('{n}', a ? a.name : '');
 };
-function newMission(s) {
+// Jamais un câlin déjà fait ni une friandise pour un animal comblé (fiche 20).
+function newMission(s, t) {
   const ani = s.animals.filter(a => actif(s, a)),
+    caresse = ani.filter(a => a.lastPet !== aujourdhui(s, t)),
+    friandise = ani.filter(a => !comble(s, a, t)),
     opts = [];
-  if (ani.length) {
-    const a = pickOne(ani);
+  if (caresse.length) {
+    const a = pickOne(caresse);
     opts.push({ t: 'pet', id: a.id, txt: missionTxt('pet', a) });
-    const b = pickOne(ani);
+  }
+  if (friandise.length) {
+    const b = pickOne(friandise);
     opts.push({ t: 'feed', id: b.id, txt: missionTxt('feed', b) });
   }
   const cheap = Math.min(...DECOR[s.world].map(d => d[2]));
   if (s.tresors.length || s.coins >= cheap) opts.push({ t: 'decor', txt: missionTxt('decor') });
   s.mission = opts.length ? Object.assign(pickOne(opts), { day: aujourdhui(s), done: false }) : null;
+}
+// Mission du premier soir (règles §6, étape 9) : toujours « J'ai un petit creux… », comme le tutoriel ; true si c'est
+// elle. Nourrir le compagnon la valide, même si sa fiche a été fermée entre-temps.
+function premiereMission(s) {
+  const c = s.animals.find(isComp);
+  if (s.mission || !c) return false;
+  s.mission = { t: 'feed', id: c.id, txt: missionTxt('feed', c), day: aujourdhui(s), done: false };
+  return true;
+}
+// Une mission pas encore faite devenue sans objet (son animal dans un sanctuaire complet, ou comblé avant sa friandise)
+// laisse place à une autre.
+function revoirMission(s, t) {
+  const m = s.mission,
+    a = m && !m.done && m.id != null && s.animals.find(b => b.id == m.id);
+  if (a && (!actif(s, a) || (m.t === 'feed' && comble(s, a, t)))) newMission(s, t);
 }
 function completeMission(s, t, id) {
   const m = s.mission;
@@ -891,7 +964,7 @@ const greenOf = (s, i = s.zone[s.world]) => {
 };
 function addCompanion(s, d) {
   const [x, y] = spot('walk', s.world);
-  s.animals.push(mk(s, { id: s.id++, t: d.t, name: d.name, x, y, day: aujourdhui(s), comp: 1, mood: 40 }));
+  s.animals.push(mk(s, { id: s.id++, t: d.t, name: d.name, x, y, day: aujourdhui(s), comp: 1 }));
 }
 // Habitudes : total par semaine d'une catégorie (0 à 30, réparti en sous-catégories), ou détail d'une sous-catégorie
 // (0 à 21).
@@ -914,23 +987,27 @@ function reaction(s, a, geste) {
   }
   return { t: t.replace('{n}', a.name), anim, rare };
 }
-// Caresse : un câlin compté par jour ; false si l'animal a déjà eu le sien, sinon sa réaction.
-function petAnimal(s, a) {
-  if (a.lastPet === aujourdhui(s)) return false;
-  a.lastPet = aujourdhui(s);
-  bump(s, a, 12);
+// Caresse : un câlin par jour donne un cœur (fiche 20) ; false si l'animal a déjà eu le sien, sinon sa réaction. Dans un
+// sanctuaire complet, câlins sans limite pour le plaisir : une réaction à chaque fois, sans effet sur les cœurs.
+// t : l'heure du téléphone (Date.now() par défaut).
+function petAnimal(s, a, t) {
+  const j = aujourdhui(s, t);
+  if (a.lastPet === j && actif(s, a)) return false;
+  a.lastPet = j;
+  if (gagneCoeur(s, a, t)) revoirMission(s, t);
   if (!a.flags.pet) {
     a.flags.pet = 1;
     note(s, a, 'Premier câlin');
   }
   return reaction(s, a, 'caresse');
 }
-// Nourrir : une portion du stock (f) ; false si le stock est vide, sinon sa réaction.
-function feedAnimal(s, a, f) {
-  if (!s.food[f]) return false;
+// Nourrir : une portion du stock (f) pour un cœur (fiche 20) ; false si le stock est vide ou s'il n'y a plus rien à
+// remplir (aucune portion perdue), sinon sa réaction.
+function feedAnimal(s, a, f, t) {
+  if (!s.food[f] || comble(s, a, t)) return false;
   s.food[f]--;
-  a.lastFed = aujourdhui(s);
-  bump(s, a, 25);
+  a.lastFed = aujourdhui(s, t);
+  gagneCoeur(s, a, t);
   if (!a.flags.fed) {
     a.flags.fed = 1;
     note(s, a, `A goûté ${FIRST[f]}`);

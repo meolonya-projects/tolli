@@ -44,6 +44,13 @@ function upgrade(o, t) {
   s.lagon = !!o.lagon || hasSea(s.animals);
   if (!s.lagon) s.world = 'ferme';
   if (s.v < 10) toNoms(s);
+  // Cœurs et soins (fiche 20) : champs facultatifs, sans nouvelle version. Un animal sans a.soins garde le niveau de son
+  // ancienne humeur (a.mood, gardée telle quelle) : ses cœurs des soins comptent à partir de maintenant.
+  s.animals.forEach(a => {
+    if (a.soins != null || !estObjet(a)) return;
+    a.soins = Math.max(0, moodIx(a.mood == null ? 20 : a.mood) - amitie(a));
+    a.soinsT = heureJeu(s, t);
+  });
   return s;
 }
 // Fiche 06 (v7) : les « jours de jeu » (s.days) deviennent des dates. Le dernier soir enregistré = aujourd'hui (si la

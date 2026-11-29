@@ -134,7 +134,7 @@ function render() {
     g.dataset.id = a.id;
     g.style.cursor = 'pointer';
     const T = TRAITS[a.trait];
-    g.innerHTML = `<g class="body">${corps(a, w)}</g>${T ? signeSVG(T.signe) : ''}<text class="tag" y="9">${esc(a.vis ? 'visiteur' : a.name)}</text>${isComp(a) && missionDue() ? MISSION_BULLE : ''}`;
+    g.innerHTML = `<g class="body">${corps(a, w)}</g>${T ? signeSVG(T.signe) : ''}<text class="tag" y="9">${esc(a.vis ? 'visiteur' : a.name)}</text>${isComp(a) && missionDue() ? MISSION_BULLE : ''}${a.vis ? '' : NUAGE_CALIN}`;
     L.appendChild(g);
     const o = { a, g, body: g.firstChild, tag: g.querySelector('.tag'), tx: a.x, ty: a.y, wait: Math.random() * 60 * niveau(S).pause[1] * rythme(T).pause, ph: Math.random() * 6, dir: 1 };
     // Caractère (fiche 13) : T, son signe (caché tant qu'il ne le suit pas) ; leg : la promenade en cours suit le caractère.
@@ -144,9 +144,11 @@ function render() {
     o.T = T || {};
     o.off = o.ph * 2;
     o.signe = g.querySelector('.signe');
+    o.nuage = g.querySelector('.nuage');
     o.pd = 'debout';
     return o;
   });
+  majNuages();
   // En bas à droite, la bascule terre / mer.
   bascule(w);
   trousCarte();
@@ -236,7 +238,8 @@ function cagnotte(de) {
 let last = 0,
   lastBub = 0,
   lastNoms = 0,
-  lastTrous = 0;
+  lastTrous = 0,
+  lastNuages = 0;
 // Signe du caractère montré ou caché (fiche 13), CALME.signes à la fois au plus sur la carte (nVus : ceux affichés).
 // Posé juste au-dessus de la tête, d'après la taille réelle du dessin (mesurée à la première apparition).
 let nVus = 0;
@@ -248,7 +251,26 @@ const montreSigne = (o, on) => {
   }
   nVus += on ? 1 : -1;
   o.signe.setAttribute('visibility', (o.vu = on) ? 'visible' : 'hidden');
+  majNuage(o);
 };
+// Nuage du câlin (fiche 20) : au-dessus de chaque animal qui n'a pas eu son câlin du jour, compagnon compris (le « … »
+// de sa mission passe avant), jamais dans un sanctuaire complet. Il ne compte pas dans les signes de caractère, et
+// s'efface le temps d'un signe. Le câlin l'enlève aussitôt, sans animation (décision du 29/11 au soir) : la carte suit
+// même cachée sous la fiche, et au retour (majNuages, pages.js), il n'est déjà plus là. Posé juste au-dessus de la
+// tête, d'après la taille réelle du dessin : tant qu'elle ne peut pas être mesurée (carte cachée), il reste caché.
+const veutCalin = a =>
+  !a.vis && actif(S, a) && !complet(S, zoneVue()) && a.lastPet !== aujourdhui(S) && !(isComp(a) && missionDue());
+function majNuage(o) {
+  if (!o.nuage) return;
+  let vu = veutCalin(o.a) && !o.vu;
+  if (vu && !o.nuy) {
+    const b = o.body.getBBox();
+    if (b.height) o.nuage.setAttribute('transform', `translate(${Math.round(b.x + b.width * 0.62)} ${(o.nuy = Math.round(b.y + 1))})`);
+    else vu = false;
+  }
+  if (o.nuageVu !== vu) o.nuage.setAttribute('visibility', (o.nuageVu = vu) ? 'visible' : 'hidden');
+}
+const majNuages = () => actors.forEach(majNuage);
 // Le caractère se montre à l'arrivée : son signe, s'il reste une place (CALME.signes), sinon dès qu'une place se libère
 // pendant la pause (veut). Montré (signe affiché, ou geste sans signe) : compté (fois), et l'attente repart (sans).
 function montreCaractere(o) {
@@ -370,9 +392,11 @@ function rangeNoms(relire) {
         o.hh = parseFloat(getComputedStyle(o.tag).fontSize) || 10;
       }
       if (!o.hw) return;
+      // Boîte du nom à sa vraie hauteur (le texte dessiné fait ≈ 1,36 fois la taille de la police) : deux noms voisins
+      // ne se touchent jamais, même d'une fraction de point.
       const x = o.a.x + (o.dx || 0),
-        ligne = Math.ceil(o.hh * 1.3);
-      const boite = d => [x - o.hw - 3, o.a.y + 9 - o.hh + d, x + o.hw + 3, o.a.y + 9 + o.hh * 0.3 + d];
+        ligne = Math.ceil(o.hh * 1.4);
+      const boite = d => [x - o.hw - 3, o.a.y + 9 - o.hh * 1.05 + d, x + o.hw + 3, o.a.y + 9 + o.hh * 0.35 + d];
       let dy = [0, ligne, 2 * ligne].find(d => !pris.some(q => touche(boite(d), q)));
       const net = dy != null;
       if (!net) dy = 0;
@@ -498,6 +522,10 @@ function tick(t) {
     lastTrous = t;
     horsDesTrous();
   }
+  if (t - lastNuages > 250) {
+    lastNuages = t;
+    majNuages();
+  }
   rangeNoms(relire);
   requestAnimationFrame(tick);
 }
@@ -560,8 +588,23 @@ svg.addEventListener('pointerup', e => {
     return;
   }
   const g = e.target.closest('#beings > g');
-  if (g && !moved) toucher(g.dataset.id);
+  if (g && !moved) {
+    fantome = e.pointerType === 'touch';
+    toucher(g.dataset.id);
+  }
 });
+// Un toucher sur un animal ouvre sa fiche : le clic que le téléphone envoie juste après ne doit pas toucher le bouton de
+// la fiche qui se trouve au même endroit (« Caresser » : un câlin sans le vouloir). Sa fin de toucher reste sans suite.
+let fantome = false;
+svg.addEventListener(
+  'touchend',
+  e => {
+    if (!fantome) return;
+    fantome = false;
+    e.preventDefault();
+  },
+  { passive: false }
+);
 // Toucher un animal : sa fiche. Le compagnon, tant que la mission du soir n'est pas faite (bulle « … ») : il la redit ;
 // un second toucher, pendant cette bulle, ouvre sa fiche (fiche 09 : « Un câlin pour moi ? » doit rester possible).
 function toucher(id) {

@@ -1,4 +1,4 @@
-// Fiche d'un animal : humeur, caresse, nourrir, amis, journal.
+// Fiche d'un animal : humeur (ses cœurs, fiche 20), caresse, nourrir, amis, journal.
 function hearts(box, x, y, n = 1) {
   for (let i = 0; i < n; i++) {
     const h = document.createElement('div');
@@ -53,13 +53,15 @@ function info(id) {
     html: () => {
       const stock = S.food[f] || 0,
         y = yearsWith(S, a),
-        m = moodIx(a.mood),
+        m = coeurs(S, a) - 1,
+        plein = comble(S, a),
+        calin = actif(S, a) && a.lastPet === aujourdhui(S),
         friends = a.friends.map(i => S.animals.find(x => x.id == i)).filter(Boolean);
       // Fiche épurée (retours du 25/11) : la partie « Mission » du compagnon, tant qu'elle n'est pas faite ; puis
       // l'essentiel (portrait, humeur en 4 petits cœurs, gestes) ; le reste replié derrière « Son histoire ».
       return `${isComp(a) && missionDue() ? `<section class="mission"><h4>${MISSION_SOIR}</h4><p>${esc(S.mission.txt)} ${gain(COINS.mission)}</p></section>` : ''}<div class="portrait${sp.w === 'lagon' || (isComp(a) && scaphandre(S)) ? ' sea' : ''}" id="por"><svg viewBox="-24 -34 52 42">${artOf(a)}</svg></div><p class="hint">Frottez du doigt pour caresser</p>
  <p class="humeur" role="img" aria-label="Humeur : ${cap(MOODS[m])}">${MOODS.map((_, i) => coeurHumeur(i <= m)).join('')}<b>${cap(MOODS[m])}</b></p>
- <div class="actions"><button class="btn" id="feedB">Nourrir<small>${cap(FOOD[f][0])} : ${stock}</small></button><button class="btn alt" id="petB">Caresser</button></div>${
+ <div class="actions"><button class="btn" id="feedB"${plein ? ' disabled' : ''}>Nourrir<small>${plein ? SOINS.pleins : `${cap(FOOD[f][0])} : ${stock}`}</small></button><button class="btn alt" id="petB">Caresser${calin ? `<small>${SOINS.calinRecu}</small>` : ''}</button></div>${
    lieuxPour(S, a).length ? `<button class="btn alt wide" id="lieuBtn" aria-expanded="false">${CHANGER_LIEU}</button>${listeLieux(a.z, lieuxPour(S, a))}` : ''
  }
  <details class="histoire" id="histoire"${ouvert ? ' open' : ''}><summary>${HISTOIRE}</summary>
@@ -111,8 +113,10 @@ function info(id) {
             feteDue();
           } else redraw(p);
         });
-      // Nourrir est possible partout, sanctuaires complets compris (fiche 18) : un plaisir, jamais une obligation.
+      // Nourrir : un plaisir, jamais une obligation ; grisé quand tous ses cœurs sont remplis (sanctuaire complet compris,
+      // fiche 20), la boutique s'ouvre quand le stock est vide.
       $('feedB').onclick = () => {
+        if (comble(S, a)) return;
         const re = feedAnimal(S, a, f);
         if (!re) return shop('boutique', 'food');
         save();

@@ -95,7 +95,8 @@ const redireMission = () => {
 };
 // Souvenir du compagnon (fiche 13) : une fois par jour, au premier passage sur le monde, une phrase sur un vrai
 // événement de la veille (souvenirVeille, regles.js), dans la file des messages ; jamais pendant le tutoriel, une
-// soirée ou une page ouverte (le monde doit rester affiché une seconde).
+// soirée ou une page ouverte (le monde doit rester affiché une seconde). Au même moment, la bulle qui regroupe les
+// anniversaires d'arrivée (fiche 20 ; anniversaires, regles.js).
 const souvenirLibre = () => S.onb && !S.guide && !S.soiree && !pages.length && S.souv !== aujourdhui(S);
 // Rappel doux de sauvegarde (fiche 11, point 3 ; rappelSauvegarde, regles.js), dans la même file, aux mêmes moments ;
 // un toucher sur la bulle ouvre « Sauvegarder ma partie ».
@@ -114,8 +115,10 @@ function souvenirDuJour() {
   setTimeout(() => {
     if (!souvenirLibre()) return;
     S.souv = aujourdhui(S);
-    const m = souvenirVeille(S);
+    const m = souvenirVeille(S),
+      an = anniversairesMsg(anniversaires(S));
     save();
     if (m) toast(m);
+    if (an) toast(an);
   }, 1000);
 }

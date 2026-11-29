@@ -290,6 +290,9 @@ const CARTE_SAT = 1.35;
 const PLANTES = ['fleurs', 'buisson', 'arbre', 'algue', 'corail'];
 // Humeurs, de la plus calme à la plus haute (« Aux anges » remplacé le 25/11 : l'expression peut évoquer la mort).
 const MOODS = ['sérénité', 'bonne humeur', 'joie', 'grand bonheur'];
+// Cœurs et soins (fiche 20) : un cœur par humeur ; un cœur des soins (câlin, friandise) se perd perte heures après le
+// dernier cœur gagné ou perdu.
+const COEURS = { perte: 6 };
 
 // Nom de chaque membre dessiné (dessin.js, FAMILLES), avec son article : le nom affiché est celui du membre dessiné
 // (« C'est une truie ! » ; fiche de l'animal : « Truie · Large White », avec le nom de la robe). Le tirage du membre :
@@ -337,7 +340,7 @@ const RALENTI = { fenetre: 14, seuil: 4, pente: 0.75 };
 const JOUR_H = 4,
   JOURS_GARDES = 30;
 // Pièces du soir
-const COINS = { soir: 10, vege: 5, mission: 5, libre: 15, sanct: 150 };
+const COINS = { soir: 10, vege: 5, mission: 5, libre: 15, sanct: 150, anniv: 2 };
 // Paliers « soirs passés ensemble » : [soirs, pièces, décor exclusif]
 const PALIERS = [
   [3, 20, 'lanterne'],
@@ -520,7 +523,7 @@ const RETOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.19';
+const VERSION = '0.20';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 const SANS_COMPTE = 'Sans compte, sans e-mail';
@@ -764,6 +767,12 @@ const BALADE = {
   lagon: ['sous un rocher', 'dans un coquillage', 'entre deux algues', 'au fond du sable', 'près du corail'],
   pieces: '{n} a trouvé des pièces {l}',
   objet: "« Regardez ce que j'ai trouvé {l} ! »"
+};
+// Anniversaires d'arrivée (fiche 20) : une seule bulle du compagnon par jour, qui les regroupe. {n} : le nom, {k} : le
+// nombre d'anniversaires, {p} : les pièces trouvées (COINS.anniv chacun).
+const ANNIV = {
+  un: '{n} fête son arrivée : {p} pièces trouvées !',
+  plusieurs: "{k} anniversaires aujourd'hui : {p} pièces trouvées !"
 };
 // Souvenirs du compagnon (fiche 13) : une phrase, une fois par jour, sur un vrai événement de la veille (souvenirVeille,
 // regles.js) ; jamais sur ce qui a été mangé. [quand il parle d'un autre, quand il parle de lui] ; {a}, {b} = noms.
@@ -1639,6 +1648,9 @@ const LIEUX_TITRE = 'Vos sanctuaires';
 const MISSION_SOIR = 'Mission du soir';
 // Fiche d'un animal (retour du 25/11) : le reste (caractère, amis, journal…) replié derrière ce titre.
 const HISTOIRE = 'Son histoire';
+// Fiche d'un animal (fiche 20) : sous « Caresser » après le câlin du jour (pas dans un sanctuaire complet, où les câlins
+// sont sans limite) ; sous « Nourrir », grisé, quand tous ses cœurs sont remplis.
+const SOINS = { calinRecu: 'Câlin du jour reçu ♥', pleins: 'Tous ses cœurs sont remplis.' };
 // Soutien (fiche 09) : page d'attente, son contenu fera l'objet d'une fiche à part.
 const SOUTIEN = { titre: 'Soutien', attente: "Bientôt ici : nos partenaires, des mots doux et les raisons de s'engager." };
 // Un sanctuaire qui a tous ses habitants (fiche 18), dans la liste des lieux et dans Statistiques.
