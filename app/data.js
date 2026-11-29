@@ -1,0 +1,1720 @@
+/* ================= données ================= */
+// Impacts par kg : Poore & Nemecek (2018), via Our World in Data (ordres de grandeur).
+// coquillage : null = pas de source, non compté dans CO₂, eau, terres (décision du 22/11).
+// Poisson : « poisson » = élevage (saumon, truite ; Poore & Nemecek « Fish (farmed) ») ; « peche » = pêché en mer :
+// eau douce 0 et terres 0, CO₂ non compté faute de source fiable (docs/sources.md, décision du 23/11).
+const KG = {
+  volaille: [9.87, 660, 12.2],
+  porc: [12.31, 1796, 17.4],
+  boeuf: [99.48, 1451, 326],
+  agneau: [39.72, 1803, 370],
+  poisson: [13.63, 3691, 8.4],
+  peche: [0, 0, 0],
+  crevette: [26.87, 3515, 3],
+  coquillage: null,
+  oeuf: [4.67, 578, 6.3],
+  lait: [3.15, 628, 9],
+  fromage: [23.88, 5605, 88]
+};
+// Ordre des catégories, partout (jauges, bilan, stats, soirée) : œufs, laitiers, viande, poisson (règles §2).
+const CATS = [
+  {
+    k: 'oeufs',
+    jt: ['Œufs évités', 'animal'],
+    ev: ['œuf évité', 'œufs évités'],
+    jg: 'poule',
+    unit: 1.5,
+    s: 'Œufs',
+    ico: 'oeuf',
+    l: 'Œufs',
+    u: 'œufs par semaine',
+    uu: 'œufs',
+    def: 6,
+    subs: [{ k: 'oeufs', l: 'Œufs', kg: 0.06, f: 'oeuf', sp: ['poule'], w: 1 }]
+  },
+  {
+    k: 'laitiers',
+    jt: ['Laitiers évités', 'animal'],
+    ev: ['portion de laitiers évitée', 'portions de laitiers évitées'],
+    jg: 'vache',
+    unit: 1.5,
+    s: 'Laitiers',
+    l: 'Produits laitiers',
+    u: 'portions par semaine',
+    uu: 'portions',
+    def: 10,
+    subs: [
+      {
+        k: 'laitvache',
+        l: 'Lait, yaourt, beurre, crème (vache)',
+        kg: 0.15,
+        f: 'lait',
+        sp: ['vache'],
+        w: 0.4,
+        milk: 0.15
+      },
+      { k: 'fromvache', l: 'Fromage de vache', kg: 0.03, f: 'fromage', sp: ['vache'], w: 0.45, milk: 0.27 },
+      { k: 'chevre', l: 'Lait et fromage de chèvre', kg: 0.03, f: 'fromage', sp: ['chevre'], w: 0.1, milk: 0.12 },
+      { k: 'brebis', l: 'Lait et fromage de brebis', kg: 0.03, f: 'fromage', sp: ['brebis'], w: 0.05 }
+    ]
+  },
+  {
+    k: 'viande',
+    jt: ['Carnés évités', 'animal'],
+    ev: ['repas carné évité', 'repas carnés évités'],
+    jg: 'cochon',
+    unit: 1.5,
+    s: 'Carnés',
+    l: 'Produits carnés',
+    u: 'repas par semaine',
+    uu: 'repas',
+    def: 5,
+    subs: [
+      { k: 'poulet', l: 'Poulet', kg: 0.12, f: 'volaille', sp: ['poule'], w: 0.4 },
+      { k: 'dinde', l: 'Dinde', kg: 0.12, f: 'volaille', sp: ['dinde'], w: 0.08 },
+      { k: 'canard', l: 'Canard, foie gras', kg: 0.12, f: 'volaille', sp: ['canard'], w: 0.04 },
+      { k: 'porc', l: 'Porc, jambon, charcuterie', kg: 0.12, f: 'porc', sp: ['cochon'], w: 0.28 },
+      { k: 'boeuf', l: 'Bœuf', kg: 0.12, f: 'boeuf', sp: ['vache'], w: 0.15 },
+      { k: 'veau', l: 'Veau', kg: 0.12, f: 'boeuf', sp: ['veau'], w: 0.02 },
+      { k: 'agneau', l: 'Agneau', kg: 0.12, f: 'agneau', sp: ['agneau'], w: 0.02 },
+      { k: 'mouton', l: 'Mouton', kg: 0.12, f: 'agneau', sp: ['mouton'], w: 0.01 }
+    ]
+  },
+  {
+    k: 'poisson',
+    jt: ['Poissons évités', 'animal marin'],
+    ev: ['repas de poisson évité', 'repas de poisson évités'],
+    jg: 'saumon',
+    unit: 1,
+    s: 'Poissons',
+    l: 'Poisson et fruits de mer',
+    u: 'repas par semaine',
+    uu: 'repas',
+    def: 2,
+    subs: [
+      { k: 'saumon', l: 'Saumon', kg: 0.12, f: 'poisson', sp: ['saumon'], w: 0.25 },
+      { k: 'thon', l: 'Thon', kg: 0.12, f: 'peche', sp: ['thon'], w: 0.2 },
+      { k: 'sardine', l: 'Sardines, maquereau', kg: 0.12, f: 'peche', sp: ['sardine', 'maquereau'], w: 0.1 },
+      { k: 'blanc', l: 'Cabillaud, colin, sole', kg: 0.12, f: 'peche', sp: ['cabillaud', 'colin', 'sole'], w: 0.25 },
+      { k: 'truite', l: 'Truite', kg: 0.12, f: 'poisson', sp: ['truite'], w: 0.05 },
+      { k: 'crevettes', l: 'Crevettes', kg: 0.12, f: 'crevette', sp: ['crevette'], w: 0.08 },
+      { k: 'coquillages', l: 'Moules, huîtres', kg: 0.12, f: 'coquillage', sp: ['moule', 'huitre'], w: 0.04 },
+      { k: 'crabe', l: 'Crabe, poulpe, calamar', kg: 0.12, f: 'peche', sp: ['crabe', 'poulpe'], w: 0.03 }
+    ]
+  }
+];
+const SUBS = {};
+CATS.forEach(c =>
+  c.subs.forEach(s => {
+    s.cat = c.k;
+    SUBS[s.k] = s;
+  })
+);
+// Espèces : monde, féminin, aliment préféré, déplacement, groupe de réactions (re : REACTIONS, fiche 13), équivalent réel (kg de chair, ou litres de lait / œufs par
+// an)
+const SPEC = {
+  poule: { n: 'Poule', w: 'ferme', fe: 1, food: 'graines', mv: 'walk', re: 'volaille' },
+  dinde: { n: 'Dinde', w: 'ferme', fe: 1, food: 'graines', mv: 'walk', re: 'volaille' },
+  canard: { n: 'Canard', w: 'ferme', food: 'graines', mv: 'walk', re: 'volaille' },
+  cochon: { n: 'Cochon', w: 'ferme', food: 'pommes', mv: 'walk', re: 'cochon' },
+  vache: { n: 'Vache', w: 'ferme', fe: 1, food: 'trefle', mv: 'walk', re: 'ruminant' },
+  veau: { n: 'Veau', w: 'ferme', food: 'trefle', mv: 'walk', re: 'ruminant' },
+  agneau: { n: 'Agneau', w: 'ferme', food: 'foin', mv: 'walk', re: 'ruminant' },
+  mouton: { n: 'Mouton', w: 'ferme', food: 'foin', mv: 'walk', re: 'ruminant' },
+  chevre: { n: 'Chèvre', w: 'ferme', fe: 1, food: 'foin', mv: 'walk', re: 'ruminant' },
+  brebis: { n: 'Brebis', w: 'ferme', fe: 1, food: 'foin', mv: 'walk', re: 'ruminant' },
+  saumon: { n: 'Saumon', w: 'lagon', food: 'flocons', mv: 'swim', re: 'poisson' },
+  thon: { n: 'Thon', w: 'lagon', food: 'flocons', mv: 'swim', re: 'poisson' },
+  sardine: { n: 'Sardine', w: 'lagon', fe: 1, food: 'plancton', mv: 'swim', re: 'poisson' },
+  maquereau: { n: 'Maquereau', w: 'lagon', food: 'plancton', mv: 'swim', re: 'poisson' },
+  cabillaud: { n: 'Cabillaud', w: 'lagon', food: 'flocons', mv: 'swim', re: 'poisson' },
+  colin: { n: 'Colin', w: 'lagon', food: 'flocons', mv: 'swim', re: 'poisson' },
+  sole: { n: 'Sole', w: 'lagon', fe: 1, food: 'flocons', mv: 'floor', re: 'poisson' },
+  truite: { n: 'Truite', w: 'lagon', fe: 1, food: 'flocons', mv: 'swim', re: 'poisson' },
+  crevette: { n: 'Crevette', w: 'lagon', fe: 1, food: 'plancton', mv: 'floor', re: 'crustace' },
+  crabe: { n: 'Crabe', w: 'lagon', food: 'algues', mv: 'floor', re: 'crustace' },
+  moule: { n: 'Moule', w: 'lagon', fe: 1, food: 'plancton', mv: 'still', re: 'coquillage' },
+  huitre: { n: 'Huître', w: 'lagon', fe: 1, food: 'plancton', mv: 'still', re: 'coquillage' },
+  poulpe: { n: 'Poulpe', w: 'lagon', food: 'flocons', mv: 'swim', re: 'poulpe' },
+  lapin: { n: 'Lapin', w: 'ferme', food: 'carottes', mv: 'walk', re: 'lapin' },
+  // vis : visiteur (jamais « sauvage » dans les textes, fiche 14), jamais vendu ; vient comme surprise du soir et reste jusqu'au lendemain (fiche 04).
+  renard: { n: 'Gentil renard', w: 'ferme', food: 'baies', mv: 'walk', vis: 1 },
+  oiseau: { n: 'Oiseau', w: 'ferme', food: 'graines', mv: 'fly', vis: 1 },
+  abeille: { n: 'Abeille', w: 'ferme', fe: 1, food: 'pollen', mv: 'fly', vis: 1 },
+  tortue: { n: 'Tortue de mer', w: 'lagon', fe: 1, food: 'algues', mv: 'swim', vis: 1 },
+  hippo: { n: 'Hippocampe', w: 'lagon', food: 'plancton', mv: 'swim', vis: 1 },
+  etoile: { n: 'Étoile de mer', w: 'lagon', fe: 1, food: 'plancton', mv: 'still', vis: 1 }
+};
+// Équivalents réels (docs/sources.md) : kg mangés par animal. Sous-catégorie absente = pas de chiffre réel.
+// Viande : carcasse × part vendue quand connue (porc 95,5 kg × 86 %, bovin 308 × 66 %, ovin 20 × 76 %).
+const EQ = {
+  poulet: [['poule', 1.4, 'poulet', 'poulets']],
+  dinde: [['dinde', 7.4, 'dinde', 'dindes']],
+  canard: [['canard', 2, 'canard', 'canards']],
+  porc: [['cochon', 82, 'cochon', 'cochons']],
+  boeuf: [['vache', 203, 'bovin', 'bovins']],
+  agneau: [['agneau', 15, 'agneau', 'agneaux']],
+  mouton: [['mouton', 15, 'mouton', 'moutons']],
+  saumon: [['saumon', 3, 'saumon', 'saumons']],
+  thon: [['thon', 3.4, 'thon', 'thons']],
+  sardine: [
+    ['sardine', 0.012, 'sardine', 'sardines'],
+    ['maquereau', 0.25, 'maquereau', 'maquereaux']
+  ],
+  blanc: [
+    ['cabillaud', 1.1, 'cabillaud', 'cabillauds'],
+    ['colin', 0.42, 'colin', 'colins'],
+    ['sole', 0.15, 'sole', 'soles']
+  ],
+  truite: [['truite', 0.165, 'truite', 'truites']],
+  crevettes: [['crevette', 0.01, 'crevette', 'crevettes']],
+  coquillages: [
+    ['moule', 0.005, 'moule', 'moules'],
+    ['huitre', 0.0075, 'huître', 'huîtres']
+  ],
+  crabe: [
+    ['crabe', 0.175, 'tourteau', 'tourteaux'],
+    ['poulpe', 0.8, 'poulpe', 'poulpes']
+  ]
+};
+// Sous-catégories sans chiffre réel fiable : affichées sans nombre d'animaux dans Statistiques.
+const NOFIG = { veau: 'Veau' };
+const LAIT_VACHE = [8993 / 365, "jour de lait d'une vache", "jours de lait d'une vache"];
+const YEAR = {
+  oeufs: [300 / 365, "jour de ponte d'une poule", "jours de ponte d'une poule"],
+  laitvache: LAIT_VACHE,
+  fromvache: LAIT_VACHE,
+  chevre: [1027 / 365, "jour de lait d'une chèvre", "jours de lait d'une chèvre"],
+  brebis: [301 / 365, "jour de lait d'une brebis", "jours de lait d'une brebis"]
+};
+const FOOD = {
+  graines: ['graines', 3, '#e8c27a'],
+  pommes: ['pommes', 4, '#ff6b5e'],
+  trefle: ['trèfle', 4, '#6fbf63'],
+  foin: ['foin', 4, '#e6cf72'],
+  carottes: ['carottes', 4, '#ff9a3c'],
+  baies: ['baies', 5, '#b05ad9'],
+  pollen: ['pollen', 3, '#ffd34d'],
+  flocons: ['flocons', 3, '#ffad5c'],
+  plancton: ['plancton', 3, '#7fd8c9'],
+  algues: ['algues', 4, '#3fa66b']
+};
+const FIRST = {
+  graines: 'ses premières graines',
+  pommes: 'ses premières pommes',
+  trefle: 'son premier trèfle',
+  foin: 'son premier foin',
+  carottes: 'ses premières carottes',
+  baies: 'ses premières baies',
+  pollen: 'son premier pollen',
+  flocons: 'ses premiers flocons',
+  plancton: 'son premier plancton',
+  algues: 'ses premières algues'
+};
+const DECOR = {
+  ferme: [
+    ['fleurs', 'Fleurs', 15],
+    ['clot', 'Clôture', 10],
+    ['champi', 'Champignons', 12],
+    ['buisson', 'Buisson', 20],
+    ['banc', 'Banc', 25],
+    ['arbre', 'Arbre', 35],
+    ['mare', 'Mare', 40]
+  ],
+  lagon: [
+    ['algue', 'Algue', 12],
+    ['coquille', 'Coquillage', 10],
+    ['rocher', 'Rocher', 15],
+    ['corail', 'Corail', 25],
+    ['ancre', 'Ancre', 30],
+    ['coffre', 'Coffre au trésor', 45]
+  ]
+};
+// Caractère et humeur : des noms, rien ne s'accorde au genre (règles §1 et §7). Ordre gardé (sauvegarde : indice du
+// caractère).
+// Fiche 13 : chaque caractère se voit sur la carte (envie(), regles.js ; dessin dans monde.js) et change tout le rythme
+// de l'animal (retour du 25/11). but : où l'animal va quand il suit son caractère (plante : il la grignote ; decor ;
+// reste : sur place ; bord ; ami : le compagnon ou un ami ; voisin : un autre animal) ; signe : ce qui flotte au-dessus
+// de lui à l'arrivée, duree : combien de secondes (sinon CALME.signe) ; pose (dessins de la fiche 14) : dort (couché, yeux
+// au repos), sourit (rêverie), geste (gourmandise : il broute, picore, grignote…), bond (farces). Rythme, en multiples de CALME : rythme.pause (chaque pause), rythme.pas (chaque
+// flânerie), vit (vitesse), pause (en plus, quand il a suivi son caractère : il s'attarde).
+const TRAITS = [
+  { n: 'gourmandise', but: 'plante', signe: 'miam', pose: 'geste', pause: 2 },
+  { n: 'curiosité', but: 'decor', signe: '?', rythme: { pause: 0.7, pas: 1.2 } },
+  { n: 'grande sieste', but: 'reste', signe: 'zzz', duree: [10, 15], pose: 'dort', pause: 1.5, rythme: { pause: 1.8 } },
+  { n: 'aventure', but: 'bord', vit: 1.7, rythme: { pause: 0.45, pas: 2 } },
+  { n: 'câlins', but: 'ami', signe: 'coeur', pause: 2.5 },
+  { n: 'rêverie', but: 'reste', signe: 'etoile', duree: [6, 9], pose: 'sourit', pause: 1.5, rythme: { pause: 1.6 } },
+  { n: 'farces', but: 'voisin', pose: 'bond', rythme: { pause: 0.7, pas: 1.2 } }
+];
+// Part des promenades où l'animal suit son caractère (les autres : une flânerie ou vers un ami) : de temps en temps.
+const TRAIT_P = 0.3;
+// Une carte paisible (retours du 25/11, règles §7) : tous les réglages du mouvement des animaux, au même endroit.
+// vitesse : vitesse de base « Calme », en points de carte par image (≈ 60 images par seconde) ; pas : longueur au plus
+// d'une flânerie ; ecart : distance visée entre deux animaux ; proche : jusqu'où un câlin va chercher un ami ou un voisin ; enMarcheMin : animaux en mouvement permis au moins ;
+// signes : signes de caractère visibles à la fois, au plus, chacun signe secondes ; montre : chaque animal montre son
+// caractère au moins une fois par montre secondes ; poses : ce que fait un animal posé, au hasard (dessins de la fiche 14 :
+// couche, sourit, geste ; regarde : il se tourne d'un côté puis de l'autre ; null : debout) ; posesCompagnon : de même pour
+// le compagnon, qui a ses poses à lui (assis, en boule, s'étire).
+// Pauses et part d'animaux en mouvement : selon la vivacité (VIVACITE).
+const CALME = {
+  vitesse: { walk: 0.13, floor: 0.09, swim: 0.2, fly: 0.35 },
+  pas: 80,
+  ecart: 40,
+  proche: 110,
+  enMarcheMin: 2,
+  signes: 3,
+  signe: 5,
+  montre: 60,
+  poses: ['couche', 'geste', 'geste', 'sourit', 'regarde', 'regarde', null],
+  posesCompagnon: ['assis', 'assis', 'boule', 'etire', 'sourit', 'regarde', null]
+};
+// Vivacité de la carte (Réglages → Test, retour du 25/11 ; choix gardé dans la sauvegarde) : chaque niveau règle d'un coup
+// la vitesse de base (vit : multiple de CALME.vitesse), les pauses de base en secondes (pause sur terre, nage dans l'eau)
+// et la part d'animaux en mouvement au même moment (enMarche). Les écarts entre caractères (TRAITS) s'y ajoutent.
+// « Calme » : l'état du 25/11 après le 2e tour ; « Vif » : proche de l'état d'avant le 1er tour.
+const VIVACITE = {
+  tresCalme: { n: 'Très calme', vit: 0.7, pause: [9, 24], nage: [5, 12], enMarche: 0.12 },
+  calme: { n: 'Calme', vit: 1, pause: [6, 18], nage: [3, 9], enMarche: 0.2 },
+  moyen: { n: 'Moyen', vit: 1.55, pause: [3, 8], nage: [2, 5], enMarche: 0.34 },
+  vif: { n: 'Vif', vit: 2.1, pause: [1, 4], nage: [0.5, 3], enMarche: 0.6 }
+};
+// Niveau par défaut : « Calme », choisi le 25/11 (fiche 14).
+const VIVACITE_DEF = 'calme';
+// Charte de couleurs (fiche 18 : la version saturée de la fiche 14 est devenue la charte de l'app) : les couleurs de
+// l'interface sont dans style.css (:root) ; celles de la carte (ciel, prairie, collines, lagon, sable, décors) sont avivées
+// de CARTE_SAT (1 : telles quelles) ; les animaux gardent leur robe.
+const CARTE_SAT = 1.35;
+// Ce qu'un gourmand grignote : les plantes (décors qui poussent et ceux de la boutique), sur terre et sous la mer.
+const PLANTES = ['fleurs', 'buisson', 'arbre', 'algue', 'corail'];
+// Humeurs, de la plus calme à la plus haute (« Aux anges » remplacé le 25/11 : l'expression peut évoquer la mort).
+const MOODS = ['sérénité', 'bonne humeur', 'joie', 'grand bonheur'];
+
+// Nom de chaque membre dessiné (dessin.js, FAMILLES), avec son article : le nom affiché est celui du membre dessiné
+// (« C'est une truie ! » ; fiche de l'animal : « Truie · Large White », avec le nom de la robe). Le tirage du membre :
+// fiche 01, temps 2 (une espèce du jeu dessine aujourd'hui un seul membre : ALIAS, dessin.js).
+const NOM_MEMBRE = {
+  coq: 'un coq', poule: 'une poule', poussin: 'un poussin', cailleM: 'une caille mâle', caille: 'une caille', cailleteau: 'un cailleteau',
+  dindon: 'un dindon', dinde: 'une dinde', dindonneau: 'un dindonneau', canard: 'un canard', cane: 'une cane', caneton: 'un caneton',
+  autrucheM: 'une autruche mâle', autruche: 'une autruche', autruchon: 'un autruchon', jars: 'un jars', oie: 'une oie', oison: 'un oison',
+  pintadeM: 'une pintade mâle', pintade: 'une pintade', pintadeau: 'un pintadeau', taureau: 'un taureau', vache: 'une vache', veau: 'un veau',
+  buffle: 'un buffle', bufflonne: 'une bufflonne', bufflon: 'un bufflon', bouc: 'un bouc', chevre: 'une chèvre', chevreau: 'un chevreau',
+  belier: 'un bélier', brebis: 'une brebis', agneau: 'un agneau', verrat: 'un verrat', truie: 'une truie', porcelet: 'un porcelet',
+  lapin: 'un lapin', lapine: 'une lapine', lapereau: 'un lapereau', etalon: 'un étalon', jument: 'une jument', poulain: 'un poulain',
+  ane: 'un âne', anesse: 'une ânesse', anon: 'un ânon', grenouilleM: 'une grenouille mâle', grenouille: 'une grenouille', tetard: 'un têtard',
+  escargot: 'un escargot', escargotP: 'un petit escargot', cerf: 'un cerf', biche: 'une biche', faonCerf: 'un faon', daim: 'un daim',
+  daine: 'une daine', faonDaim: 'un faon', chevreuil: 'un chevreuil', chevrette: 'une chevrette', faonChevreuil: 'un faon', renne: 'un renne mâle',
+  renneF: 'un renne femelle', faonRenne: 'un faon', sanglier: 'un sanglier', laie: 'une laie', marcassin: 'un marcassin', lievre: 'un lièvre',
+  hase: 'une hase', levraut: 'un levraut', faisan: 'un coq faisan', faisane: 'une poule faisane', faisandeau: 'un faisandeau',
+  perdrixM: 'une perdrix mâle', perdrix: 'une perdrix', perdreau: 'un perdreau', pigeonM: 'un pigeon ramier mâle', pigeon: 'un pigeon ramier',
+  pigeonneau: 'un pigeonneau', saumon: 'un saumon', truite: 'une truite', thon: 'un thon', sardine: 'une sardine', maquereau: 'un maquereau',
+  hareng: 'un hareng', anchois: 'un anchois', cabillaud: 'un cabillaud', lieu: 'un lieu', merlu: 'un merlu', sole: 'une sole', turbot: 'un turbot',
+  raie: 'une raie', raieP: 'une petite raie', merlan: 'un merlan', lotte: 'une lotte', eglefin: 'un églefin', rouget: 'un rouget', panga: 'un panga',
+  tilapia: 'un tilapia', carpe: 'une carpe', bar: 'un bar', dorade: 'une dorade', crevette: 'une crevette', crevetteP: 'une petite crevette',
+  crabe: 'un crabe', crabeP: 'un petit crabe', homard: 'un homard', homardP: 'un petit homard', langoustine: 'une langoustine',
+  langoustineP: 'une petite langoustine', langouste: 'une langouste', langousteP: 'une petite langouste', ecrevisse: 'une écrevisse',
+  ecrevisseP: 'une petite écrevisse', palourde: 'une palourde', palourdeP: 'une petite palourde', moule: 'une moule', mouleP: 'une petite moule',
+  huitre: 'une huître', huitreP: 'une petite huître', stjacques: 'une coquille Saint-Jacques', stjacquesP: 'une petite coquille Saint-Jacques',
+  coque: 'une coque', coqueP: 'une petite coque', bulot: 'un bulot', bulotP: 'un petit bulot', oursin: 'un oursin', oursinP: 'un petit oursin',
+  poulpe: 'un poulpe', poulpeP: 'un petit poulpe', calamar: 'un calamar', calamarP: 'un petit calamar', seiche: 'une seiche', seicheP: 'une petite seiche',
+  renard: 'un gentil renard', oiseau: 'un oiseau', abeille: 'une abeille', tortue: 'une tortue de mer', hippo: 'un hippocampe',
+  etoile: 'une étoile de mer', chat: 'un chat', chien: 'un chien'
+};
+
+/* ================= progression v3 (fiche 01, temps 1) ================= */
+// Règle des repas évités (règles §2, sim/sim5.py et sim6.py). Unité : le repas, 2 par jour, 14 par semaine.
+// Crédits pour 1 animal : CATS[].unit (1,5 = 3 repas ; poisson et fruits de mer : 1 = 2 repas).
+// Repère : habitudes moyennes en France, portions par semaine (plafond 14).
+const FAVG = { oeufs: 4.4, viande: 9.3, poisson: 2.5, laitiers: 14 };
+const MEALS = 2,
+  WEEK = 14,
+  DEBT = -3; // dette plafonnée
+// Jauges terrestres qui ralentissent en douceur (fiche 18, sim/sim9.py) : le prochain animal d'une jauge terrestre
+// demande unit × (1 + pente × max(0, n − seuil)) crédits, n = animaux terrestres arrivés ces `fenetre` derniers jours.
+const RALENTI = { fenetre: 14, seuil: 4, pente: 0.75 };
+// Calendrier réel (fiche 06) : le jour change à 4 h du matin (heure du téléphone) ; jours enregistrés gardés en mémoire.
+const JOUR_H = 4,
+  JOURS_GARDES = 30;
+// Pièces du soir
+const COINS = { soir: 10, vege: 5, mission: 5, libre: 15, sanct: 150 };
+// Paliers « soirs passés ensemble » : [soirs, pièces, décor exclusif]
+const PALIERS = [
+  [3, 20, 'lanterne'],
+  [7, 50, 'nichoir'],
+  [14, 100, 'balancoire'],
+  [30, 200, 'moulin'],
+  [60, 300, 'puits'],
+  [90, 500, 'fontaine']
+];
+// Après 90 : un palier tous les 30 soirs (pièces + décor d'une collection qui tourne), spéciaux à 180 et 365.
+const PAL_EVERY = 30,
+  PAL_COINS = 200,
+  PAL_COLL = ['tournesol', 'citrouille', 'bonhomme', 'tulipes'],
+  PAL_SPECIAL = { 180: ['arcenciel', 200], 365: ['kiosque', 500] };
+const EXCL = {
+  lanterne: 'Lanterne',
+  nichoir: 'Nichoir',
+  balancoire: 'Balançoire',
+  moulin: 'Petit moulin',
+  puits: 'Puits',
+  fontaine: 'Fontaine',
+  arcenciel: 'Arc-en-ciel',
+  kiosque: 'Kiosque',
+  tournesol: 'Tournesol',
+  citrouille: 'Citrouille',
+  bonhomme: 'Bonhomme de neige',
+  tulipes: 'Tulipes',
+  epouvantail: 'Épouvantail',
+  meule: 'Meule de foin',
+  ruche: 'Ruche',
+  bouee: 'Bouée',
+  eventail: 'Éventail de mer',
+  phare: 'Petit phare'
+};
+// Compagnon (ne compte pas comme sauvé ; suit dans les deux mondes)
+SPEC.chat = { n: 'Chat', w: 'ferme', food: 'flocons', mv: 'walk', comp: 1, re: 'chat' };
+SPEC.chien = { n: 'Chien', w: 'ferme', food: 'carottes', mv: 'walk', comp: 1, re: 'chien' };
+// Robes (fiche 14, guide docs/style.md) : par famille de dessin (FAMILLES, dessin.js), les couleurs, les taches et le dessin
+// du visage, jamais la forme. La première robe est la robe par défaut (la plus courante) ; chaque animal la porte tant que
+// sa sauvegarde ne dit rien d'autre (champ facultatif robe : indice dans cette liste). p : retouches du petit, m : du mâle.
+// Champs : b corps, l contour (plus foncé, jamais noir), sp taches, pat motif du corps, head (et head2) motif du visage,
+// face ombre du visage, muz museau rose ou noir, ear oreilles, tail bout de queue, dark robe sombre (yeux cerclés de clair),
+// sn groin, crin crinière, laine, chaussette, sp2 plastron ou museau clair ; oiseaux : wing aile, tail queue, neck camail,
+// tete, face peau nue, col collier, poitrine, bec, patte, barb barbillons, soie ; poissons : belly ventre, fin nageoires,
+// head tête, band bande, front trait doré, pin pinnules.
+// Les 8 robes de la vache, du cochon, de la poule et du saumon sont celles des planches validées le 25/11 (docs/style/).
+// L'arrivée des robes en jeu, leur rareté et leurs cases de collection : fiche 01, temps 2.
+const ROBES = {
+  vache: [
+    { n: 'Holstein', b: '#fffaf3', l: '#c9b8a8', sp: '#3f3540', pat: 'taches', head: 'tache', muz: 'rose', ear: '#fffaf3', tail: '#3f3540' },
+    { n: 'Normande', b: '#fffaf3', l: '#c9b2a0', sp: '#94603e', pat: 'taches', head: 'lunettes', muz: 'rose', ear: '#94603e', tail: '#94603e' },
+    { n: 'Montbéliarde', b: '#fffaf3', l: '#cfb3a0', sp: '#b8592f', pat: 'grandes', muz: 'rose', ear: '#b8592f', tail: '#b8592f' },
+    { n: 'Jersey', b: '#c99056', l: '#9a663a', head: 'ombre', muz: 'noir', ear: '#c99056', tail: '#4a3a32', face: '#9a6338' },
+    { n: 'Aubrac', b: '#dcae74', l: '#a97a48', head: 'cernes', muz: 'noir', ear: '#dcae74', tail: '#4a3a32', face: '#6e4a30' },
+    { n: 'Brune', b: '#bdb0a3', l: '#8b7c70', head: 'ombre', muz: 'noir', ear: '#bdb0a3', tail: '#4a3a32', face: '#8f8073' },
+    { n: 'Charolaise', b: '#fbf3e3', l: '#d3c4ae', muz: 'rose', ear: '#fbf3e3', tail: '#e7d6bb' },
+    { n: 'Highland', b: '#cf7f3f', l: '#a35a27', head: 'meche', muz: 'rose', ear: '#cf7f3f', tail: '#a35a27' }
+  ],
+  cochon: [
+    { n: 'Large White', b: '#ffd9d6', l: '#d9a3a0', sn: '#ffb7b8', ear: '#ffd9d6' },
+    { n: 'Bayeux', b: '#ffe6e2', l: '#d9aaa6', sp: '#3f3540', pat: 'taches', head: 'front', sn: '#ffb7b8', ear: '#ffe6e2' },
+    { n: 'Cul noir', b: '#fff0ec', l: '#d6b0aa', sp: '#3a3238', pat: 'arriere', head: 'noire', sn: '#ffc0c0', ear: '#3a3238', dark: true },
+    { n: 'Gascon', b: '#4a4148', l: '#2e282d', sn: '#7a6670', ear: '#4a4148', dark: true },
+    { n: 'Berkshire', b: '#4a4148', l: '#2e282d', sp: '#fff4ee', head: 'liste', chaussette: '#fff4ee', sn: '#f3c9c4', ear: '#4a4148', dark: true },
+    { n: 'Tamworth', b: '#d98c55', l: '#a7612f', sn: '#f0b39a', ear: '#d98c55' },
+    { n: 'Duroc', b: '#b5653c', l: '#83431f', sn: '#e3a08b', ear: '#b5653c' },
+    { n: 'Kunekune', b: '#f3dfbe', l: '#c9ab82', sp: '#c99a62', pat: 'taches', sn: '#f5c4b4', ear: '#f3dfbe' }
+  ],
+  poule: [
+    { n: 'Rousse', b: '#c9783f', l: '#9a5426', wing: '#b0632f', tail: '#8d4a22', p: { b: '#ffe08a', l: '#d9a945', wing: '#ffd36a', tail: '#ffd36a' }, m: { tail: '#3a4a3a', tail2: '#2f6b5a', neck: '#e0a050' } },
+    { n: 'Blanche', b: '#fffaf3', l: '#d3c3b2', wing: '#f1e8dc', tail: '#f1e8dc' },
+    { n: 'Noire', b: '#3f3a45', l: '#26222b', wing: '#4c5a55', tail: '#2f4a45', dark: true },
+    { n: 'Coucou', b: '#c9c5c4', l: '#8f8a8a', wing: '#b5b0b0', tail: '#9d9898', pat: 'barres', sp: '#8f8a8a' },
+    { n: 'Sussex', b: '#fffaf3', l: '#d3c3b2', wing: '#f1e8dc', tail: '#3a3438', neck: '#3a3438' },
+    { n: 'Marans', b: '#4a3a36', l: '#2b211f', wing: '#5b4038', tail: '#2b2424', neck: '#b8743a', dark: true },
+    { n: 'Gauloise dorée', b: '#e3a24a', l: '#a8691f', wing: '#c9842e', tail: '#3a3438', neck: '#f0bf62' },
+    { n: 'Soie', b: '#fbf6ee', l: '#d8c9b6', wing: '#f1e8dc', tail: '#f1e8dc', soie: true }
+  ],
+  caille: [{ n: 'Sauvage (brune)', b: '#c09a6a', l: '#8a6a44', sp: '#7a5a3a', pat: 'mouchetes', wing: '#a8845a', tail: '#8f6e48', huppe: '#8a6a44', p: { b: '#e8cf9a', l: '#b8955a', sp: '#a07a4a', pat: 'rayures', wing: '#dcc08a', tail: '#dcc08a' }, m: { face: '#a8623a' } }],
+  dinde: [
+    { n: 'Blanche', b: '#fffaf3', l: '#d3c3b2', wing: '#f1e8dc', tail: '#f6efe4', tail2: '#e8dccb', tete: '#f2c6cc', face: '#ffd6dc', p: { b: '#fff1c4', l: '#d8c38a', wing: '#f5e6b0', tail: '#f5e6b0', tete: '#fff1c4', face: null } },
+    { n: 'Bronzée', b: '#7d5c46', l: '#55392a', wing: '#5f4434', tail: '#6b4a36', tail2: '#f3e3c8', tete: '#d9b3b8', face: '#ccd8ea', dark: true, p: { b: '#e9d3a6', l: '#b99a6a', wing: '#dcc493', tail: '#dcc493', tete: '#e9d3a6', face: null, dark: false } }
+  ],
+  canard: [
+    { n: 'Pékin (blanc)', b: '#fffaf3', l: '#d3c3b2', wing: '#f3ebe0', tail: '#f3ebe0', tail2: '#c9b8a4', bec: '#f2a23d', patte: '#f2a23d', p: { b: '#ffe08a', l: '#d9a945', wing: '#ffd36a', tail: '#ffd36a' } },
+    { n: 'Rouen', b: '#b98a5a', l: '#8a6038', sp: '#6e4a2c', pat: 'mouchetes', wing: '#a77a4c', tail: '#8a6038', bec: '#e8a23b', patte: '#f0a23a', p: { b: '#ffe08a', l: '#d9a945', pat: null, wing: '#ffd36a', tail: '#ffd36a' }, m: { b: '#d8d2ca', l: '#9e978e', pat: null, wing: '#b8b0a6', tail: '#3a3438', tete: '#3f8a5a', col: '#fffaf3', poitrine: '#9a5a44', bec: '#f2c94c', tail2: '#3a3438' } }
+  ],
+  oie: [{ n: 'Blanche', b: '#fffaf3', l: '#d3c3b2', wing: '#f1e8dc', tail: '#f1e8dc', bec: '#f2a23d', patte: '#f2a23d', p: { b: '#efe3a6', l: '#c4b47a', wing: '#e3d595', tail: '#e3d595' } }],
+  pintade: [{ n: 'Grise perlée', b: '#5e6170', l: '#3c3e4a', sp: '#fffaf3', pat: 'perles', wing: '#6b6e7e', tail: '#4c4e5c', tete: '#ccd8ea', face: '#f3f0ea', barb: '#e8574d', dark: true, p: { b: '#b9946a', l: '#84653f', sp: '#e8d3b0', pat: 'rayures', wing: '#a8845a', tail: '#a8845a', tete: '#b9946a', face: null, dark: false } }],
+  buffle: [{ n: 'Méditerranéenne (noire)', b: '#4d4650', l: '#2f2a31', muz: 'noir', ear: '#4d4650', tail: '#2f2a31', dark: true, sabot: '#2a2427' }],
+  chevre: [{ n: 'Alpine', b: '#c8925c', l: '#93643a', sp: '#4a3a32', head: 'liste', chaussette: '#4a3a32', ear: '#c8925c', queue: '#4a3a32', barbe: '#93643a', muzC: '#f0d2c0' }],
+  mouton: [{ n: 'Lacaune', b: '#f4e6dc', laine: '#fbf6ec', l: '#cdbfae', ear: '#f4e6dc', queue: '#fbf6ec', muzC: '#f6cfcf' }],
+  cheval: [{ n: 'Bai', b: '#a8693e', l: '#7a4625', sp: '#fffaf3', head: 'liste', crin: '#3a2c28', chaussette: '#3a2c28', ear: '#a8693e', earIn: '#d79a8a', muzC: '#c99a78' }],
+  ane: [{ n: 'Gris de Provence', b: '#aca39d', l: '#7b726c', crin: '#5e5550', ear: '#aca39d', earIn: '#e9d9cf', bout: '#4e4642', muzC: '#f3ece4' }],
+  lapin: [{ n: 'Fauve de Bourgogne', b: '#e8b47a', l: '#b47e48', ear: '#e8b47a', earIn: '#f7bfc0', queue: '#fffaf3', sp2: '#fff6ea', pat: 'plastron' }],
+  grenouille: [{ n: 'Verte', b: '#8cc068', l: '#5e8f44', belly: '#e9f2c8', gorge: '#f6f0c8' }],
+  escargot: [{ n: 'Petit-gris', b: '#d9c3a3', l: '#a48a68', sp: '#c39260' }],
+  cerf: [{ n: 'Élaphe', b: '#a8703f', l: '#7a4d28', ear: '#a8703f', queue: '#fffaf3', muzC: '#5a4238', p: { pat: 'points', sp: '#fff6e6' } }],
+  renne: [{ n: 'Brun', b: '#9a8070', l: '#6c5446', sp2: '#f6efe4', ear: '#9a8070', queue: '#f6efe4', muzC: '#5a4238', chaussette: '#f1e8dc' }],
+  daim: [{ n: 'Tacheté', b: '#c08048', l: '#8c5a2e', sp: '#fff6e6', pat: 'points', ear: '#c08048', queue: '#3a2c28', muzC: '#5a4238' }],
+  chevreuil: [{ n: 'Roux', b: '#bf7440', l: '#8c5028', ear: '#bf7440', queue: '#fffaf3', muzC: '#5a4238', p: { pat: 'points', sp: '#fff6e6' } }],
+  sanglier: [{ n: 'Brun', b: '#6e5c4e', l: '#463a30', sn: '#8f7868', crin: '#463a30', ear: '#6e5c4e', dark: true, sabot: '#2e2620', p: { b: '#a77d58', l: '#7a5636', sp: '#e8d3b0', pat: 'rayures', sn: '#c9a888', crin: '#7a5636', ear: '#a77d58', dark: false } }],
+  lievre: [{ n: 'Brun', b: '#c49a6a', l: '#8c6640', ear: '#c49a6a', earIn: '#f0c0b8', bout: '#4a3a30', queue: '#fffaf3', sp2: '#f6ead8', pat: 'plastron' }],
+  faisan: [{ n: 'Commun', b: '#c4a172', l: '#8f6e44', sp: '#7d5a36', pat: 'mouchetes', wing: '#b08d5e', tail: '#a8865a', m: { b: '#bb6a34', l: '#84461c', sp: '#3a2c28', pat: 'mouchetes', wing: '#c99a5a', tail: '#a8763f', tete: '#2f6b5a', face: '#e0564f', col: '#fffaf3' }, p: { b: '#e3cc98', l: '#b39a66', sp: '#a07a4a', pat: 'rayures', wing: '#d9c08a', tail: '#d9c08a' } }],
+  perdrix: [{ n: 'Grise', b: '#aaa49b', l: '#76706a', sp: '#8a5a3a', pat: 'barres', wing: '#9a8a76', tail: '#a8643a', face: '#e8935a', m: { fer: '#8a4a2a' }, p: { b: '#d9c49a', l: '#a8905e', pat: 'rayures', sp: '#a07a4a', wing: '#cdb88a', tail: '#cdb88a', face: null } }],
+  pigeon: [{ n: 'Ramier', b: '#a3a8b8', l: '#6e7384', wing: '#9198aa', tail: '#8a90a2', tail2: '#4e5262', poitrine: '#c8a2b0', neck: '#fffaf3', bec: '#f0b8a8', patte: '#e88a8a', m: { poitrine: '#c9909f', jabot: true }, p: { b: '#c9ccd6', l: '#8d91a0', neck: null, poitrine: null, wing: '#b8bccb', tail: '#b8bccb' } }],
+  saumon: [
+    { n: 'Atlantique', b: '#9fb3bd', belly: '#fbe1d6', l: '#6f8590', sp: '#4f5d66', pat: 'points', fin: '#8fa3ad' },
+    { n: 'Argenté', b: '#8fb0cf', belly: '#f3f6f8', l: '#5f7f9c', fin: '#7f9fbe' },
+    { n: 'Rouge', b: '#e0644f', belly: '#f6a58f', l: '#a8402f', fin: '#c9503e', head: '#7fa36a' },
+    { n: 'Rose', b: '#a7b4ab', belly: '#f7c3c4', l: '#76857b', sp: '#55635a', pat: 'points', fin: '#97a59b' },
+    { n: 'Arc-en-ciel', b: '#9aae8a', belly: '#fbf2e4', l: '#6c805e', sp: '#56664a', pat: 'points', band: '#ec8f93', fin: '#8fa37f' },
+    { n: 'Fario', b: '#b49564', belly: '#f7e7c4', l: '#80653b', sp: '#c9503e', pat: 'rouges', fin: '#a3855a' },
+    { n: 'Omble', b: '#6f7f74', belly: '#f4a46a', l: '#4b5950', sp: '#e9e2c8', pat: 'points', fin: '#e48a50' },
+    { n: 'Doré', b: '#e6b546', belly: '#fbe7a8', l: '#b0832a', band: '#f08b6a', fin: '#e09a3a' }
+  ],
+  truite: [{ n: 'Arc-en-ciel', b: '#9aae8a', belly: '#fbf2e4', l: '#6c805e', sp: '#56664a', pat: 'points', band: '#ec8f93', fin: '#8fa37f' }],
+  thon: [{ n: 'Listao', b: '#5e7fa6', belly: '#e6edf4', l: '#3f5f86', sp: '#3f5f86', fin: '#4f6f96', pin: '#f2c94c' }],
+  sardine: [{ n: 'Européenne', b: '#7fa6c4', belly: '#f0f4f7', l: '#56809e', band: '#c9d9e6', fin: '#9fb6c8' }],
+  maquereau: [{ n: 'Commun', b: '#5f9ab0', belly: '#eef4f4', l: '#3e7486', sp: '#2a4e60', pat: 'vagues', fin: '#7aa6b6', pin: '#9ec3cf' }],
+  hareng: [{ n: 'Atlantique', b: '#7f9fc0', belly: '#f2f5f8', l: '#58789a', fin: '#9ab0c8' }],
+  anchois: [{ n: 'Européen', b: '#8fb6c0', belly: '#f2f6f6', l: '#5f8a96', band: '#dfe9ec', fin: '#a3c2ca' }],
+  cabillaud: [{ n: 'Atlantique', b: '#b9a978', belly: '#f3ecd6', l: '#86784c', sp: '#7d6f45', pat: 'marbre', fin: '#a39462' }],
+  lieu: [{ n: 'Lieu noir', b: '#7e8b84', belly: '#eef0ec', l: '#56625c', fin: '#6f7c75' }],
+  merlan: [{ n: 'Commun', b: '#c4bdae', belly: '#f6f3ec', l: '#8f887a', sp: '#7a7366', pat: 'tache', fin: '#b3ab9b' }],
+  lotte: [{ n: 'Baudroie', b: '#a8896a', belly: '#efe2cc', l: '#76593f', sp: '#6e5238', fin: '#98795a' }],
+  eglefin: [{ n: 'Commun', b: '#a9aeb4', belly: '#f2f3f4', l: '#757b82', sp: '#3e3a40', pat: 'tache', fin: '#979ca3' }],
+  raie: [{ n: 'Bouclée', b: '#c4a27c', l: '#8f6f4c', sp: '#8f6f4c', pat: 'marbre' }],
+  rouget: [{ n: 'Barbet', b: '#ec8a7a', belly: '#fbe1d6', l: '#b85a4a', band: '#f2c45a', fin: '#e07a6a', barb: '#f2c45a' }],
+  turbot: [{ n: 'Commun', b: '#a99878', l: '#77684c', sp: '#6e6046', pat: 'marbre', fin: '#9a896a' }],
+  panga: [{ n: 'Commun', b: '#b4bcc4', belly: '#f4f6f7', l: '#7e8892', fin: '#a2acb6' }],
+  tilapia: [{ n: 'Gris', b: '#9ea8a2', belly: '#eef0ec', l: '#6c7670', sp: '#7e8a84', pat: 'vagues', fin: '#8e9a94' }],
+  carpe: [{ n: 'Commune', b: '#c9a45a', belly: '#f6e6c0', l: '#8f7032', sp: '#9a7a3c', pat: 'ecailles', fin: '#b8924a' }],
+  merlu: [{ n: 'Européen', b: '#a3adb4', belly: '#f1f3f4', l: '#737e86', fin: '#93a0a8' }],
+  sole: [{ n: 'Commune', b: '#c7a77d', l: '#94764e', sp: '#94764e', fin: '#b8966a' }],
+  bar: [{ n: 'Européen', b: '#9eadb6', belly: '#f2f4f5', l: '#6d7d87', fin: '#8b9aa4' }],
+  dorade: [{ n: 'Royale', b: '#b9c3c8', belly: '#f4f6f6', l: '#86939a', front: '#f2c45a', fin: '#a7b2b8' }],
+  crevette: [{ n: 'Rose', b: '#ffad9a', l: '#d9786a' }],
+  crabe: [{ n: 'Tourteau', b: '#ec8a5a', l: '#b85e38' }],
+  homard: [{ n: 'Européen', b: '#5f7fb0', l: '#3e5a86' }],
+  langoustine: [{ n: 'Commune', b: '#f6a88f', l: '#c97862' }],
+  langouste: [{ n: 'Rouge', b: '#e8846a', l: '#b25640' }],
+  ecrevisse: [{ n: 'de Louisiane', b: '#e0614f', l: '#a83e30' }],
+  moule: [{ n: 'Bleue', b: '#3f4f72', l: '#2a3652', sp: '#6a7fa6', dark: true }],
+  huitre: [{ n: 'Creuse', b: '#c4bcae', l: '#8f877a', sp: '#e8e2d6' }],
+  stjacques: [{ n: 'Atlantique', b: '#f2c49a', l: '#c48e62', sp: '#e8a878' }],
+  palourde: [{ n: 'Japonaise', b: '#d9c7a8', l: '#a08a66', sp: '#8f7656' }],
+  coque: [{ n: 'Commune', b: '#efe2c8', l: '#b8a682', sp: '#c9b48a' }],
+  bulot: [{ n: 'Commun', b: '#d9c7a8', l: '#a48e6a', sp: '#b89e76' }],
+  oursin: [{ n: 'Violet', b: '#9a74b8', l: '#6e4e8c', sp: '#7d5a9e' }],
+  poulpe: [{ n: 'Commun', b: '#e79a86', l: '#b86a58', sp: '#c4705e' }],
+  calamar: [{ n: 'Commun', b: '#f2c4c4', l: '#c48f90', sp: '#e8a9aa' }],
+  seiche: [{ n: 'Commune', b: '#d9c2a6', l: '#a68c6e', sp: '#efe2d0' }],
+  autruche: [{ n: 'Noire', b: '#a0907e', l: '#6e6052', wing: '#8e7e6c', tail: '#8e7e6c', tete: '#e3c9b8', patte: '#e3b8a8', bec: '#e8c39a', m: { b: '#3e3a40', l: '#28252a', wing: '#fffaf3', tail: '#fffaf3', dark: true }, p: { b: '#c9b48e', l: '#94805c', sp: '#8a7652', pat: 'rayures', wing: '#bca67e', tail: '#bca67e', tete: '#d9c4a0' } }],
+  renard: [{ n: 'Roux', b: '#ee8f48', l: '#b86226', ear: '#ee8f48', earIn: '#3a2c28', sp2: '#fffaf3', head: 'masque', chaussette: '#3a2c28' }],
+  oiseau: [{ n: 'Mésange bleue', b: '#f2d36a', l: '#b89a3a', wing: '#6fa3d9', tail: '#5b8fc9', tete: '#fffaf3', face: '#5b93d6' }],
+  abeille: [{ n: 'Abeille', b: '#ffd34d', l: '#c99a2e', sp: '#a8743a' }],
+  tortue: [{ n: 'Verte', b: '#9fd1a8', l: '#5f9a6c', sp: '#6fae7f' }],
+  hippo: [{ n: 'Doré', b: '#ffbd6a', l: '#d08a3a', sp: '#f6a24a' }],
+  etoile: [{ n: 'Corail', b: '#ff9a6a', l: '#d9683c', sp: '#fff2e0' }],
+  chat: [{ n: 'Roux tigré', b: '#f4a85e', l: '#c4783a', sp: '#d9823a', pat: 'tigre', head: 'tigre', head2: 'masque', pat2: 'plastron', sp2: '#fffaf3', ear: '#f4a85e', chaussette: '#fffaf3' }],
+  chien: [{ n: 'Fauve', b: '#e3b17f', l: '#a8744a', ear: '#a86c3c', sp2: '#fffaf3', pat: 'plastron', head: 'masque', chaussette: '#fffaf3' }]
+};
+const COMP_HI = [
+  'Bonsoir ! Quel plaisir de vous voir.',
+  'Vous voilà ! Tout le monde vous attendait.',
+  'Bonsoir ! Tout est calme ce soir.',
+  'Coucou ! On vous a gardé une place.',
+  'Bonsoir ! Les étoiles sont jolies.'
+];
+// Nouvelles au retour après au moins 2 jours d'absence (fiche 11, point 7 ; textes validés le 29/11) : une chose vraie,
+// sans effet sur le jeu (rien ne se passe pendant l'absence) : deux amis ({a}, {b}), sinon un animal ({n}), sinon le
+// compagnon seul (nouvelleRetour, regles.js).
+const RETOUR = {
+  amis: 'Vous revoilà ! {a} et {b} ont joué ensemble.',
+  animal: 'Vous revoilà ! {n} a fait de belles siestes.',
+  seul: "Vous revoilà ! J'ai bien gardé votre monde."
+};
+// Textes (fiche 02, charte « Droit au but ») : une phrase courte par écran, compagnon en 10 mots au plus.
+const APP = 'Tölli';
+// Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
+// fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
+const VERSION = '0.19';
+// Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
+const LOGO = 'charte/logo.svg';
+const SANS_COMPTE = 'Sans compte, sans e-mail';
+// Liens de l'app (fiche 11), chacun une seule valeur : l'adresse de contact (« Une idée, un souci ? », points 5) et le
+// questionnaire des testeurs (point 8). Vide = son bouton ou son invitation ne s'affiche pas.
+const LIENS = {
+  contact: 'hello@tolli.app',
+  questionnaire: ''
+};
+// Invitation au questionnaire (fiche 11, point 8) : après ces nombres de soirs, une fois chacun, douce et facultative ;
+// aucune donnée de jeu envoyée.
+const AVIS = {
+  soirs: [7, 14],
+  titre: 'Votre avis',
+  phrase: 'Votre avis compte : un petit questionnaire ?',
+  note: 'Facultatif, une minute. Rien de votre partie n’est envoyé.',
+  repondre: 'Répondre',
+  plusTard: 'Plus tard'
+};
+const CONTACT_BOUTON = 'Une idée, un souci ?';
+// Sauvegarder et retrouver sa partie (fiche 11, point 3 ; rappel et partie mise de côté : textes validés le 29/11).
+const PARTIE = {
+  sauver: 'Sauvegarder ma partie',
+  sauverIntro: 'Une copie de votre partie, à garder où vous voulez.',
+  copier: 'Copier le code',
+  copie: 'Code copié !',
+  copierMain: 'Copiez ce code :',
+  fichier: 'Enregistrer',
+  fichierPret: 'Fichier prêt !',
+  retrouver: 'Retrouver ma partie',
+  coller: 'Collez votre code',
+  choisir: 'Choisir un fichier',
+  reprendre: 'Reprendre',
+  invalide: 'Ce code ne ressemble pas à une partie.',
+  abri: "Gardées à l'abri",
+  illisible: 'Illisible pour le moment, mais bien gardée.',
+  remplace: "Votre partie actuelle sera gardée à l'abri.",
+  retour: 'Votre partie est de retour !',
+  rappel: 'Une copie de notre partie, par prudence ?',
+  misDeCote: "Votre partie précédente est gardée à l'abri."
+};
+// Guide d'ajout à l'écran d'accueil (fiche 11, point 2 ; titre et phrase validés le 29/11) : une fois, juste après le
+// tutoriel, jamais quand l'app est déjà installée ; retrouvable dans les Réglages. {n} = le nom du dernier animal
+// arrivé (sinon du compagnon) ; {partager}, {menu} : les petites icônes de Safari et de Chrome.
+const INSTALL = {
+  titre: "Sur l'écran d'accueil",
+  phrase: 'Pour retrouver {n} demain soir',
+  onglets: [
+    ['iphone', 'iPhone'],
+    ['android', 'Android']
+  ],
+  iphone: [
+    'Dans Safari, touchez {partager} « Partager » (parfois dans le menu ⋯).',
+    "Choisissez « Sur l'écran d'accueil ».",
+    'Touchez « Ajouter ».'
+  ],
+  android: ['Dans Chrome, touchez {menu} en haut à droite.', "Choisissez « Ajouter à l'écran d'accueil » ou « Installer »."],
+  installer: 'Installer',
+  ok: "C'est noté"
+};
+const SLOGAN = 'Un monde à votre image';
+// Derrière ⓘ « Comment ça marche » (accueil, barres, bilan).
+const AIDE = [
+  'Chaque repas végétal rapproche le prochain animal.',
+  'Chaque repas compte, par rapport à vos habitudes.',
+  'Si vous en mangiez peu ou plus du tout : repère des habitudes moyennes en France.',
+  "Sur l'île, ce sont des symboles. Les vrais chiffres sont dans Statistiques.",
+  'Votre monde ne recule jamais.'
+];
+// Choix du compagnon (règles §5) : textes validés, puis la célébration (silhouettes qui se fondent en lui).
+const COMP_INTRO = ['Choisissez votre compagnon.', "C'est lui qui vous guidera dans votre aventure végétale."];
+// Pendant la célébration (les animaux se rassemblent autour du compagnon).
+const CELEB_TXT = 'À lui seul, il représente tous les animaux que vos choix ont déjà aidés.';
+const CELEB = ['poule', 'cochon', 'vache', 'mouton', 'saumon', 'crevette'];
+// Tutoriels (règles §6 ; une seule mécanique, tutoriel.js) : étapes { t: texte du compagnon, hl: élément mis en lumière
+// (clé de HIGHLIGHT),
+// wait: ce qu'on attend — 'next' (bouton « Suivant », par défaut), 'soir' (toucher « Ma journée »), 'soiree' (texte
+// d'accueil de la soirée, en rattrapage de la veille ; l'étape finit quand le bilan s'ouvre), 'bilan' (bulle du bilan de
+// la première soirée, pendant que les jauges s'y remplissent, fiche 17 ; l'étape finit au retour sur le monde),
+// 'compagnon' (toucher le compagnon : sa fiche s'ouvre avec « Nourrir » en lumière et une friandise offerte) }.
+const TUTOS = {
+  monde: [
+    { t: 'Bienvenue dans votre monde !' },
+    { t: "C'est ici que vivent les animaux que vous sauvez." },
+    { t: "Pour l'instant, la terre est aride. Elle verdira un peu plus à chaque journée enregistrée." },
+    { t: 'Pour enregistrer une journée, touchez « Ma journée ».', hl: 'soir', wait: 'soir' },
+    { t: 'Commençons par hier : racontez-moi votre journée !', wait: 'soiree' },
+    { t: "Ces jauges se remplissent avec vos repas végétaux. Quand l'une est pleine, un animal arrive !", wait: 'bilan' },
+    { t: 'Décorez votre monde à votre goût : touchez « Objets ».', hl: 'objets' },
+    { t: 'Prenez soin de vos animaux avec de la nourriture et des caresses.' },
+    { t: "Essayez avec moi ! J'ai un petit creux…", hl: 'compagnon', wait: 'compagnon' }
+  ],
+  lagon: [
+    { t: 'Bienvenue sous la mer !' },
+    { t: "C'est ici que vivront les animaux marins que vous sauvez." },
+    { t: "Pour revenir sur la terre, touchez l'arbre.", hl: 'zone' }
+  ]
+};
+// Missions : invitations douces ; [pour un animal ({n} = son nom), pour le compagnon lui-même (à la première
+// personne)].
+const MISSIONS = {
+  pet: ['Et si on caressait {n} ?', 'Un câlin pour moi ?'],
+  feed: ['Et si on offrait un petit plaisir à {n} ?', "J'ai un petit creux…"],
+  decor: ['Et si on ajoutait un décor ?']
+};
+// La règle en un écran (textes validés, règles §5) : un titre et 3 consignes avec leur icône (clé de ruleIcon,
+// ecran-accueil.js), dans la bulle du compagnon.
+const REGLE_TITRE = 'Chacun de vos choix végétaux devient visible et célébré !';
+const REGLE = [
+  ['soir', 'Chaque soir, racontez-moi votre journée. Même les jours moins végétaux, votre visite est récompensée.'],
+  ['patte', "Chaque repas végétal vous rapproche du sauvetage d'un animal."],
+  ['maison', 'Ensemble, on lui offre un refuge où il sera heureux.']
+];
+// Rattrapage de la veille (textes du 24/11) : titre et bulle de la page, bouton pour ne pas le faire, bulle d'après.
+const VEILLE = {
+  titre: 'Enregistrer hier',
+  bulle: "Vous n'avez pas enregistré votre journée d'hier. Rien n'est perdu. Vous pouvez le faire maintenant.",
+  passer: 'Ne pas enregistrer hier',
+  apres: "Super, la journée d'hier est enregistrée. Et pour aujourd'hui alors ?"
+};
+// Enregistrement impossible (stockage plein, navigation privée ; fiche 11, texte validé le 29/11) : bulle du compagnon,
+// une fois par ouverture de l'app.
+// Polices embarquées (polices.css), chargées avant le premier dessin (game.js) : une graisse par fichier suffit (polices
+// variables).
+const POLICES = ['600 16px Fredoka', '400 16px Nunito'];
+const SAUVEGARDE_ECHEC = "Ce téléphone ne garde pas notre partie pour l'instant.";
+// La question du soir (règles §2, libellé du 27/11) ; la ligne du bonus de « Belle soirée ! » reste « Journée végétale »
+// (SOIREE.pieces.vege).
+const SOIR_QUESTION = 'Journée 100 % végétale ?';
+const JOUR_TITRE = 'Enregistrer ma journée';
+// « Ma journée » quand le soir est déjà enregistré (fiche 06) : le prochain rendez-vous.
+const COMP_DEMAIN = 'À demain soir !';
+// Soirée de célébration (fiche 07) : titres des pages, repère sur une jauge pleine, merci du compagnon à chaque
+// libération (un animal : son nom ; plusieurs : « eux »), page de la surprise (ou des autres nouvelles), détail des
+// pièces gagnées.
+const SOIREE = {
+  jauges: 'Bilan du soir',
+  arrive: 'Un animal arrive !',
+  reussite: 'Belle soirée !',
+  surprise: 'Surprise !',
+  nouvelles: 'Et aussi…',
+  merci1: 'Merci pour {n} !',
+  merci: 'Merci pour eux !',
+  pieces: { soir: 'Soirée', vege: 'Journée végétale', libre: 'Libérations', palier: 'Palier' }
+};
+// Réserve de phrases du compagnon : féliciter (quelque chose d'évité) et réconforter. Jamais ce qui a été mangé.
+const PRAISE = [
+  'Bravo ! Chaque geste compte.',
+  'Quelle belle journée !',
+  'Votre monde vous dit merci.',
+  'Quelle fierté !',
+  'Tout pousse grâce à vous.',
+  'Un pas de plus, ça se fête !'
+];
+const COMFORT = [
+  "Merci d'être là ce soir.",
+  'Chaque soir ensemble est précieux.',
+  'Tout doux, votre monde vous attend.',
+  'Votre présence me fait plaisir.',
+  'On avance à votre rythme.'
+];
+// Soirée « Ma journée » : moments de la journée (règles §2).
+const MOMENTS = [
+  ['matin', 'Petit-déj'],
+  ['midi', 'Midi'],
+  ['encas', 'En-cas'],
+  ['soir', 'Soir']
+];
+// Surprise chaque soir (règles §4) : type et poids (amitié 3 sur 14 : environ une tous les 4 à 5 soirs)
+const SURPRISE_P = 1,
+  SURPRISES = [
+    ['pieces', 3],
+    ['objet', 2],
+    ['graine', 2],
+    ['visiteur', 2],
+    ['souvenir', 2],
+    ['amitie', 3]
+  ];
+// Réactions aux caresses et au repas (fiche 13), par groupe d'espèces (SPEC[].re ; le compagnon : chat, chien) :
+// 3 pour la caresse, 3 pour le repas et une rare, à découvrir (REACTION_RARE). [texte, animation du portrait] ; {n} = nom.
+// Phrases neutres en genre, 10 mots au plus. Animations : saut, tour, fretille, penche, eclat (style.css).
+const REACTIONS = {
+  volaille: {
+    caresse: [['{n} gonfle ses plumes de plaisir', 'fretille'], ['{n} glousse tout doucement', 'penche'], ['{n} sautille sur place', 'saut']],
+    repas: [['{n} picore avec entrain', 'penche'], ['Miam ! {n} picore chaque petite graine', 'penche'], ['{n} bat des ailes de joie', 'fretille']],
+    rare: ['{n} fait une petite danse des plumes !', 'tour']
+  },
+  ruminant: {
+    caresse: [['{n} plisse les yeux de bonheur', 'penche'], ['{n} pose sa tête contre vous', 'penche'], ['{n} remue la queue doucement', 'fretille']],
+    repas: [["{n} mâchonne, l'air content", 'penche'], ['Crunch ! {n} adore ça', 'saut'], ['{n} se lèche le museau', 'fretille']],
+    rare: ['{n} fait une cabriole surprise !', 'tour']
+  },
+  cochon: {
+    caresse: [['{n} grogne de plaisir', 'fretille'], ['{n} se roule sur le dos', 'tour'], ['{n} frotte son groin contre vous', 'penche']],
+    repas: [['{n} croque à pleines dents', 'penche'], ['Scrunch ! {n} se régale', 'saut'], ['{n} remue sa queue en tire-bouchon', 'fretille']],
+    rare: ["{n} fait une glissade dans l'herbe !", 'tour']
+  },
+  lapin: {
+    caresse: [['{n} fait vibrer son petit nez', 'fretille'], ["{n} s'allonge tout contre vous", 'penche'], ['{n} remue les oreilles', 'fretille']],
+    repas: [['{n} grignote à toute vitesse', 'fretille'], ['Crac ! {n} croque avec délice', 'saut'], ['{n} garde une miette pour plus tard', 'penche']],
+    rare: ["{n} fait un grand saut de joie en l'air !", 'saut']
+  },
+  poisson: {
+    caresse: [['{n} fait des bulles de bonheur', 'fretille'], ['{n} tourne autour de votre main', 'tour'], ['{n} frétille de joie', 'fretille']],
+    repas: [["{n} gobe tout en un clin d'œil", 'saut'], ['Bloup ! {n} se régale', 'fretille'], ['{n} fait une pirouette gourmande', 'tour']],
+    rare: ['{n} dessine un cœur en bulles !', 'eclat']
+  },
+  crustace: {
+    caresse: [['{n} agite ses petites pinces', 'fretille'], ['{n} danse en pas chassés', 'tour'], ['{n} cligne de ses yeux ronds', 'penche']],
+    repas: [['{n} grignote du bout des pinces', 'penche'], ['{n} cache un morceau dans le sable', 'fretille'], ['Miam ! {n} en redemande', 'saut']],
+    rare: ['{n} fait une révérence avec ses pinces !', 'eclat']
+  },
+  coquillage: {
+    caresse: [["{n} s'entrouvre tout doucement", 'penche'], ['Une petite bulle de joie pour {n}', 'eclat'], ['{n} frémit de bonheur', 'fretille']],
+    repas: [['{n} savoure son plancton avec soin', 'penche'], ['{n} fait des bulles gourmandes', 'eclat'], ['Miam ! {n} se régale en silence', 'fretille']],
+    rare: ['{n} brille comme une perle !', 'eclat']
+  },
+  poulpe: {
+    caresse: [['{n} vous serre la main… huit fois', 'tour'], ['{n} prend une jolie couleur rose', 'eclat'], ['{n} enroule un bras autour de vous', 'penche']],
+    repas: [['{n} goûte avec tous ses bras', 'fretille'], ['{n} fait des ronds de joie', 'tour'], ['Miam ! {n} change de couleur', 'eclat']],
+    rare: ['{n} jongle avec trois coquillages !', 'saut']
+  },
+  chat: {
+    caresse: [['{n} ronronne très fort', 'fretille'], ['{n} vous fait des yeux doux', 'penche'], ['{n} se roule en boule', 'tour']],
+    repas: [['{n} croque avec de petits bruits', 'penche'], ['{n} se lèche les moustaches', 'fretille'], ['Miam ! {n} en redemande', 'saut']],
+    rare: ["{n} vous offre son plus beau clin d'œil", 'eclat']
+  },
+  chien: {
+    caresse: [['{n} remue la queue à toute allure', 'fretille'], ['{n} vous donne la patte', 'penche'], ['{n} se roule sur le dos', 'tour']],
+    repas: [['{n} engloutit tout en un instant', 'saut'], ["{n} lèche sa gamelle jusqu'au bout", 'penche'], ['{n} jappe un petit merci', 'fretille']],
+    rare: ['{n} tourne trois fois pour vous remercier !', 'tour']
+  }
+};
+// Chance d'une réaction rare (1 sur 20) ; la première fois, une ligne dans le journal de l'animal.
+const REACTION_RARE = 0.05,
+  REACTION_JOURNAL = 'Un moment rare, rien que pour vous';
+// Balade du compagnon (fiche 13) : où il a trouvé les pièces ou l'objet de la surprise du soir, choisi d'après la date
+// (aucun tirage en plus : les gains ne changent pas). {n} = son nom, {l} = l'endroit.
+const BALADE = {
+  ferme: ['sous un buisson', 'au bord de la mare', 'dans les hautes herbes', 'derrière la clôture', 'près des fleurs'],
+  lagon: ['sous un rocher', 'dans un coquillage', 'entre deux algues', 'au fond du sable', 'près du corail'],
+  pieces: '{n} a trouvé des pièces {l}',
+  objet: "« Regardez ce que j'ai trouvé {l} ! »"
+};
+// Souvenirs du compagnon (fiche 13) : une phrase, une fois par jour, sur un vrai événement de la veille (souvenirVeille,
+// regles.js) ; jamais sur ce qui a été mangé. [quand il parle d'un autre, quand il parle de lui] ; {a}, {b} = noms.
+const SOUVENIRS_COMP = {
+  ami: [['Hier, une belle amitié est née : {a} et {b}.', 'Hier, nouvelle amitié pour moi avec {b} !'], ["Je repense à l'amitié de {a} et {b}, née hier.", 'Depuis hier, {b} et moi, quelle belle amitié !']],
+  arrivee: [['Hier, {a} a découvert son nouveau chez-soi.'], ['Je pense à {a}, avec nous depuis hier.']],
+  caresse: [["{a} parle encore de votre câlin d'hier.", "Votre câlin d'hier m'a fait tant de bien."], ["Hier, votre câlin a fait du bien à {a}.", "Je repense à votre câlin d'hier."]],
+  friandise: [["Hier, {a} a adoré sa friandise.", "Ma friandise d'hier était délicieuse !"]]
+};
+const SOUVENIRS = [
+  'A regardé les étoiles avec vous',
+  'A fait une longue sieste au soleil',
+  'A trouvé un joli caillou',
+  'A chanté (à sa façon) toute la soirée',
+  'A fait une course avec le vent'
+];
+// Noms suggérés (pré-remplis, modifiables) : d'abord ceux de l'espèce, puis ceux du monde ; un numéro en dernier
+// recours.
+const NAMES = {
+  ferme: [
+    'Pâquerette',
+    'Noisette',
+    'Caramel',
+    'Praline',
+    'Brioche',
+    'Cannelle',
+    'Pistache',
+    'Myrtille',
+    'Coquelicot',
+    'Trèfle',
+    'Paprika',
+    'Clémentine',
+    'Galette',
+    'Moka',
+    'Sésame',
+    'Violette',
+    'Câlin',
+    'Grelot',
+    'Biscuit',
+    'Tournesol',
+    'Sirop',
+    'Pomme',
+    'Châtaigne',
+    'Mirabelle',
+    'Plume',
+    'Bouton',
+    'Flocon',
+    'Muscade',
+    'Réglisse',
+    'Pépite'
+  ],
+  lagon: [
+    'Bulle',
+    'Corail',
+    'Perle',
+    'Nacre',
+    'Écume',
+    'Marée',
+    'Lagune',
+    'Azur',
+    'Galet',
+    'Ondine',
+    'Coquille',
+    'Vaguelette',
+    'Sable',
+    'Opale',
+    'Embrun',
+    'Aqua',
+    'Plancton',
+    'Ressac',
+    'Turquoise',
+    'Mousse'
+  ],
+  comp: [
+    'Biscotte',
+    'Câline',
+    'Filou',
+    'Moustache',
+    'Pirouette',
+    'Grigri',
+    'Chaussette',
+    'Patapouf',
+    'Réglisse',
+    'Noisette'
+  ],
+  chat: [
+    'Moustache',
+    'Minette',
+    'Ronron',
+    'Pacha',
+    'Mistigri',
+    'Grisou',
+    'Chaussette',
+    'Pelote',
+    'Velours',
+    'Griffon',
+    'Minou',
+    'Caramel',
+    'Luna',
+    'Pompon',
+    'Sushi',
+    'Plume',
+    'Fripon',
+    'Choupette',
+    'Mimi',
+    'Zéphyr'
+  ],
+  chien: [
+    'Biscotte',
+    'Filou',
+    'Patapouf',
+    'Câline',
+    'Pirouette',
+    'Grigri',
+    'Gribouille',
+    'Toby',
+    'Nala',
+    'Boubou',
+    'Cookie',
+    'Pistache',
+    'Réglisse',
+    'Truffe',
+    'Pépito',
+    'Ficelle',
+    'Galopin',
+    'Sherlock',
+    'Oslo',
+    'Bambou'
+  ],
+  poule: [
+    'Cocotte',
+    'Plumette',
+    'Paillette',
+    'Grenadine',
+    'Cerise',
+    'Duvet',
+    'Picoti',
+    'Rosine',
+    'Babette',
+    'Clochette',
+    'Camomille',
+    'Poulette',
+    'Coquine',
+    'Mimosa',
+    'Pétale',
+    'Bouclette',
+    'Capucine',
+    'Dragée',
+    'Framboise',
+    'Marguerite',
+    'Pâquerette',
+    'Coquelicot'
+  ],
+  dinde: [
+    'Gloussette',
+    'Dodue',
+    'Bérénice',
+    'Gaufrette',
+    'Brindille',
+    'Glanée',
+    'Rousse',
+    'Plumeau',
+    'Tartine',
+    'Mirabelle',
+    'Pomponne',
+    'Biscotine',
+    'Aubépine',
+    'Croquette',
+    'Dentelle',
+    'Grisette',
+    'Fanfreluche',
+    'Cannelle',
+    'Noisette',
+    'Praline'
+  ],
+  canard: [
+    'Coin-Coin',
+    'Barbotin',
+    'Flaque',
+    'Nénuphar',
+    'Plouf',
+    'Gribouille',
+    'Ricochet',
+    'Roseau',
+    'Galopin',
+    'Caillou',
+    'Clapotis',
+    'Bouchon',
+    'Jonquille',
+    'Mistral',
+    'Saule',
+    'Tourbillon',
+    'Zéphyr',
+    'Moustique',
+    'Pirouette',
+    'Flotte'
+  ],
+  cochon: [
+    'Patapouf',
+    'Pistache',
+    'Marmelade',
+    'Pompon',
+    'Bidule',
+    'Grignote',
+    'Bonbon',
+    'Chamallow',
+    'Câlinou',
+    'Dodu',
+    'Frimousse',
+    'Guimauve',
+    'Loukoum',
+    'Nougat',
+    'Pétunia',
+    'Radis',
+    'Rhubarbe',
+    'Tapioca',
+    'Coquette',
+    'Bouboule'
+  ],
+  vache: [
+    'Marguerite',
+    'Blanchette',
+    'Clarisse',
+    'Mélisse',
+    'Paquita',
+    'Lilas',
+    'Tulipe',
+    'Rosalie',
+    'Églantine',
+    'Bergamote',
+    'Myrtille',
+    'Pervenche',
+    'Valériane',
+    'Azalée',
+    'Cléo',
+    'Fleurette',
+    'Gentiane',
+    'Iris',
+    'Luzerne',
+    'Prunelle'
+  ],
+  veau: [
+    'Biscuit',
+    'Doudou',
+    'Frisou',
+    'Gaston',
+    'Loupiot',
+    'Marius',
+    'Nounours',
+    'Oscar',
+    'Pépin',
+    'Quenotte',
+    'Ratatouille',
+    'Sacha',
+    'Tilleul',
+    'Ulysse',
+    'Victor',
+    'Wapiti',
+    'Yoyo',
+    'Zébulon',
+    'Bambin',
+    'Chouchou'
+  ],
+  agneau: [
+    'Flocon',
+    'Nuage',
+    'Ouate',
+    'Coton',
+    'Pelote',
+    'Frisotte',
+    'Neige',
+    'Douceur',
+    'Tendresse',
+    'Velours',
+    'Mousseline',
+    'Grelot',
+    'Anis',
+    'Béguin',
+    'Câlin',
+    'Plumetis',
+    'Pompon',
+    'Lin',
+    'Bouclette',
+    'Pâquerette'
+  ],
+  mouton: [
+    'Bêêrnard',
+    'Tricot',
+    'Mohair',
+    'Cachemire',
+    'Tweed',
+    'Frisé',
+    'Chaussette',
+    'Moufle',
+    'Bonnet',
+    'Écharpe',
+    'Mitaine',
+    'Plaid',
+    'Duvetin',
+    'Ronron',
+    'Dodo',
+    'Rêveur',
+    'Morphée',
+    'Berger',
+    'Nuage',
+    'Flanelle'
+  ],
+  chevre: [
+    'Biquette',
+    'Cabriole',
+    'Gambade',
+    'Chamois',
+    'Edelweiss',
+    'Escapade',
+    'Gazelle',
+    'Lavande',
+    'Malice',
+    'Noisette',
+    'Olive',
+    'Sauterelle',
+    'Thym',
+    'Romarin',
+    'Sarriette',
+    'Verveine',
+    'Vadrouille',
+    'Zinnia',
+    'Pirouette',
+    'Myrtille'
+  ],
+  brebis: [
+    'Bergère',
+    'Lainette',
+    'Douce',
+    'Mousse',
+    'Camélia',
+    'Dahlia',
+    'Hortense',
+    'Jasmin',
+    'Lys',
+    'Magnolia',
+    'Orchidée',
+    'Primevère',
+    'Rose',
+    'Anémone',
+    'Bleuet',
+    'Violette',
+    'Pivoine',
+    'Mauve',
+    'Perle',
+    'Coquelicot'
+  ],
+  saumon: [
+    'Rivière',
+    'Torrent',
+    'Cascade',
+    'Courant',
+    'Nageoire',
+    'Aurore',
+    'Frétille',
+    'Glacier',
+    'Lumière',
+    'Méandre',
+    'Pétillant',
+    'Rapide',
+    'Source',
+    'Sillon',
+    'Sirène',
+    'Splash',
+    'Bondissant',
+    'Galet',
+    'Corail',
+    'Rosé'
+  ],
+  thon: [
+    'Bleu',
+    'Éclair',
+    'Fusée',
+    'Turbo',
+    'Comète',
+    'Torpille',
+    'Océan',
+    'Atlas',
+    'Bolide',
+    'Capitaine',
+    'Horizon',
+    'Marin',
+    'Neptune',
+    'Odyssée',
+    'Rafale',
+    'Sprint',
+    'Tempête',
+    'Triton',
+    'Vigie',
+    'Azur'
+  ],
+  sardine: [
+    'Sardinette',
+    'Étincelle',
+    'Scintille',
+    'Miette',
+    'Argentine',
+    'Lueur',
+    'Reflet',
+    'Sequin',
+    'Frisson',
+    'Gouttelette',
+    'Luciole',
+    'Mica',
+    'Nacrée',
+    'Pampille',
+    'Perlette',
+    'Strass',
+    'Grain',
+    'Zeste',
+    'Bulle',
+    'Paillette'
+  ],
+  maquereau: [
+    'Rayé',
+    'Zèbre',
+    'Tigre',
+    'Pyjama',
+    'Marinière',
+    'Rayure',
+    'Matelot',
+    'Moussaillon',
+    'Pirate',
+    'Corsaire',
+    'Gavroche',
+    'Loustic',
+    'Malo',
+    'Korrigan',
+    'Farfadet',
+    'Mousquetaire',
+    'Brise',
+    'Galion',
+    'Bosco',
+    'Hublot'
+  ],
+  cabillaud: [
+    'Cabi',
+    'Barbillon',
+    'Glaçon',
+    'Banquise',
+    'Brume',
+    'Frimas',
+    'Givre',
+    'Grésil',
+    'Bise',
+    'Aquilon',
+    'Boréal',
+    'Fjord',
+    'Iceberg',
+    'Pingouin',
+    'Polaire',
+    'Toundra',
+    'Blizzard',
+    'Nordet',
+    'Viking',
+    'Flocon'
+  ],
+  colin: [
+    'Colinet',
+    'Merlin',
+    'Lune',
+    'Pluton',
+    'Saturne',
+    'Mercure',
+    'Vénus',
+    'Orion',
+    'Sirius',
+    'Véga',
+    'Altaïr',
+    'Céleste',
+    'Nébuleuse',
+    'Galaxie',
+    'Météore',
+    'Éclipse',
+    'Astre',
+    'Cosmos',
+    'Étoile',
+    'Argent'
+  ],
+  sole: [
+    'Solène',
+    'Platine',
+    'Crêpe',
+    'Sablé',
+    'Dune',
+    'Plage',
+    'Grève',
+    'Rivage',
+    'Estran',
+    'Soleil',
+    'Solange',
+    'Sylphide',
+    'Tranquille',
+    'Paisible',
+    'Discrète',
+    'Sieste',
+    'Galette',
+    'Lagune',
+    'Douce',
+    'Tapis'
+  ],
+  truite: [
+    'Truitelle',
+    'Ruisseau',
+    'Clairette',
+    'Cresson',
+    'Menthe',
+    'Fougère',
+    'Bruyère',
+    'Myosotis',
+    'Sorbier',
+    'Bouleau',
+    'Frêne',
+    'Prairie',
+    'Sauge',
+    'Libellule',
+    'Rosée',
+    'Vallon',
+    'Étang',
+    'Bocage',
+    'Source',
+    'Mousse'
+  ],
+  crevette: [
+    'Crevinette',
+    'Pinceau',
+    'Gambette',
+    'Chipie',
+    'Puce',
+    'Tic-Tac',
+    'Zigzag',
+    'Virgule',
+    'Cacahuète',
+    'Pistou',
+    'Lutine',
+    'Titi',
+    'Fripouille',
+    'Bidouille',
+    'Trottinette',
+    'Ribambelle',
+    'Frétillette',
+    'Pirouette',
+    'Coquette',
+    'Plumette'
+  ],
+  crabe: [
+    'Pince',
+    'Crabouille',
+    'Pinçon',
+    'Castagnette',
+    'Tango',
+    'Crabi',
+    'Bernard',
+    'Sablon',
+    'Rocaille',
+    'Coquin',
+    'Clac',
+    'Boxeur',
+    'Galion',
+    'Récif',
+    'Maestro',
+    'Toc-Toc',
+    'Crapahut',
+    'Kraken',
+    'Biais',
+    'Coffre'
+  ],
+  moule: [
+    'Moulette',
+    'Nacrine',
+    'Bleuette',
+    'Ancrée',
+    'Bijou',
+    'Écrin',
+    'Minuscule',
+    'Pierrette',
+    'Dormeuse',
+    'Sieste',
+    'Câlinette',
+    'Mytille',
+    'Moussette',
+    'Perlouse',
+    'Marine',
+    'Azurine',
+    'Tranquille',
+    'Paisible',
+    'Galet',
+    'Rocher'
+  ],
+  huitre: [
+    'Joyau',
+    'Trésor',
+    'Ostréa',
+    'Huîtrette',
+    'Camée',
+    'Opaline',
+    'Diamant',
+    'Émeraude',
+    'Saphir',
+    'Topaze',
+    'Rubis',
+    'Jade',
+    'Ambre',
+    'Agate',
+    'Onyx',
+    'Améthyste',
+    'Perle',
+    'Nacre',
+    'Bijou',
+    'Écume'
+  ],
+  poulpe: [
+    'Octave',
+    'Ventouse',
+    'Encre',
+    'Jongleur',
+    'Huit-Bras',
+    'Calligraphe',
+    'Magicien',
+    'Houdini',
+    'Cachotier',
+    'Caméléon',
+    'Origami',
+    'Sépia',
+    'Câlinoux',
+    'Bigoudi',
+    'Spaghetti',
+    'Macaron',
+    'Mimine',
+    'Pixel',
+    'Rubik',
+    'Gribouille'
+  ]
+};
+
+/* ================= écran du monde (fiche 04) ================= */
+// Zones (fiche 05) : trois par monde, dans l'ordre, puis elles reviennent telles quelles. Chacune : clé (jamais
+// affichée : chaque lieu porte le nom choisi par la personne, fiche 10), couleurs du sol [terre aride, monde verdi] (mélangées selon le verdissement, greenOf), décor de fond
+// ([dessin, x, y, échelle], derrière tout le reste) et cadeau de bienvenue (décor exclusif, posé à l'ouverture).
+// Un seul code de dessin par monde (groundFarm, groundSea : dessin.js).
+const ZONES = {
+  ferme: [
+    {
+      k: 'ferme',
+      sol: {
+        colline: [
+          ['#d3c095', '#b9d3a6'],
+          ['#dcc89b', '#97be86']
+        ],
+        pre: ['#e8d4a4', '#aacb95'],
+        pre2: ['#dfc994', '#8fb97e'],
+        herbe: '#5e8752'
+      },
+      fond: [],
+      cadeau: 'epouvantail'
+    },
+    {
+      k: 'prairie',
+      sol: {
+        colline: [
+          ['#d8c79a', '#c6dca2'],
+          ['#dccb98', '#a7cf88']
+        ],
+        pre: ['#e9d8a6', '#b9d899'],
+        pre2: ['#e0cd96', '#9fcd84'],
+        herbe: '#5f904f'
+      },
+      fond: [
+        ['buisson', 34, 40, 0.9],
+        ['buisson', 320, 38, 0.8],
+        ['fleurs', 110, 48, 0.9],
+        ['fleurs', 230, 46, 0.8],
+        ['fleurs', 290, 60, 0.7]
+      ],
+      cadeau: 'meule'
+    },
+    {
+      k: 'verger',
+      sol: {
+        colline: [
+          ['#d2bf96', '#b3cf9b'],
+          ['#d9c496', '#8fb87f']
+        ],
+        pre: ['#e6d2a2', '#a3c68e'],
+        pre2: ['#dcc690', '#86b276'],
+        herbe: '#567f4b'
+      },
+      fond: [
+        ['pommier', 26, 42, 0.75],
+        ['pommier', 92, 38, 0.65],
+        ['pommier', 268, 38, 0.65],
+        ['pommier', 334, 42, 0.75]
+      ],
+      cadeau: 'ruche'
+    }
+  ],
+  lagon: [
+    {
+      k: 'lagon',
+      sol: {
+        mer: [
+          ['#a9b5ad', '#bfe6df'],
+          ['#56645f', '#4e9aa6']
+        ],
+        sable: ['#9a917c', '#f1ddb0']
+      },
+      fond: [],
+      cadeau: 'bouee'
+    },
+    {
+      k: 'recif',
+      sol: {
+        mer: [
+          ['#a7b8b4', '#9fe3ea'],
+          ['#55666a', '#2a8db0']
+        ],
+        sable: ['#9a917c', '#f4e3bd']
+      },
+      fond: [
+        ['corail', 28, 248, 1.3],
+        ['corail', 336, 246, 1.2],
+        ['algue', 68, 246, 1.1],
+        ['corail', 292, 242, 0.9],
+        ['algue', 310, 250, 0.9]
+      ],
+      cadeau: 'eventail'
+    },
+    {
+      k: 'cote',
+      sol: {
+        mer: [
+          ['#a3aeae', '#c2dde0'],
+          ['#525d63', '#4d7486']
+        ],
+        sable: ['#8f8a7d', '#d9cfb4']
+      },
+      fond: [
+        ['rocher', 24, 250, 2.6],
+        ['rocher', 338, 248, 2.3],
+        ['rocher', 296, 252, 1.4],
+        ['rocher', 66, 254, 1.2]
+      ],
+      cadeau: 'phare'
+    }
+  ]
+};
+// Taille d'une zone (animaux sauvés, compagnon et visiteurs non comptés) ; verdissement de départ d'une nouvelle zone.
+const ZONE_CIBLE = { ferme: 10, lagon: 10 }; // essai fiche 18 (25 / 15 avant)
+const ZONE_VERT0 = 0.35;
+// Sanctuaires (fiches 05, 10 et 18) : tous les lieux en sont, dès leur ouverture ; textes de la fête, la première fois
+// qu'un sanctuaire est complet. {n} : nombre d'habitants, {dans} : « dans » suivi du nom du lieu (dansLieu), {lieu} : le
+// nom du lieu. Le mot « zone » n'est jamais affiché : on dit le nom choisi, et « sanctuaire » dans les explications.
+const SANCT = {
+  bravo: 'Félicitations !',
+  sauves: '{lieu} a ses {n} habitants. Ils sont tous heureux : plus besoin de vous en occuper.',
+  revenir: 'Vous pouvez toujours venir les voir, décorer ou les changer de lieu.',
+  nouveau: 'Un nouveau sanctuaire !',
+  arrivee: 'Vos prochains animaux arriveront ici, à découvrir et à décorer.',
+  parti: "C'est parti !"
+};
+// Nommer un lieu (fiche 10) : à l'inscription, à l'ouverture du lagon, et pour le lieu qui suit un sanctuaire. Le nom
+// est définitif ; deux lieux ne portent jamais le même. Noms proposés d'office : au singulier, 14 lettres au plus, sans
+// nom générique (ferme, lagon…). Sous la mer : titre de l'ouverture du lagon.
+const LIEU = {
+  titre: 'Votre sanctuaire',
+  pris: 'Un sanctuaire porte déjà ce joli nom.',
+  creer: 'Créer mon monde',
+  // À l'inscription, au-dessus de la question (retour du 25/11).
+  intro: "Voici l'endroit où vivront les animaux que vous sauverez.",
+  mer: 'Sous la mer',
+  // Lieu pas encore nommé (lagon encore caché) : où il se trouve.
+  dans: { ferme: 'sur terre', lagon: 'sous la mer' }
+};
+// Journal d'un animal sauvé : son arrivée, suivie de « dans » et du nom de son lieu ; de même quand il change de lieu.
+const ARRIVEE = 'Libération et arrivée';
+const NOUVEAU_FOYER = 'Nouveau foyer';
+// Fiche d'un animal (fiche 18) : bouton qui ouvre la liste des sanctuaires où il peut aller vivre.
+const CHANGER_LIEU = 'Changer de lieu';
+const LIEU_NOMS = {
+  ferme: [
+    'Le Pré Doux',
+    'Le Clos Fleuri',
+    'Le Doux Refuge',
+    'Le Pré Joyeux',
+    'Le Coin Soleil',
+    'Le Vallon Vert',
+    'La Clairière',
+    'Le Doux Nid',
+    'Le Bois Joli',
+    'La Combe Douce',
+    'Le Pré Fleuri'
+  ],
+  lagon: [
+    'La Baie Douce',
+    'La Crique',
+    "L'Anse Calme",
+    'La Perle Bleue',
+    'La Baie Claire',
+    "L'Onde Douce",
+    "L'Écume Douce",
+    'La Vague Douce',
+    'Le Bleu Tendre',
+    "L'Anse Soleil"
+  ]
+};
+// Bas du monde où l'on se promène aussi, sous la bande d'origine (300) : fixe, pour que les positions enregistrées ne
+// dépendent pas de l'écran.
+// Taille des animaux sur la carte seulement (fiche 18 : ×1,5) ; les autres écrans gardent la leur.
+const CARTE_ECH = 1.5;
+// Sur la carte, des tailles justes entre espèces (retour du 28/11) : les dessins ont tous la même taille, cette échelle
+// s'y ajoute (1 par défaut, comme le compagnon) : une crevette et une moule petites, un poisson moyen, le thon plus grand.
+const TAILLE_CARTE = {
+  saumon: 1.2,
+  cabillaud: 1.2,
+  colin: 1.2,
+  truite: 1.2,
+  maquereau: 1.1,
+  sole: 1.2,
+  thon: 1.5,
+  sardine: 0.95,
+  poulpe: 1.1,
+  crabe: 0.9,
+  crevette: 0.75,
+  moule: 0.75,
+  huitre: 0.8,
+  tortue: 1.3,
+  hippo: 0.85,
+  etoile: 0.8
+};
+const ROAM = 220; // essai fiche 18 : horizon plus bas, pré plus profond (100 avant)
+// Marge des côtés de la carte où l'on se promène (retour du 25/11) : la moitié du plus large animal (la dinde, 27) et
+// sa bulle « … » restent dans la largeur visible (0 à 360) ; le nom, plus large, est retenu au bord à l'affichage.
+const MARGE = 30;
+// Charte « Potager doux » (24/11) sur la carte. Ciel selon l'heure : [heure, haut, bas] ; entre deux repères, les
+// couleurs se mélangent. Le jour : vert d'eau vers crème ; aube et soir pêche et miel ; nuit bleu doux.
+const SKY = [
+  [0, '#28334d', '#444f6e'],
+  [5.5, '#36405f', '#8c86a6'],
+  [7, '#f1cbb6', '#f8e8d2'],
+  [10, '#cfe6df', '#f3eedc'],
+  [16, '#d6eae3', '#f4eedd'],
+  [19, '#f0caa0', '#f7e4bf'],
+  [20.5, '#e2ad9c', '#f2d3ae'],
+  [22, '#3e4a66', '#727792'],
+  [24, '#28334d', '#444f6e']
+];
+// Couleurs communes à toutes les zones : soleil, fissures de la terre aride, voile de la mer encore terne.
+const CARTE = {
+  soleil: '#f6d27a',
+  fissure: '#c9a873',
+  voile: '#6b6a5a'
+};
+// Menu du bas (fiche 18, décidé le 27/11, essai du sac) : [clé, libellé] ; « Ma journée » au centre. En haut du monde, à
+// droite : Statistiques (STATS_TITRE) et la roue crantée (réglages).
+const MENU = [
+  ['monde', 'Monde'],
+  ['shop', 'Objets'],
+  ['soir', 'Ma journée'],
+  ['animaux', 'Animaux'],
+  ['soutien', 'Soutien']
+];
+// Statistiques (fiche 18) : un moment à part, ouvert par le petit bouton en haut du monde ; sous les pourcentages des
+// jauges, une seule légende.
+const STATS_TITRE = 'Statistiques';
+const JAUGES_LEGENDE = 'vers le prochain animal';
+// Les lieux d'un monde (fiche 18) : liste ouverte depuis la bascule ; tous sont des sanctuaires.
+const LIEUX_TITRE = 'Vos sanctuaires';
+// Fiche du compagnon (fiche 09) : la mission du soir, tant qu'elle n'est pas faite.
+const MISSION_SOIR = 'Mission du soir';
+// Fiche d'un animal (retour du 25/11) : le reste (caractère, amis, journal…) replié derrière ce titre.
+const HISTOIRE = 'Son histoire';
+// Soutien (fiche 09) : page d'attente, son contenu fera l'objet d'une fiche à part.
+const SOUTIEN = { titre: 'Soutien', attente: "Bientôt ici : nos partenaires, des mots doux et les raisons de s'engager." };
+// Un sanctuaire qui a tous ses habitants (fiche 18), dans la liste des lieux et dans Statistiques.
+const COMPLET = 'complet';
+// Mots qui se comptent : [un, plusieurs] (nb, outils.js).
+const MOTS = {
+  sauve: ['animal sauvé', 'animaux sauvés'],
+  soir: ['soir', 'soirs'],
+  habitant: ['habitant', 'habitants'],
+  piece: ['pièce', 'pièces'],
+  decouvert: ['découvert', 'découverts'],
+  decor: ['décor', 'décors'],
+  range: ['à poser', 'à poser']
+};
+// Statistiques (fiches 09, 17 et 18) : l'aventure, en tête de page (le nombre d'animaux sauvés en grand, la date d'arrivée,
+// puis ces libellés).
+const AVENTURE = {
+  sauves: ['animal sauvé depuis le début', 'animaux sauvés depuis le début'],
+  soirs: 'Soirs ensemble',
+  palier: 'Prochain palier',
+  complets: 'Sanctuaires complets'
+};
+// Objets (fiche 18) : la boutique, puis tout ce qu'on possède au même endroit. Deux onglets en haut, « Boutique » (ouverte
+// d'abord, partie 3) puis « Mon sac », chacun avec ses onglets. Gestes du sac : « Ranger » (le décor quitte la carte),
+// « Poser » (dans le lieu affiché, s'il est du bon monde).
+const SAC = {
+  onglets: [
+    ['boutique', 'Boutique'],
+    ['sac', 'Mon sac']
+  ],
+  ongletsSac: [
+    ['decor', 'Décors'],
+    ['vet', 'Vêtements']
+  ],
+  // Boutique (passe 4, 28/11) : Vêtements · Décors · Nourriture ; elle s'ouvre sur Décors (les vêtements sont des exemples).
+  ongletsBoutique: [
+    ['vet', 'Vêtements'],
+    ['decor', 'Décors'],
+    ['food', 'Nourriture']
+  ],
+  vide: 'Votre sac est vide pour le moment.',
+  aPoser: 'À poser',
+  poser: 'Poser',
+  ranger: 'Ranger',
+  range: 'Rangé dans le sac',
+  essai: 'essai',
+  // Lieu d'arrivée, sur l'écran du nom (décidé le 27/11) : « Son foyer : » puis le lieu comme dans la liste des lieux.
+  lieu: 'Son foyer :',
+  changer: 'Changer'
+};
+// Vêtements du compagnon : ils n'existent pas encore (fiche 15) ; exemples d'essai, seulement pour montrer leur place dans
+// le sac (dessins : VET_ART, dessin.js).
+const VETEMENTS_ESSAI = [
+  { k: 'echarpe', n: 'Écharpe', essai: true },
+  { k: 'bonnet', n: 'Bonnet', essai: true },
+  { k: 'noeud', n: 'Nœud', essai: true }
+];
+const LAGON_OPEN = "Un nouveau monde s'ouvre !";
+// Équivalences de Statistiques (docs/sources.md) : [valeur d'une unité, unité affichée].
+// Voiture : kg CO₂e par km ; douche : litres ; place de parking : m².
+const EQUIV = { km: [0.218, 'km en voiture'], douche: [35, 'douches'], parking: [11.5, 'places de parking'] };
+// ⓘ de chaque tuile de Statistiques : [titre, explication] ; {v} = la valeur de l'équivalence ci-dessus.
+const TILE_INFO = {
+  km: [
+    'CO₂',
+    "Gaz à effet de serre de toute la production (élevage, alimentation des animaux, transport), d'après Poore et Nemecek (2018). Une voiture thermique émet environ {v} g par km (ADEME)."
+  ],
+  douche: [
+    'Eau',
+    "Eau douce prélevée pour produire ces aliments : irrigation des cultures, y compris celles qui nourrissent les animaux, et abreuvement. Ce n'est pas l'eau du robinet. Une douche rapide, c'est environ {v} litres (ADEME)."
+  ],
+  parking: [
+    'Terres',
+    'Surface agricole occupée pendant un an pour produire ces aliments, cultures pour les animaux comprises. Une place de parking fait {v} m² (norme NF P91-100).'
+  ]
+};
+// Statistiques (règles §8) : phrase au-dessus des tuiles.
+const STATS_INTRO = 'Depuis vos débuts, par rapport à vos habitudes de départ, vos choix ont évité :';
+// Durée d'une bulle du compagnon (ms) ; un toucher la ferme plus tôt.
+const TALK_MS = 5000;

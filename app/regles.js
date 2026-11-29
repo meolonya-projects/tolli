@@ -1,0 +1,1028 @@
+// Règles du jeu : calculs seuls, sans DOM ni SVG (docs/regles-du-jeu.md).
+/* ================= état ================= */
+function fresh() {
+  const s = {
+    v: 10,
+    onb: false,
+    world: 'ferme',
+    mode: {},
+    total: {},
+    base: {},
+    acc: {},
+    shown: {},
+    since: {},
+    tot: {},
+    soirs: 0,
+    pal: 0,
+    coins: 0,
+    decor: [],
+    animals: [],
+    food: {},
+    log: [],
+    id: 1,
+    tresors: [],
+    mission: null,
+    visitor: null,
+    tuto: false,
+    lagon: false,
+    est: {},
+    hist: [],
+    guide: null,
+    jours: [],
+    decal: 0,
+    debut: null,
+    passe: null,
+    soiree: null,
+    zones: [zoneNeuve('ferme', 0, 0), zoneNeuve('lagon', 0, 0)],
+    zone: { ferme: 0, lagon: 1 },
+    rapide: false,
+    souv: null,
+    vivacite: VIVACITE_DEF
+  };
+  CATS.forEach(c => {
+    s.mode[c.k] = 's';
+    s.total[c.k] = c.def;
+    s.acc[c.k] = 0;
+    s.shown[c.k] = 0;
+    c.subs.forEach(b => {
+      s.since[b.k] = 0;
+      s.tot[b.k] = 0;
+      s.est[b.k] = 0;
+    });
+  });
+  split(s);
+  return s;
+}
+function split(s) {
+  CATS.forEach(c => {
+    if (s.mode[c.k] === 's') c.subs.forEach(b => (s.base[b.k] = s.total[c.k] * b.w));
+  });
+}
+/* ================= calendrier réel (fiche 06) ================= */
+// Un jour = un numéro entier (jours depuis le 1er janvier 1970, date du téléphone). Le jour change à JOUR_H (4 h) :
+// à 0 h 30, c'est encore la soirée de la veille. t = l'heure (horloge en paramètre, Date.now() par défaut).
+const jourDe = t => {
+  const d = new Date(t - JOUR_H * 3600e3);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+};
+// La seule date du jour du jeu : celle du téléphone, plus le décalage des boutons de test (s.decal).
+const aujourdhui = (s, t = Date.now()) => jourDe(t) + (s.decal || 0);
+const fait = (s, j) => s.jours.includes(j);
+// Hier se rattrape tant qu'on est le lendemain (même si aujourd'hui est déjà enregistré), un jour au plus : seulement
+// si avant-hier est enregistré (ou pour la toute première soirée), et si la personne ne l'a pas passé.
+const veilleOuverte = (s, t) => {
+  const j = aujourdhui(s, t);
+  return !fait(s, j - 1) && s.passe !== j - 1 && (!s.jours.length || fait(s, j - 2));
+};
+// Retour fêté après au moins 2 jours d'absence (quand le rattrapage n'est plus possible) (règles §4).
+const retour = (s, t) => {
+  const j = aujourdhui(s, t);
+  return s.jours.length > 0 && Math.max(...s.jours) <= j - 3;
+};
+// Nouvelles au retour (fiche 11, point 7 ; RETOUR, data.js) : la phrase du compagnon sur une chose vraie, sans effet sur
+// le jeu : deux animaux sauvés amis (jamais le compagnon, qui parle), sinon un animal sauvé, sinon le compagnon seul. Le
+// choix varie d'un retour à l'autre (selon le nombre de soirs).
+function nouvelleRetour(s) {
+  const sauves = s.animals.filter(a => !isComp(a)),
+    paires = sauves.flatMap(a =>
+      a.friends
+        .map(i => sauves.find(b => b.id == i))
+        .filter(b => b && b.id > a.id)
+        .map(b => [a, b])
+    );
+  if (paires.length) {
+    const [a, b] = paires[s.soirs % paires.length];
+    return RETOUR.amis.replace('{a}', a.name).replace('{b}', b.name);
+  }
+  if (sauves.length) return RETOUR.animal.replace('{n}', sauves[s.soirs % sauves.length].name);
+  return RETOUR.seul;
+}
+// Invitation au questionnaire (fiche 11, point 8 ; AVIS, data.js) : le nombre de soirs atteint et pas encore invité
+// (s.avis, facultatif : les nombres déjà proposés), seulement s'il y a un lien ; sinon null.
+const avisDu = s =>
+  (LIENS.questionnaire && AVIS.soirs.find(n => s.soirs >= n && !(s.avis || []).includes(n))) || null;
+// Rappel doux de sauvegarde (fiche 11, point 3) : à partir de 7 soirs, une fois par mois au plus après le dernier rappel
+// ou la dernière copie (s.rappel, s.sauvee : jours, champs facultatifs).
+const rappelSauvegarde = (s, j = aujourdhui(s)) =>
+  s.soirs >= 7 && j - Math.max(s.rappel ?? -Infinity, s.sauvee ?? -Infinity) >= 30;
+// Soir à enregistrer maintenant : 'veille' (toujours en premier), 'jour', ou null (tout est fait : « À demain soir ! »).
+const aRaconter = (s, t) => (veilleOuverte(s, t) ? 'veille' : fait(s, aujourdhui(s, t)) ? null : 'jour');
+// Boutons de test : avancer de n jours.
+const avancer = (s, n = 1) => (s.decal = (s.decal || 0) + n);
+const hasSea = animals => animals.some(a => !a.comp && SPEC[a.t] && SPEC[a.t].w === 'lagon');
+// Portions évitées selon le repère des habitudes moyennes en France, réparties par sous-catégorie (compteur s.est,
+// toutes catégories).
+// part = part de journée évitée (1 = un soir entier ; n = n soirs).
+const estDay = (c, part) => Object.fromEntries(c.subs.map(b => [b.k, ((FAVG[c.k] * b.w) / 7) * part]));
+const catOf = k => CATS.find(c => c.k === k);
+// Catégorie d'une espèce (anciennes sauvegardes : animaux en attente sans catégorie).
+const catDe = t => (CATS.find(c => c.subs.some(b => b.sp.includes(t))) || CATS[0]).k;
+const unitOf = k => catOf(k).unit;
+// Monde des animaux d'une catégorie (celui de sa première espèce).
+const mondeCat = k => SPEC[catOf(k).subs[0].sp[0]].w;
+// Jauges qui ralentissent en douceur (fiche 18, RALENTI) : s.arrivees (facultatif, [] par défaut) = dates des arrivées
+// terrestres des derniers jours ; s.effort (facultatif, {} par défaut) = crédits demandés par chaque jauge terrestre
+// pour son prochain animal (unit par défaut). La mer garde unit.
+const recentes = (s, j) => (s.arrivees || []).filter(d => d > j - RALENTI.fenetre).length;
+const effortVise = (s, k, j) => unitOf(k) * (1 + RALENTI.pente * Math.max(0, recentes(s, j) - RALENTI.seuil));
+const effortOf = (s, k) => (mondeCat(k) === 'ferme' && s.effort && s.effort[k]) || unitOf(k);
+// L'effort est fixé quand la jauge repart de zéro (fixe = true) ; ensuite il ne peut que baisser, quand des arrivées
+// sortent de la fenêtre : la jauge affichée avance, ne recule jamais et ne se bloque jamais.
+function ajusteEffort(s, k, j, fixe) {
+  if (mondeCat(k) !== 'ferme') return;
+  s.effort = s.effort || {};
+  const e = effortVise(s, k, j);
+  s.effort[k] = fixe ? e : Math.min(effortOf(s, k), e);
+}
+const catTotal = (k, base) => catOf(k).subs.reduce((a, b) => a + (base[b.k] || 0), 0);
+// Catégorie encore mangée d'après les habitudes de départ (sinon : repère des habitudes moyennes en France).
+const stillEats = (s, k) => catTotal(k, s.base) > 0;
+const fRef = (s, k) => Math.min(WEEK, Math.max(catTotal(k, s.base), FAVG[k]));
+// Sous-catégories qui peuvent donner un animal : celles de l'habitude, sinon (catégorie déjà abandonnée) celles du
+// repère (habitudes moyennes en France).
+const pool = (s, c) =>
+  stillEats(s, c.k) ? c.subs.filter(b => s.base[b.k] > 0).map(b => [b, s.base[b.k]]) : c.subs.map(b => [b, b.w]);
+const comp = s => s.animals.find(a => a.comp);
+/* ================= zones (fiche 05) ================= */
+// s.zones : toutes les zones ouvertes, dans l'ordre ; s.zone[monde] : l'indice de la zone en cours de chaque monde.
+// Zone = { w : monde, t : type (rang dans ZONES[w], qui revient au début), n : nom choisi (fiche 10), s0 : soirs à
+// l'ouverture, v0 : verdissement de départ, fin : date de fin (sanctuaire), sf : soirs à la fin }.
+// Chaque animal (compagnon et visiteurs exceptés) et chaque décor porte a.z / d.z, l'indice de sa zone.
+const zoneNeuve = (w, t, s0, v0 = 0) => ({ w, t, n: null, s0, v0, fin: null, sf: null });
+// Les données d'une zone (couleurs, décor de fond, cadeau : ZONES, data.js).
+const typeZone = z => ZONES[z.w][z.t % ZONES[z.w].length];
+// Le nom du lieu en cours du monde w (« sous la mer » tant que le lagon n'est pas nommé).
+const nomEnCours = (s, w) => nomDuLieu(s, s.zone[w]);
+// Le nom du lieu i (« sous la mer » tant que le lagon n'est pas nommé).
+const nomDuLieu = (s, i) => s.zones[i].n || s.zones[i].propose || LIEU.dans[s.zones[i].w];
+// Le nom d'un lieu (indice i) précédé de « dans » (fiche 10) : l'article du nom passe en minuscule (« dans le Pré
+// Doux », « dans l'Anse Calme ») ; un nom sans article reste tel quel (« dans Bulle ») ; un lieu pas encore nommé :
+// « sous la mer » (LIEU.dans).
+const dansLieu = (s, i) => (s.zones[i].n || s.zones[i].propose ? 'dans ' + leLieu(s, i) : LIEU.dans[s.zones[i].w]);
+// Le nom du lieu i au milieu d'une phrase : son article en minuscule (« le Pré Doux », « l'Anse Calme », « Bulle ») ;
+// un lieu pas encore nommé : « sous la mer ».
+const leLieu = (s, i) => {
+  const n = s.zones[i].n || s.zones[i].propose;
+  return n ? n.replace(/^(L[ae]s?) |^L(['’])/, (m, a, q) => (q ? 'l' + q : a.toLowerCase() + ' ')) : LIEU.dans[s.zones[i].w];
+};
+// Zone d'un animal (le compagnon est dans la zone en cours du monde affiché).
+const zoneDe = (s, a) => (a.z != null ? a.z : s.zone[isComp(a) ? s.world : SPEC[a.t].w]);
+// Tous les lieux sont des sanctuaires (fiche 18). Un sanctuaire complet (ZONE_CIBLE habitants) met tous ses animaux en
+// « Grand bonheur », sans soin ; s'il lui en manque un, ses animaux redemandent des soins (actifs) comme ailleurs.
+const actif = (s, a) => !complet(s, zoneDe(s, a));
+// Habitants d'une zone (indice i) : ses animaux, compagnon et visiteurs non compris.
+const peuple = (s, i) => s.animals.filter(a => !isComp(a) && a.z === i).length;
+const complet = (s, i) => peuple(s, i) >= ZONE_CIBLE[s.zones[i].w];
+// Monde dont la zone en cours a atteint sa cible hors soirée (partie commencée avant la fiche 05) : son sanctuaire est
+// à fêter dès l'ouverture ; tous ses animaux y restent, même au-delà de la cible.
+const sanctuaireDu = s =>
+  ['ferme', 'lagon'].find(w => (w === 'ferme' || s.lagon) && peuple(s, s.zone[w]) >= ZONE_CIBLE[w]) || null;
+// Le sanctuaire i est complet : tous ses animaux au plus haut de leur humeur ; une mission devenue sans objet (l'un de
+// ses animaux) laisse place à une autre.
+function combler(s, i) {
+  s.animals.forEach(a => {
+    if (!isComp(a) && a.z === i) a.mood = 100;
+  });
+  const m = s.mission,
+    a = m && !m.done && m.id != null && s.animals.find(b => b.id == m.id);
+  if (a && !actif(s, a)) newMission(s);
+}
+// Un animal vient d'arriver dans le sanctuaire i : s'il le complète, ses animaux passent en « Grand bonheur » ; la
+// première fois qu'un lieu en cours est complet, c'est sa fête (fermerZone) ; jamais deux fêtes pour un même lieu
+// (z.fin : la date de sa fête).
+function arriveeDans(s, i) {
+  if (!complet(s, i)) return;
+  if (i === s.zone[s.zones[i].w] && !s.zones[i].fin) fermerZone(s, s.zones[i].w);
+  else combler(s, i);
+}
+// La zone en cours du monde w est complète pour la première fois : c'est sa fête (z.fin : sa date, une seule fois) ; ses
+// animaux passent en « Grand bonheur » ; la zone suivante du même monde s'ouvre un peu verte, avec son cadeau de bienvenue déjà posé : les
+// prochains animaux y arriveront. Une mission devenue sans objet (animal du sanctuaire) laisse place à une autre. Le
+// bonus de sanctuaire (COINS.sanct) rejoint la cagnotte ; pendant une soirée, il est compté à part (R.pieces.sanct :
+// montré sur « Félicitations ! », pas dans « Belle soirée ! »). Le nouveau lieu est nommé à la fête, après la soirée
+// (nommerLieu). Rend l'indice du sanctuaire.
+function fermerZone(s, w) {
+  const i = s.zone[w],
+    z = s.zones[i];
+  Object.assign(z, { fin: aujourdhui(s), sf: s.soirs });
+  s.zones.push(zoneNeuve(w, s.zones.filter(x => x.w === w).length, s.soirs, ZONE_VERT0));
+  const j = (s.zone[w] = s.zones.length - 1);
+  s.decor.push({ id: s.id++, t: typeZone(s.zones[j]).cadeau, x: 180, y: w === 'ferme' ? 190 : 262, w, z: j });
+  s.coins += COINS.sanct;
+  if (s.soiree) s.soiree.pieces.sanct = (s.soiree.pieces.sanct || 0) + COINS.sanct;
+  combler(s, i);
+  return i;
+}
+// Le lieu i reçoit son nom, définitif (inscription, ouverture du lagon, nouveau lieu après un sanctuaire).
+const nommerLieu = (s, i, nom) => {
+  s.zones[i].n = nom;
+  delete s.zones[i].propose;
+};
+// Un lieu ouvert mais pas encore nommé (le lagon avant « Sous la mer », un lieu ouvert pendant la soirée, nommé à la
+// fête) reçoit d'avance le nom qui lui sera proposé (champ facultatif z.propose), pour être montré sous ce nom (« Son
+// foyer : », fiche 18) ; son écran du nom le propose d'office. Rend le nom (choisi ou proposé).
+const proposeLieu = (s, i) => {
+  const z = s.zones[i];
+  if (!z.n && !z.propose) z.propose = suggestLieu(s, z.w);
+  return z.n || z.propose;
+};
+// Le compagnon porte son scaphandre dans le lagon, une fois celui-ci ouvert : après « Sous la mer » et son nom.
+const scaphandre = s => s.world === 'lagon' && s.zones.some(z => z.w === 'lagon' && z.n != null);
+// Lieux déjà fêtés (complets au moins une fois), dans l'ordre (indices dans s.zones).
+const lieuxFetes = s => s.zones.map((z, i) => i).filter(i => s.zones[i].fin);
+// Le lieu ouvert après le lieu fêté i (même monde, le suivant dans s.zones).
+const lieuSuivant = (s, i) => s.zones.findIndex((z, j) => j > i && z.w === s.zones[i].w);
+// Lieux qui attendent leur fête : le lieu suivant n'a pas encore de nom (il le reçoit à la fin de la fête).
+const aFeter = s => lieuxFetes(s).filter(i => s.zones[lieuSuivant(s, i)].n == null);
+// Bouton de test « Presque complet » : la zone en cours du monde w se remplit jusqu'à un animal de sa cible
+// (espèces qu'on peut obtenir dans ce monde ; sans pièce gagnée), et la jauge d'une catégorie de ce monde est presque
+// pleine : la prochaine journée enregistrée amène le dernier animal. Pour la mer, le lagon s'ouvre s'il est caché.
+function presqueSanctuaire(s, w) {
+  if (w === 'lagon' && !s.lagon) {
+    s.lagon = true;
+    s.lagonIntro = 1;
+    nommerLieu(s, s.zone.lagon, suggestLieu(s, 'lagon'));
+  }
+  s.world = w;
+  remplirLieu(s, w, ZONE_CIBLE[w] - 1);
+  jaugePresque(s, w);
+}
+// Boutons de test : la zone en cours du monde w reçoit des animaux (espèces de ses habitudes) jusqu'à n habitants.
+function remplirLieu(s, w, n) {
+  const i = s.zone[w],
+    ks = CATS.flatMap(c => pool(s, c).flatMap(([b]) => b.sp)).filter(k => SPEC[k].w === w),
+    l = ks.length ? ks : Object.keys(SPEC).filter(k => SPEC[k].w === w && !SPEC[k].vis && !SPEC[k].comp);
+  while (peuple(s, i) < n) {
+    const k = pickOne(l),
+      [x, y] = spot(SPEC[k].mv, w);
+    s.animals.push(mk(s, { id: s.id++, t: k, name: suggest(s, k), x, y, day: aujourdhui(s), saved: true, z: i }));
+  }
+}
+// Boutons de test : une jauge du monde w presque pleine (le prochain soir enregistré y amène un animal).
+function jaugePresque(s, w) {
+  const c = CATS.find(c => mondeCat(c.k) === w);
+  s.acc[c.k] = s.shown[c.k] = effortOf(s, c.k) - 0.01;
+}
+// Essai du sac (fiche 18) : lieux du monde w qui peuvent accueillir un nouvel animal, ceux qui ne sont pas pleins
+// (moins d'habitants que ZONE_CIBLE, compagnon et visiteurs non comptés), dans l'ordre d'ouverture. Le lieu en cours
+// en fait toujours partie : c'est là que l'animal arrive d'office.
+const accueille = (s, w) => {
+  const l = s.zones.map((z, i) => i).filter(i => s.zones[i].w === w && peuple(s, i) < ZONE_CIBLE[w]);
+  return l.includes(s.zone[w]) ? l : l.concat(s.zone[w]);
+};
+// Bouton de test « Deux lieux pas pleins » (essai, partie de test seulement) : sur terre, un sanctuaire (créé s'il n'y
+// en a pas, sans fête) perd deux animaux, retirés de la partie (amitiés et mission comprises) ; une jauge terrestre
+// presque pleine pour que le prochain soir amène un animal, qui aura le choix entre deux lieux.
+function deuxLieuxPasPleins(s) {
+  const w = 'ferme';
+  s.world = w;
+  let i = lieuxFetes(s).filter(j => s.zones[j].w === w).pop();
+  if (i == null) {
+    remplirLieu(s, w, ZONE_CIBLE[w]);
+    i = fermerZone(s, w);
+    nommerLieu(s, s.zone[w], suggestLieu(s, w));
+  }
+  const ici = s.animals.filter(a => !isComp(a) && a.z === i),
+    partent = ici
+      .slice()
+      .sort((a, b) => a.friends.length - b.friends.length)
+      .slice(0, Math.max(0, peuple(s, i) - ZONE_CIBLE[w] + 2))
+      .map(a => a.id);
+  s.animals = s.animals.filter(a => !partent.includes(a.id));
+  s.animals.forEach(a => (a.friends = (a.friends || []).filter(id => !partent.includes(id))));
+  if (s.mission && partent.includes(s.mission.id)) newMission(s);
+  jaugePresque(s, w);
+}
+// Lieux où un animal peut aller vivre (fiche 18, « Changer de lieu ») : les sanctuaires de son monde qui ne sont pas
+// complets, le sien excepté ; aucun pour le compagnon (il suit partout) ni pour un animal sans lieu (visiteur).
+const lieuxPour = (s, a) =>
+  isComp(a) || a.z == null
+    ? []
+    : s.zones.map((z, i) => i).filter(i => s.zones[i].w === s.zones[a.z].w && i !== a.z && !complet(s, i));
+// L'animal id part vivre dans le lieu i (un des lieuxPour) : il y apparaît, son journal le note ; le lieu qu'il quitte
+// n'est plus complet (ses habitants redemandent des soins) ; s'il complète le lieu i, ses animaux passent en « Grand
+// bonheur », et c'est la fête si ce lieu ne l'a jamais eue (arriveeDans). Rend false si le lieu ne peut pas l'accueillir.
+function changerDeLieu(s, id, i) {
+  const a = s.animals.find(b => b.id === id);
+  if (!a || !lieuxPour(s, a).includes(i)) return false;
+  a.z = i;
+  [a.x, a.y] = spot(SPEC[a.t].mv, s.zones[i].w);
+  note(s, a, NOUVEAU_FOYER, undefined, { z: i });
+  arriveeDans(s, i);
+  return true;
+}
+// Où vit un animal (Animaux) : le nom de son lieu.
+const lieuDe = (s, a) => s.zones[zoneDe(s, a)].n;
+// Animaux sauvés (dans le jeu), compagnon et visiteurs non compris.
+const savedCount = s => s.animals.filter(a => a.saved).length;
+const isComp = a => !!SPEC[a.t].comp;
+// Amitié : naît seulement comme surprise du soir (fiche 02).
+function befriend(s, p, q) {
+  p.friends.push(q.id);
+  q.friends.push(p.id);
+  note(s, p, `Nouvelle amitié avec ${q.name}`, undefined, { ami: q.id });
+  note(s, q, `Nouvelle amitié avec ${p.name}`, undefined, { ami: p.id });
+}
+const moodIx = m => (m >= 75 ? 3 : m >= 50 ? 2 : m >= 25 ? 1 : 0);
+/* ================= mondes ================= */
+// La ferme occupe tout le cadre (comme le lagon) : un pré. m < 1 = marge vers le centre.
+const C = { cx: 180, cy: 172 + ROAM / 2, rx: 170, ry: 124 + ROAM / 2 };
+const inFarm = (x, y, m = 1) => Math.abs(x - C.cx) < C.rx * m && Math.abs(y - C.cy) < C.ry * m;
+const canPlace = (w, x, y) => (w === 'ferme' ? inFarm(x, y, 0.93) : x > 14 && x < 346 && y > 70 && y < 292 + ROAM);
+// Promenade (règles §7) : toute la prairie visible, tout le fond et toute l'eau du lagon : [x0, x1, y0, y1].
+// bas = bas visible de la carte au-dessus du menu, donné par l'affichage ; sans écran, le bas fixe du monde.
+const BAS = 300 + ROAM;
+const roam = (w, mv, bas = BAS) =>
+  w === 'lagon'
+    ? mv === 'floor' || mv === 'still'
+      ? [MARGE, 360 - MARGE, 248, bas]
+      : [MARGE, 360 - MARGE, 22, 218]
+    : [MARGE, 360 - MARGE, 52, bas];
+// trous : zones de la carte couvertes par l'interface (bascule, haut du monde), données par l'affichage en coordonnées
+// de carte, déjà élargies de la taille d'un animal : [x0, y0, x1, y1]. Un animal ne s'y arrête pas et n'y passe pas.
+const dansTrou = (x, y, trous = []) => trous.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d);
+const inRoam = (w, mv, x, y, bas, trous) => {
+  const [x0, x1, y0, y1] = roam(w, mv, bas);
+  return x >= x0 && x <= x1 && y >= y0 && y <= y1 && !dansTrou(x, y, trous);
+};
+// Le trajet de p à q ne traverse aucun trou (un point tous les 6 points de carte).
+const cheminLibre = (p, q, trous = []) => {
+  if (!trous.length) return true;
+  const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 6));
+  for (let i = 0; i <= n; i++) if (dansTrou(p[0] + ((q[0] - p[0]) * i) / n, p[1] + ((q[1] - p[1]) * i) / n, trous)) return false;
+  return true;
+};
+function spot(mv, w, bas, trous) {
+  const [x0, x1, y0, y1] = roam(w, mv, bas);
+  let p;
+  for (let i = 0; i < 20; i++) {
+    p = [+(x0 + Math.random() * (x1 - x0)).toFixed(1), +(y0 + Math.random() * (y1 - y0)).toFixed(1)];
+    if (!dansTrou(p[0], p[1], trous)) break;
+  }
+  return p;
+}
+function nextPal(n) {
+  let m = n + 1;
+  while (!palInfo(m)) m++;
+  return m;
+}
+const shownOf = (s, k) => Math.max(0, Math.min(effortOf(s, k), s.shown[k] || 0));
+/* ================= tamagotchi ================= */
+// a.robe : facultatif (indice dans ROBES, data.js ; absent : la robe par défaut, fiche 14), rien à créer ni à migrer.
+function mk(s, a) {
+  if (a.day == null) a.day = aujourdhui(s);
+  if (a.trait == null) a.trait = TRAITS.indexOf(pickOne(TRAITS));
+  if (a.mood == null) a.mood = 20;
+  if (!a.friends) a.friends = [];
+  if (!a.flags) a.flags = {};
+  if (!a.journal)
+    a.journal = [
+      {
+        d: a.day,
+        t: isComp(a)
+          ? 'Devient votre compagnon'
+          : a.saved
+            ? ARRIVEE
+            : 'Adoption en boutique',
+        ...(a.saved && !isComp(a) ? { z: zoneDe(s, a) } : {})
+      }
+    ];
+  return a;
+}
+// Texte d'une ligne du journal : une arrivée dit où (le nom du lieu, lu à l'affichage : le lagon n'est nommé qu'après
+// son premier habitant).
+const ligneJournal = (s, j) => (j.z != null && s.zones[j.z] ? `${j.t} ${dansLieu(s, j.z)}` : j.t);
+// Une ligne du journal, datée du jour d (aujourd'hui par défaut).
+// plus : détails gardés pour les souvenirs du compagnon (ami : l'autre animal d'une amitié).
+const note = (s, a, t, d = aujourdhui(s), plus) => {
+  a.journal.unshift({ d, t, ...plus });
+  if (a.journal.length > 30) a.journal.pop();
+};
+const bump = (s, a, n, d) => {
+  const b = moodIx(a.mood);
+  a.mood = Math.max(0, Math.min(100, a.mood + n));
+  if (moodIx(a.mood) === 3 && b < 3 && !a.flags.anges) {
+    a.flags.anges = 1;
+    note(s, a, `${cap(MOODS[3])} pour la première fois`, d);
+  }
+};
+// Années de liberté (ou de compagnie) d'un animal.
+const yearsWith = (s, a, d = aujourdhui(s)) => Math.floor((d - a.day) / 365);
+function anniv(s, d = aujourdhui(s)) {
+  for (const a of s.animals) {
+    const y = yearsWith(s, a, d);
+    if (y >= 1 && !a.flags['an' + y]) {
+      a.flags['an' + y] = 1;
+      note(s, a, `${y} an${y > 1 ? 's' : ''} de liberté : joyeux anniversaire !`, d);
+      bump(s, a, 20, d);
+    }
+  }
+}
+// Les animaux gardés hors du jeu (espèce absente de data.js, sauvegarde.js) gardent leur nom : il n'est jamais redonné.
+const taken = (s, n, self) =>
+  s.animals
+    .concat(((s.horsJeu && s.horsJeu.animals) || []).filter(a => a && typeof a.name === 'string'))
+    .find(a => a !== self && !a.vis && norm(a.name) === norm(n));
+// Variante d'un nom déjà porté (« Biscotte 2 ») ; pris(n) : ce nom est-il déjà porté ?
+const variant = (n, pris) => {
+  let b = n.trim().slice(0, 11);
+  b = cap(b);
+  let i = 2;
+  while (pris(b + ' ' + i)) i++;
+  return b + ' ' + i;
+};
+// Un nom libre de la liste l (au hasard), sinon une variante du premier.
+const libreDans = (l, pris) => {
+  const free = l.filter(n => !pris(n));
+  return free.length ? pickOne(free) : variant(l[0], pris);
+};
+// Nom proposé : d'abord un nom libre de l'espèce, puis du monde (ou des compagnons) ; un numéro en dernier recours.
+const suggest = (s, t) => {
+  const sp = SPEC[t],
+    pris = n => taken(s, n),
+    l = NAMES[t] || [];
+  return l.some(n => !pris(n)) ? libreDans(l, pris) : libreDans(NAMES[sp.comp ? 'comp' : sp.w], pris);
+};
+// Lieux (fiche 10) : deux ne portent jamais le même nom (self : le lieu qu'on nomme, s'il a déjà un nom proposé) ; nom
+// proposé d'office parmi ceux de leur monde.
+const lieuPris = (s, n, self) => s.zones.some(z => z !== self && (z.n || z.propose) && norm(z.n || z.propose) === norm(n));
+const suggestLieu = (s, w) => libreDans(LIEU_NOMS[w], n => lieuPris(s, n));
+/* ================= soirée « Ma journée » ================= */
+// Repas évités d'une catégorie = 2 − min(2, moments où il y en avait) (règles §2).
+// marks : ensemble de « moment|catégorie » touchés dans la grille.
+const allDay = () => Object.fromEntries(CATS.map(c => [c.k, MEALS]));
+const mealsFromMarks = marks =>
+  Object.fromEntries(
+    CATS.map(c => [c.k, MEALS - Math.min(MEALS, MOMENTS.filter(([m]) => marks.has(m + '|' + c.k)).length)])
+  );
+const allAvoided = meals => CATS.every(c => meals[c.k] === MEALS);
+const pctOf = (s, k) => (shownOf(s, k) / effortOf(s, k)) * 100;
+// Catégories proposées dans la grille : celles encore mangées (toutes si aucune).
+const gridCats = s => {
+  const e = CATS.filter(c => stillEats(s, c.k));
+  return e.length ? e : CATS;
+};
+function palInfo(n) {
+  const p = PALIERS.find(x => x[0] === n);
+  if (p) return [p[1], p[2]];
+  if (PAL_SPECIAL[n]) return [PAL_SPECIAL[n][1], PAL_SPECIAL[n][0]];
+  if (n > 90 && n % PAL_EVERY === 0) {
+    const i = (n - 120) / PAL_EVERY - Object.keys(PAL_SPECIAL).filter(s => +s < n && s % PAL_EVERY === 0).length;
+    return [PAL_COINS, PAL_COLL[i % PAL_COLL.length]];
+  }
+  return null;
+}
+// Pièces de plusieurs paliers atteints ([soirs, pièces, décor], …).
+const palCoins = p => p.reduce((a, x) => a + x[1], 0);
+function checkPal(s) {
+  const out = [];
+  for (let n = s.pal + 1; n <= s.soirs; n++) {
+    const p = palInfo(n);
+    if (p) {
+      s.coins += p[0];
+      if (p[1]) s.tresors.push(p[1]);
+      out.push([n, p[0], p[1]]);
+    }
+  }
+  s.pal = Math.max(s.pal, s.soirs);
+  return out;
+}
+// Un soir enregistré (aujourd'hui, ou la veille oubliée : un jour maximum) ; null s'il est refusé (déjà enregistré, ou
+// veille plus rattrapable). t = l'heure.
+// meals : repas évités par catégorie (0, 1 ou 2). L'espèce est tirée parmi les habitudes (pool).
+// Crédit = repas évités ÷ 2 − (14 − F) ÷ 14 ; un animal tous les CATS[].unit crédits, plus sur terre quand les arrivées
+// se suivent de près (effortOf, fiche 18) (règles §2). Les vrais chiffres
+// comptent la part de journée évitée.
+function day(s, meals, veille, t) {
+  const j = aujourdhui(s, t) - (veille ? 1 : 0);
+  if (veille ? !veilleOuverte(s, t) : fait(s, j)) return null;
+  s.jours = s.jours.concat(j).sort((a, b) => a - b).slice(-JOURS_GARDES);
+  if (s.debut == null || j < s.debut) s.debut = j;
+  s.soirs++;
+  let gain = COINS.soir;
+  const vege = allAvoided(meals);
+  if (vege) gain += COINS.vege;
+  const avoidedToday = {},
+    arrivals = [];
+  CATS.forEach(c => ajusteEffort(s, c.k, j, false));
+  for (const c of CATS) {
+    const m = meals[c.k] || 0,
+      part = m / MEALS;
+    for (const b of c.subs) {
+      const v = ((s.base[b.k] || 0) / 7) * part;
+      avoidedToday[b.k] = v;
+      s.tot[b.k] += v;
+    }
+    {
+      const e = estDay(c, part);
+      for (const k in e) s.est[k] = (s.est[k] || 0) + e[k];
+    }
+    const P = pool(s, c),
+      tw = P.reduce((a, [, w]) => a + w, 0);
+    s.acc[c.k] = Math.max(DEBT, s.acc[c.k] + part - (WEEK - fRef(s, c.k)) / WEEK);
+    s.shown[c.k] = Math.max(s.shown[c.k] || 0, s.acc[c.k]);
+    if (m && tw) P.forEach(([b, w]) => (s.since[b.k] += (w / tw) * part));
+    const PP = P;
+    while (s.acc[c.k] >= effortOf(s, c.k) - 1e-6) {
+      const U = effortOf(s, c.k);
+      s.acc[c.k] -= U;
+      s.shown[c.k] = Math.max(s.acc[c.k], s.shown[c.k] - U, 0);
+      const avoided = PP.filter(([b]) => s.since[b.k] > 0),
+        pl = avoided.length ? avoided : PP,
+        sw = pl.reduce((a, [b]) => a + s.since[b.k], 0);
+      const pick = weighted(pl.map(([b]) => [b, s.since[b.k]]));
+      arrivals.push({ k: pickOne(pick.sp), c: c.k });
+      pl.forEach(([b]) => (s.since[b.k] = sw > U ? s.since[b.k] * (1 - U / sw) : 0));
+      if (mondeCat(c.k) === 'ferme') {
+        s.arrivees = (s.arrivees || []).filter(d => d > j - RALENTI.fenetre).concat(j);
+        ajusteEffort(s, c.k, j, true);
+      }
+    }
+  }
+  s.log.push(imp(avoidedToday));
+  if (s.log.length > 60) s.log.shift();
+  s.hist.push(Object.fromEntries(CATS.map(c => [c.k, (meals[c.k] || 0) / MEALS])));
+  if (s.hist.length > 7) s.hist.shift();
+  for (const a of s.animals.filter(a => actif(s, a))) {
+    a.mood = Math.max(0, a.mood - 8);
+    bump(s, a, 10 + (a.friends.length ? 3 : 0), j);
+  }
+  anniv(s, j);
+  // Une plante pousse tous les 3 jours du calendrier (un jour sur deux de ceux-là dans le lagon, s'il est ouvert).
+  let grew = null;
+  if (j % 3 === 0) grow(s, (grew = j % 6 === 0 && s.lagon ? 'lagon' : 'ferme'), j);
+  s.coins += gain;
+  const pals = checkPal(s);
+  return { gain, vege, pals, grew, arrivals };
+}
+// Repas d'une journée tirée au hasard selon les habitudes déclarées (boutons de test) : chaque repas contient la
+// catégorie avec la probabilité habitude ÷ 14.
+const mealsRandom = s =>
+  Object.fromEntries(
+    CATS.map(c => {
+      const p = Math.min(1, catTotal(c.k, s.base) / WEEK);
+      let eaten = 0;
+      for (let i = 0; i < MEALS; i++) if (Math.random() < p) eaten++;
+      return [c.k, MEALS - eaten];
+    })
+  );
+// « Passer n jours » (boutons de test) : avance d'un jour et enregistre la journée, n fois ; toutes végétales
+// (vege) ou au hasard selon les habitudes. Tout rejoint une seule soirée de célébration (fiche 07), renvoyée.
+function passDays(s, n, vege, t) {
+  for (let i = 0; i < n; i++) {
+    avancer(s);
+    soireeJour(s, vege ? allDay() : mealsRandom(s), false, t);
+  }
+  return soireePrete(s);
+}
+/* ================= soirée de célébration (fiche 07) ================= */
+// La soirée en cours (s.soiree) : de pures données, enregistrées avec l'état ; l'affichage ne fait que la lire.
+// de : jauges affichées avant la soirée (%) ; ani : animaux sauvés, à découvrir ; pieces : gains par poste ;
+// pals : paliers atteints ; plantes : mondes où une plante a poussé ; any : au moins un repas évité ;
+// mots : [phrase des jauges, phrase de réussite sans animal] ; etapes et i : le déroulé et l'étape en cours ;
+// libres : animaux nommés ce soir ({ k, name }).
+const soireeNeuve = s => ({
+  de: Object.fromEntries(CATS.map(c => [c.k, pctOf(s, c.k)])),
+  ani: [],
+  pieces: { soir: 0, vege: 0, libre: 0, palier: 0, surprise: 0, sanct: 0 },
+  pals: [],
+  plantes: [],
+  surprise: null,
+  any: false,
+  mots: null,
+  etapes: null,
+  i: 0,
+  libres: []
+});
+// Une journée enregistrée (day) qui rejoint la soirée en cours (ouverte au besoin : jauges d'avant) ; null si elle est
+// refusée. Hier puis aujourd'hui : une seule soirée.
+function soireeJour(s, meals, veille, t) {
+  const de = s.soiree ? null : soireeNeuve(s),
+    r = day(s, meals, veille, t);
+  if (!r) return null;
+  const R = s.soiree || (s.soiree = de);
+  R.ani.push(...r.arrivals);
+  R.pieces.soir += COINS.soir;
+  if (r.vege) R.pieces.vege += COINS.vege;
+  R.pieces.palier += palCoins(r.pals);
+  R.pals.push(...r.pals);
+  if (r.grew && !R.plantes.includes(r.grew)) R.plantes.push(r.grew);
+  R.any = R.any || CATS.some(c => meals[c.k] > 0);
+  return r;
+}
+// Les journées sont enregistrées : mission du lendemain, surprise du soir, phrases du compagnon, puis le déroulé.
+function soireePrete(s) {
+  const R = s.soiree;
+  newMission(s);
+  R.surprise = surprise(s);
+  if (R.surprise && R.surprise.k === 'pieces') R.pieces.surprise += R.surprise.n;
+  return soireeDeroule(s);
+}
+// Phrases du compagnon (deux différentes : féliciter, ou réconforter) et déroulé depuis le début.
+function soireeDeroule(s) {
+  const R = s.soiree,
+    l = R.any ? PRAISE : COMFORT,
+    a = pickOne(l);
+  R.mots = [a, pickOne(l.filter(x => x !== a))];
+  R.etapes = soireeEtapes(s);
+  R.i = 0;
+  return R;
+}
+// Le déroulé, catégorie après catégorie (œufs, laitiers, carnés, poisson) : la jauge monte ; pleine, l'animal est
+// découvert puis la jauge repart de zéro ; le premier animal marin ouvre le lagon juste après son nom ; à la fin,
+// l'écran de réussite. La fête d'un sanctuaire vient après toute la soirée (aFeter).
+// Étapes : { t: 'jauge', c, de, a } (en %), { t: 'animal', k }, { t: 'lagon' }, { t: 'reussite' }.
+function soireeEtapes(s) {
+  const R = s.soiree,
+    E = [];
+  let mer = s.lagon;
+  for (const c of CATS) {
+    let de = R.de[c.k];
+    for (const x of R.ani.filter(x => x.c === c.k)) {
+      E.push({ t: 'jauge', c: c.k, de, a: 100 }, { t: 'animal', k: x.k });
+      const w = SPEC[x.k].w;
+      if (!mer && w === 'lagon') E.push({ t: 'lagon' });
+      mer = mer || w === 'lagon';
+      de = 0;
+    }
+    E.push({ t: 'jauge', c: c.k, de, a: Math.max(de, pctOf(s, c.k)) });
+  }
+  E.push({ t: 'reussite' });
+  return E;
+}
+const soireeEtape = s => s.soiree && s.soiree.etapes && s.soiree.etapes[s.soiree.i];
+// Jauges telles qu'elles sont affichées avant l'étape i : la dernière valeur atteinte, sinon celle d'avant la soirée.
+const soireeJauges = (s, i = s.soiree.i) =>
+  Object.fromEntries(
+    CATS.map(c => {
+      const e = s.soiree.etapes.slice(0, i).filter(x => x.t === 'jauge' && x.c === c.k).pop();
+      return [c.k, e ? e.a : s.soiree.de[c.k]];
+    })
+  );
+const soireeAvance = s => s.soiree.i++;
+// L'animal de l'étape en cours est nommé : il est libéré (freeAnimal, dans le lieu z choisi s'il y en a un) et compté
+// pour l'écran de réussite. S'il complète le lieu en cours, c'est sa fête : les animaux suivants vont dans le nouveau
+// lieu (arriveeDans).
+function soireeLibere(s, name, z) {
+  const k = soireeEtape(s).k;
+  freeAnimal(s, k, name, z);
+  arriveeDans(s, s.animals[s.animals.length - 1].z);
+  s.soiree.pieces.libre += COINS.libre;
+  s.soiree.libres.push({ k, name });
+  soireeAvance(s);
+}
+// Pièces gagnées pendant la soirée (le détail de l'écran de réussite, additionné).
+const soireePieces = R => Object.values(R.pieces).reduce((a, n) => a + n, 0);
+// Gains de « Belle soirée ! » : tout, sauf le bonus de sanctuaire (montré sur « Félicitations ! »).
+const soireeGains = R => soireePieces(R) - (R.pieces.sanct || 0);
+const soireeFin = s => (s.soiree = null);
+function grow(s, w, j = aujourdhui(s)) {
+  const t =
+      w === 'ferme'
+        ? ['fleurs', 'buisson', 'arbre'][Math.floor(j / 3) % 3]
+        : ['algue', 'corail', 'coquille'][Math.floor(j / 6) % 3],
+    p = spot('floor', w),
+    [x, y] = w === 'ferme' ? spot('walk', 'ferme') : [p[0], p[1] + 6];
+  s.decor.push({ id: s.id++, t, x, y, w, z: s.zone[w] });
+}
+// Texte d'une mission (MISSIONS, data.js) : invitation douce ; à la première personne si elle concerne le compagnon.
+const missionTxt = (t, a) => {
+  const [other, me] = MISSIONS[t];
+  return a && isComp(a) && me ? me : other.replace('{n}', a ? a.name : '');
+};
+function newMission(s) {
+  const ani = s.animals.filter(a => actif(s, a)),
+    opts = [];
+  if (ani.length) {
+    const a = pickOne(ani);
+    opts.push({ t: 'pet', id: a.id, txt: missionTxt('pet', a) });
+    const b = pickOne(ani);
+    opts.push({ t: 'feed', id: b.id, txt: missionTxt('feed', b) });
+  }
+  const cheap = Math.min(...DECOR[s.world].map(d => d[2]));
+  if (s.tresors.length || s.coins >= cheap) opts.push({ t: 'decor', txt: missionTxt('decor') });
+  s.mission = opts.length ? Object.assign(pickOne(opts), { day: aujourdhui(s), done: false }) : null;
+}
+function completeMission(s, t, id) {
+  const m = s.mission;
+  if (!m || m.done || m.day !== aujourdhui(s) || m.t !== t || (m.id != null && m.id != id)) return false;
+  m.done = true;
+  s.coins += COINS.mission;
+  return true;
+}
+// Visiteur d'une nuit (fiche 04) : tiré parmi ceux du monde affiché (la ferme tant que le lagon est fermé) ; il reste
+// jusqu'au lendemain et repart au soir suivant.
+function visit(s) {
+  const w = s.lagon ? s.world : 'ferme',
+    [t, sp] = pickOne(Object.entries(SPEC).filter(([, v]) => v.vis && v.w === w)),
+    [x, y] = spot(sp.mv, w);
+  s.visitor = { id: 'v', vis: 1, t, w, x, y, day: aujourdhui(s), name: 'visiteur', friends: [] };
+  return t;
+}
+const visitorHere = s => {
+  const v = s.visitor,
+    j = aujourdhui(s);
+  return !!v && j >= v.day && j <= v.day + 1 && !fait(s, v.day + 1);
+};
+// Paires d'animaux pas encore amis, hors sanctuaire : deux animaux sauvés seulement s'ils vivent dans le même monde
+// (terre ou mer) ; le compagnon, qui suit partout, peut avoir des amis des deux côtés (règles §4).
+const memeMonde = (a, b) => isComp(a) || isComp(b) || SPEC[a.t].w === SPEC[b.t].w;
+const freePairs = s => {
+  const l = s.animals.filter(a => actif(s, a));
+  return l.flatMap((a, i) =>
+    l
+      .slice(i + 1)
+      .filter(b => !a.friends.includes(b.id) && memeMonde(a, b))
+      .map(b => [a, b])
+  );
+};
+// Surprise du soir (règles §4) : au plus une nouvelle amitié par soir ; la première est garantie dès qu'il y a deux
+// animaux.
+function surprise(s) {
+  const ici = s.animals.filter(a => actif(s, a)),
+    first = ici.length > 1 && !ici.some(a => a.friends.length);
+  if (!first && Math.random() >= SURPRISE_P) return null;
+  const k = first ? 'amitie' : weighted(SURPRISES);
+  const c = comp(s),
+    others = ici.filter(a => !isComp(a));
+  if (k === 'objet') {
+    const d = pickOne(DECOR[s.world]);
+    s.tresors.push(d[0]);
+    return { k, who: c.name, d: d[1], t: d[0], l: balade(s) };
+  }
+  if (k === 'graine') {
+    grow(s, s.world);
+    return { k };
+  }
+  if (k === 'visiteur') {
+    const t = visit(s);
+    return { k, t };
+  }
+  if (k === 'souvenir') {
+    const a = pickOne(others.length ? others : [c]),
+      txt = pickOne(SOUVENIRS);
+    note(s, a, txt);
+    return { k, who: a.name, txt };
+  }
+  if (k === 'amitie') {
+    const pairs = freePairs(s);
+    if (pairs.length) {
+      const [a, b] = pickOne(pairs);
+      befriend(s, a, b);
+      return { k, a: a.name, b: b.name };
+    }
+  }
+  const n = 5 + 5 * Math.floor(Math.random() * 3);
+  s.coins += n;
+  return { k: 'pieces', who: c.name, n, l: balade(s) };
+}
+// Où le compagnon a fait sa trouvaille (fiche 13) : un endroit du monde affiché, choisi d'après la date, sans tirage.
+const balade = s => BALADE[s.world][aujourdhui(s) % BALADE[s.world].length];
+/* ================= personnalité (fiche 13) ================= */
+// Flânerie (retour du 25/11) : un point à moins de CALME.pas × k de l'animal (k : rythme de son caractère), dans sa
+// promenade, hors des trous et sans les traverser : le plus à l'écart des autres de quelques essais (loin : les points
+// à éviter, { x, y }) ; s'il n'y en a aucun de libre, il reste où il est.
+function flane(a, w, mv, bas, loin = [], trous = [], k = 1) {
+  const [x0, x1, y0, y1] = roam(w, mv, bas);
+  let best = null,
+    bd = -1;
+  for (let i = 0; i < 12; i++) {
+    const ang = Math.random() * 2 * Math.PI,
+      r = CALME.pas * k * (0.3 + 0.7 * Math.random()),
+      p = [+Math.max(x0, Math.min(x1, a.x + Math.cos(ang) * r)).toFixed(1), +Math.max(y0, Math.min(y1, a.y + Math.sin(ang) * r * 0.6)).toFixed(1)];
+    if (dansTrou(p[0], p[1], trous) || !cheminLibre([a.x, a.y], p, trous)) continue;
+    // Le point le plus à l'écart des autres parmi les essais : les animaux se répartissent sur toute la prairie.
+    const d = Math.min(400, ...loin.map(o => Math.hypot(o.x - p[0], o.y - p[1])));
+    if (d > bd) [best, bd] = [p, d];
+  }
+  return best || [a.x, a.y];
+}
+// Niveau de vivacité choisi (VIVACITE, data.js) ; le niveau par défaut s'il n'y en a pas.
+const niveau = s => VIVACITE[s && s.vivacite] || VIVACITE[VIVACITE_DEF];
+// Combien d'animaux peuvent être en mouvement en même temps sur une carte de n animaux (niv : niveau de vivacité).
+const enMarcheMax = (n, niv = niveau()) => Math.max(CALME.enMarcheMin, Math.round(n * niv.enMarche));
+// Durée d'une pause, en images (≈ 60 par seconde), au hasard dans les pauses du niveau (nage : dans l'eau) ;
+// k : rythme du caractère (TRAITS[].rythme.pause).
+const pauseImages = (nage, k = 1, niv = niveau()) => {
+  const [p0, p1] = nage ? niv.nage : niv.pause;
+  return Math.round(60 * k * (p0 + Math.random() * (p1 - p0)));
+};
+// Vitesse d'un animal (mv : sa façon de se déplacer), selon le niveau et son caractère (TRAITS[].vit).
+const vitesse = (mv, T, niv = niveau()) => CALME.vitesse[mv] * niv.vit * ((T && T.vit) || 1);
+// Rythme d'un caractère (retour du 25/11) : multiples de la pause et de la flânerie (1 : la moyenne).
+const rythme = T => ({ pause: 1, pas: 1, ...((T && T.rythme) || {}) });
+// Où va un animal qui suit son caractère (TRAITS[].but, data.js) : un point [x, y] de sa zone de promenade, juste à côté
+// de ce qu'il vise ; [a.x, a.y] s'il reste sur place (sieste, rêverie) ; null s'il n'a rien à viser (il se promène).
+// ici : les autres êtres sur la carte ({ id, t, x, y }) ; decor : les décors de la zone affichée.
+function envie(a, w, mv, bas, ici, decor) {
+  const [x0, x1, y0, y1] = roam(w, mv, bas),
+    borne = (x, y) => [+Math.max(x0, Math.min(x1, x)).toFixed(1), +Math.max(y0, Math.min(y1, y)).toFixed(1)],
+    // À côté de ce qu'il vise, tout autour (pas toujours du même côté) : on se rejoint sans s'entasser.
+    pres = l => {
+      const p = pickOne(l),
+        ang = Math.random() * 2 * Math.PI;
+      return p ? borne(p.x + Math.cos(ang) * 22, p.y + 3 + Math.sin(ang) * 12) : null;
+    },
+    autres = ici.filter(o => o.id !== a.id);
+  switch (TRAITS[a.trait].but) {
+    case 'plante':
+      return pres(decor.filter(d => PLANTES.includes(d.t)));
+    case 'decor':
+      return pres(decor);
+    case 'reste':
+      return [a.x, a.y];
+    case 'bord': {
+      const r = Math.random(),
+        u = Math.random();
+      return r < 0.5 ? borne(r < 0.25 ? x0 : x1, y0 + u * (y1 - y0)) : borne(x0 + u * (x1 - x0), r < 0.75 ? y0 : y1);
+    }
+    // Câlins (décision du 26/11) : un ami proche (ou le compagnon, s'il est proche), sinon un voisin proche, sinon le plus
+    // proche de tous ; jamais un long voyage à travers la carte, pour que le câlin se voie vite, même au niveau « Calme ».
+    case 'ami': {
+      const d = o => Math.hypot(o.x - a.x, o.y - a.y),
+        proches = autres.filter(o => d(o) <= CALME.proche),
+        amis = proches.filter(o => isComp(o) || (a.friends || []).includes(o.id));
+      if (amis.length) return pres(amis);
+      if (proches.length) return pres(proches);
+      return pres(autres.length ? [autres.reduce((m, o) => (d(o) < d(m) ? o : m))] : []);
+    }
+    case 'voisin':
+      return pres(autres);
+  }
+  return null;
+}
+// Souvenir du compagnon : une phrase sur un vrai événement de la veille (amitié, arrivée, caresse, friandise), tirée
+// parmi ceux qui ont eu lieu ; null s'il ne s'est rien passé. Jamais sur ce qui a été mangé par la personne.
+function souvenirVeille(s, j = aujourdhui(s)) {
+  const v = j - 1,
+    c = comp(s),
+    evts = [];
+  for (const a of s.animals) {
+    // Une amitié est notée chez les deux amis : gardée une fois, du côté du compagnon s'il en fait partie.
+    for (const e of a.journal || []) {
+      const b = e.d === v && e.ami != null && s.animals.find(x => x.id === e.ami);
+      if (b && !isComp(b) && (isComp(a) || a.id < b.id)) evts.push(['ami', a, b]);
+    }
+    if (a.saved && a.day === v) evts.push(['arrivee', a]);
+    if (a.lastPet === v) evts.push(['caresse', a]);
+    if (a.lastFed === v) evts.push(['friandise', a]);
+  }
+  if (!evts.length) return null;
+  const [k, a, b] = pickOne(evts),
+    [autre, moi] = pickOne(SOUVENIRS_COMP[k]),
+    lui = c && a === c;
+  return (lui && moi ? moi : autre).replace('{a}', a.name).replace('{b}', b ? b.name : '');
+}
+
+// Chaque décor appartient à un seul monde : ceux du lagon (DECOR.lagon et cadeaux des zones marines) y vont, tous les
+// autres à la ferme.
+const decorWorld = t => (DECOR.lagon.some(d => d[0] === t) || ZONES.lagon.some(z => z.cadeau === t) ? 'lagon' : 'ferme');
+// Un décor du catalogue (boutique, paliers, cadeaux des lieux) : tout autre décor est gardé hors du jeu (sauvegarde.js).
+const decorConnu = t =>
+  DECOR.ferme.concat(DECOR.lagon).some(d => d[0] === t) ||
+  Object.prototype.hasOwnProperty.call(EXCL, t) ||
+  ZONES.ferme.concat(ZONES.lagon).some(z => z.cadeau === t);
+/* ================= gestes : compagnon, habitudes, caresse, nourriture, décors, libération ================= */
+// Verdissement d'une zone (indice i, par défaut celle du monde affiché) : à chaque journée enregistrée (rattrapage
+// compris), plein au bout de 14 (règles §4) ; une nouvelle zone part un peu verte (v0) ; un sanctuaire reste tel quel.
+const greenOf = (s, i = s.zone[s.world]) => {
+  const z = s.zones[i];
+  return Math.min(1, z.v0 + ((z.fin ? z.sf : s.soirs) - z.s0) / 14);
+};
+function addCompanion(s, d) {
+  const [x, y] = spot('walk', s.world);
+  s.animals.push(mk(s, { id: s.id++, t: d.t, name: d.name, x, y, day: aujourdhui(s), comp: 1, mood: 40 }));
+}
+// Habitudes : total par semaine d'une catégorie (0 à 30, réparti en sous-catégories), ou détail d'une sous-catégorie
+// (0 à 21).
+function setTotal(s, k, v) {
+  s.total[k] = Math.max(0, Math.min(30, v));
+  s.mode[k] = 's';
+  split(s);
+}
+const setSub = (s, id, v) => (s.base[id] = Math.max(0, Math.min(21, v)));
+// Caresse : un câlin compté par jour ; false si l'animal a déjà eu le sien.
+// Réaction à une caresse ou à un repas (fiche 13) : une des 3 de son groupe (REACTIONS, data.js), ou, rarement, la rare,
+// notée dans son journal la première fois. { t: texte avec le nom, anim, rare }.
+function reaction(s, a, geste) {
+  const R = REACTIONS[SPEC[a.t].re],
+    rare = Math.random() < REACTION_RARE,
+    [t, anim] = rare ? R.rare : pickOne(R[geste]);
+  if (rare && !a.flags.rare) {
+    a.flags.rare = 1;
+    note(s, a, REACTION_JOURNAL);
+  }
+  return { t: t.replace('{n}', a.name), anim, rare };
+}
+// Caresse : un câlin compté par jour ; false si l'animal a déjà eu le sien, sinon sa réaction.
+function petAnimal(s, a) {
+  if (a.lastPet === aujourdhui(s)) return false;
+  a.lastPet = aujourdhui(s);
+  bump(s, a, 12);
+  if (!a.flags.pet) {
+    a.flags.pet = 1;
+    note(s, a, 'Premier câlin');
+  }
+  return reaction(s, a, 'caresse');
+}
+// Nourrir : une portion du stock (f) ; false si le stock est vide, sinon sa réaction.
+function feedAnimal(s, a, f) {
+  if (!s.food[f]) return false;
+  s.food[f]--;
+  a.lastFed = aujourdhui(s);
+  bump(s, a, 25);
+  if (!a.flags.fed) {
+    a.flags.fed = 1;
+    note(s, a, `A goûté ${FIRST[f]}`);
+  }
+  return reaction(s, a, 'repas');
+}
+// Acheter une portion de nourriture (FOOD[k]) ; false s'il manque des pièces.
+function buyFood(s, k) {
+  const f = FOOD[k];
+  if (s.coins < f[1]) return false;
+  s.coins -= f[1];
+  s.food[k] = (s.food[k] || 0) + 1;
+  return true;
+}
+// Poser un décor au point x, y du lieu z (le lieu affiché ; par défaut le lieu en cours) : acheté (pl.p pièces), offert
+// (pl.tr : son rang dans les cadeaux) ou sorti du sac (pl.id : un décor rangé, essai du sac).
+function placeDecor(s, pl, x, y, z = s.zone[s.world]) {
+  const o = { x: +x.toFixed(1), y: +y.toFixed(1), w: s.world, z },
+    d = pl.id != null && s.decor.find(e => e.id === pl.id);
+  if (d) return Object.assign(d, o);
+  s.coins -= pl.p;
+  if (pl.tr != null) s.tresors.splice(pl.tr, 1);
+  s.decor.push(Object.assign({ id: s.id++, t: pl.t }, o));
+}
+/* ================= sac (essai, fiche 18) ================= */
+// Ranger un décor posé : il quitte la carte (plus de lieu, d.z = null) et attend dans le sac.
+const rangerDecor = (s, id) => {
+  const d = s.decor.find(e => e.id === id);
+  if (d) d.z = null;
+  return d;
+};
+// Contenu du sac pour le monde w (le monde affiché, retour du 28/11) : ses décors rangés et ses cadeaux pas encore posés
+// (à poser), puis ses décors posés, lieu par lieu : le lieu affiché sur la carte (premier) d'abord, puis les autres dans
+// l'ordre d'ouverture (fiche 18, partie 3).
+const sacContenu = (s, w = s.world, premier = s.zone[w]) => ({
+  ranges: s.decor.filter(d => d.z == null && decorWorld(d.t) === w),
+  cadeaux: s.tresors.map((t, i) => ({ t, i })).filter(c => decorWorld(c.t) === w),
+  lieux: s.zones
+    .map((z, i) => ({ i, decors: s.decor.filter(d => d.z === i) }))
+    .filter(l => l.decors.length && s.zones[l.i].w === w)
+    .sort((a, b) => (b.i === premier) - (a.i === premier))
+});
+// Libérer un animal découvert (espèce k) : il rejoint son monde, qu'on va voir ; true s'il ouvre le lagon. Il vit dans
+// le lieu z s'il peut l'accueillir (essai du sac, accueille), sinon dans le lieu en cours de son monde.
+function freeAnimal(s, k, name, z) {
+  const sp = SPEC[k];
+  const [x, y] = spot(sp.mv, sp.w);
+  if (!accueille(s, sp.w).includes(z)) z = s.zone[sp.w];
+  s.animals.push(mk(s, { id: s.id++, t: k, name, x, y, day: aujourdhui(s), saved: true, z }));
+  s.coins += COINS.libre;
+  const opens = sp.w === 'lagon' && !s.lagon;
+  if (opens) s.lagon = true;
+  if (s.world !== sp.w) s.world = sp.w;
+  return opens;
+}
+/* ================= album (Animaux) ================= */
+// Album (fiche 05) : une seule liste, dans l'ordre des catégories, des espèces qu'on peut obtenir (sous-catégories du
+// tirage, pool) et de celles déjà sauvées, chacune une fois ; pour chacune, ses animaux sauvés (aucun : à découvrir).
+const album = s => {
+  const sauves = s.animals.filter(a => a.saved),
+    ks = new Set(CATS.flatMap(c => pool(s, c).flatMap(([b]) => b.sp).concat(sauves.filter(a => catDe(a.t) === c.k).map(a => a.t))));
+  return [...ks].map(k => ({ k, animaux: sauves.filter(a => a.t === k) }));
+};
+/* ================= stats ================= */
+function imp(o) {
+  const r = { co2: 0, eau: 0, sol: 0 };
+  for (const k in o) {
+    const s = SUBS[k];
+    if (!s) continue;
+    const kg = o[k] * s.kg,
+      f = KG[s.f];
+    if (!f) continue;
+    r.co2 += kg * f[0];
+    r.eau += kg * f[1];
+    r.sol += kg * f[2];
+  }
+  return r;
+}
+// Chiffres réels (règles §8), calcul seul : vos habitudes de départ (s.tot) ; pour ce que vous ne mangiez déjà plus,
+// le repère des habitudes moyennes en France en coulisses (s.est, estimation).
+const isEst = (s, c) => !stillEats(s, c.k);
+const avoidedTally = s =>
+  Object.fromEntries(
+    CATS.flatMap(c => {
+      const src = isEst(s, c) ? s.est : s.tot;
+      return c.subs.map(b => [b.k, src[b.k] || 0]);
+    })
+  );
+const avoidedIn = (t, c) => c.subs.reduce((a, b) => a + t[b.k], 0);
+// Cette semaine : consommation par semaine, d'après la part évitée des 7 derniers soirs enregistrés (s.hist) ; null
+// sans historique.
+const weekNow = (s, c) => {
+  const h = s.hist.slice(-7);
+  return h.length ? catTotal(c.k, s.base) * (1 - h.reduce((a, x) => a + (x[c.k] || 0), 0) / h.length) : null;
+};

@@ -1,0 +1,1427 @@
+// Dessins : textes SVG des animaux, décors, sol, ciel et cérémonies (aucun accès à la page).
+const rnd = s => () => {
+  s = (s * 9301 + 49297) % 233280;
+  return s / 233280;
+};
+/* ================= dessins ================= */
+const sh = (rx = 10) => `<ellipse cx="0" cy="2" rx="${rx}" ry="${(rx * 0.35).toFixed(1)}" fill="#000" opacity=".13"/>`;
+/* ================= animaux (fiche 14 ; guide : docs/style.md ; planches validées : docs/style/) ================= */
+// Tous les animaux suivent la même construction : de profil, la tête tournée vers la personne, une grande tête ronde,
+// les mêmes yeux et les mêmes joues, un contour doux plus foncé que la robe, une ombre très transparente.
+// Quatre bases (quadrupède : préréglages vache et cochon ; oiseau : poule ; poisson : saumon), plus quelques dessins
+// simples (fruits de mer, grenouille, escargot, visiteurs) qui gardent le même visage. Chaque espèce ne règle que ce
+// qui la distingue (FAMILLES, plus bas) ; ses couleurs sont sa robe (ROBES, data.js).
+// Dessinés dans les unités des planches ; ECH les ramène à la taille de la carte.
+const ECH = 0.55;
+const ENCRE = '#3e3a32';
+let nClip = 0;
+const r2 = n => Math.round(n * 100) / 100;
+const tr = (c, w = 1.2) => `stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+const ell = (cx, cy, rx, ry) => `<ellipse cx="${r2(cx)}" cy="${r2(cy)}" rx="${r2(rx)}" ry="${r2(ry)}"`;
+// Chemin transformé : chaque paire de nombres passe par f (chemins en coordonnées absolues, sans H ni V).
+function chemin(d, f) {
+  let x = null;
+  return d.replace(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)/g, k => {
+    if (/[A-Za-z]/.test(k)) return k;
+    if (x === null) return (x = +k), '';
+    const [a, b] = f(x, +k);
+    x = null;
+    return `${r2(a)} ${r2(b)} `;
+  });
+}
+// Contour ondulé (laine, plumes de la poule soie, duvet).
+function fuzzy(cx, cy, rx, ry, n = 20, a = 0.9) {
+  const p = [];
+  for (let i = 0; i <= 360; i += 5) {
+    const t = (i * Math.PI) / 180,
+      k = 1 + (a / rx) * Math.sin(n * t);
+    p.push(`${r2(cx + rx * k * Math.cos(t))},${r2(cy + ry * k * Math.sin(t))}`);
+  }
+  return `<path d="M${p.join(' L')}Z"`;
+}
+// Une forme remplie de la robe, ses motifs découpés dedans, puis son contour par-dessus.
+function rempli(sh, fill, motifs, l, w) {
+  if (!motifs) return `${sh} fill="${fill}" ${tr(l, w)}/>`;
+  const id = 'cl' + ++nClip;
+  return `<clipPath id="${id}">${sh}/></clipPath>${sh} fill="${fill}"/><g clip-path="url(#${id})">${motifs}</g>${sh} fill="none" ${tr(l, w)}/>`;
+}
+// Yeux : ouverts (un grand reflet en haut à droite, un petit en bas à gauche), fermés de bonheur (arc vers le haut),
+// repos (arc vers le bas). Robe sombre : fin contour clair, yeux fermés en clair.
+const yeux = (xs, y, k, dark, e = 1) =>
+  xs
+    .map(x =>
+      k === 'ouvert'
+        ? `${ell(x, y, 2.5 * e, 3.1 * e)} fill="${dark ? '#1f1a1e' : ENCRE}"${dark ? ' stroke="#fff4ee" stroke-width=".7"' : ''}/><circle cx="${r2(x + 0.85 * e)}" cy="${r2(y - 1.1 * e)}" r="${r2(e)}" fill="#fff"/><circle cx="${r2(x - 0.75 * e)}" cy="${r2(y + 1.1 * e)}" r="${r2(0.45 * e)}" fill="#fff" opacity=".85"/>`
+        : `<path d="M${r2(x - 2.4 * e)} ${r2(y + (k === 'repos' ? -0.2 : 0.6))}q${r2(2.4 * e)} ${r2((k === 'repos' ? 2.6 : -3) * e)} ${r2(4.8 * e)} 0" fill="none" stroke="${dark ? '#fff4ee' : ENCRE}" stroke-width="1.4" stroke-linecap="round"/>`
+    )
+    .join('');
+const joues = (xs, y, dark, rx = 2.6, ry = 1.6) =>
+  xs.map(x => `${ell(x, y, rx, ry)} fill="${dark ? '#e58aa0' : '#ffaebd'}" opacity="${dark ? 0.55 : 0.75}"/>`).join('');
+const sourire = (x, y, c, w = 4.8) =>
+  `<path d="M${r2(x - w / 2)} ${r2(y)}q${r2(w / 2)} ${r2(w * 0.4)} ${r2(w)} 0" fill="none" stroke="${c}" stroke-width="1" stroke-linecap="round" opacity=".85"/>`;
+// Ombre portée : brune sur terre, bleu-vert sous la mer.
+const ombre = (rx, mer, cx = 0) =>
+  `${ell(cx, 1.2, rx, rx * 0.2)} class="ombre" fill="${mer ? '#3e5a50' : ENCRE}" opacity="${mer ? 0.12 : 0.13}"/>`;
+const bulles = (x, y) =>
+  [[0, 0, 1.4], [2.5, -6, 2], [0.5, -13, 2.6]]
+    .map(([dx, dy, r]) => `<circle cx="${r2(x + dx)}" cy="${r2(y + dy)}" r="${r}" fill="#fff" fill-opacity=".35" stroke="#fff" stroke-width=".8"/>`)
+    .join('');
+const herbe = xs => xs.map(x => `<path d="M${r2(x)} 0l1.4-5 1.4 5" fill="#9fb27e"/>`).join('');
+// Une bouchée de trèfle au coin de la bouche (geste de ceux qui broutent ou grignotent).
+const bouchee = (x, y) =>
+  `<path d="M${r2(x - 1)} ${r2(y)}q2-1 3.4-4" stroke="#7fa36a" stroke-width="1" fill="none" stroke-linecap="round"/>` +
+  [[0, -2.2], [-2, 0.6], [2, 0.6]].map(([dx, dy]) => `<circle cx="${r2(x + 3 + dx)}" cy="${r2(y - 5.4 + dy)}" r="1.8" fill="#9fc27e" stroke="#7fa36a" stroke-width=".6"/>`).join('');
+// Points d'accroche des vêtements des mascottes (tête, cou, dos ; fiche 15) : vides pour l'instant ; la planche les montre.
+let voirAccroches = false;
+const accroche = (p, x, y) =>
+  voirAccroches ? `<circle class="acc" data-acc="${p}" cx="${r2(x)}" cy="${r2(y)}" r="1.6" fill="#e0564f" stroke="#fff" stroke-width=".6"/>` : '';
+
+/* ---------- motifs de robe (r.pat sur le corps, r.head sur le visage) ---------- */
+const MOTIF = {
+  taches: (cx, cy, rx, ry, r) => {
+    const k = rx / 17;
+    return `<g transform="translate(${r2(cx)} ${r2(cy)}) scale(${r2(k)})"><path d="M-14 -6q5-6 10-3 2 6-3 8-7 1-7-5z" fill="${r.sp}"/><path d="M3 3q5-4 9 0 0 5-5 6-5 0-4-6z" fill="${r.sp}"/><circle cx="7" cy="-7" r="2.4" fill="${r.sp}"/></g>`;
+  },
+  grandes: (cx, cy, rx, ry, r) =>
+    `<g transform="translate(${r2(cx)} ${r2(cy)}) scale(${r2(rx / 17)})"><path d="M-20 -10h14q3 8-2 14-6 3-12-1z" fill="${r.sp}"/><path d="M1 -12q8-1 11 5-2 6-8 5-5-3-3-10z" fill="${r.sp}"/></g>`,
+  arriere: (cx, cy, rx, ry, r) => `<path d="M${r2(cx - rx)} ${r2(cy - ry)}h${r2(rx * 0.75)}q3 ${r2(ry)} -2 ${r2(2 * ry)}h-${r2(rx)}z" fill="${r.sp}"/>`,
+  // Petits points clairs (daim, faon) ou sombres.
+  points: (cx, cy, rx, ry, r) =>
+    [[-0.55, -0.5], [-0.25, -0.65], [0.05, -0.55], [0.35, -0.6], [-0.4, -0.15], [-0.1, -0.25], [0.2, -0.2], [0.5, -0.3]]
+      .map(([x, y]) => `<circle cx="${r2(cx + x * rx)}" cy="${r2(cy + y * ry)}" r="1.25" fill="${r.sp}"/>`)
+      .join(''),
+  // Rayures claires dans la longueur (marcassin, cailleteau).
+  rayures: (cx, cy, rx, ry, r) =>
+    [-0.55, -0.15, 0.25]
+      .map(y => `<path d="M${r2(cx - rx)} ${r2(cy + y * ry)}Q${r2(cx)} ${r2(cy + y * ry - 3)} ${r2(cx + rx)} ${r2(cy + y * ry)}" stroke="${r.sp}" stroke-width="1.6" fill="none" opacity=".8"/>`)
+      .join(''),
+  // Rayures du chat tigré : arcs verticaux.
+  tigre: (cx, cy, rx, ry, r) =>
+    [-0.6, -0.3, 0, 0.3]
+      .map(x => `<path d="M${r2(cx + x * rx)} ${r2(cy - ry)}q-2 ${r2(ry * 0.6)} 1 ${r2(ry * 1.1)}" stroke="${r.sp}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`)
+      .join(''),
+  // Petites plumes en arc (caille, faisane, cane, perdrix).
+  mouchetes: (cx, cy, rx, ry, r) =>
+    [[-0.6, -0.3], [-0.3, -0.55], [0, -0.3], [0.3, -0.5], [-0.45, 0.15], [-0.1, 0.1], [0.25, 0.05], [0.55, -0.1]]
+      .map(([x, y]) => `<path d="M${r2(cx + x * rx - 1.5)} ${r2(cy + y * ry)}q1.5 1.6 3 0" stroke="${r.sp}" stroke-width="1" fill="none" stroke-linecap="round"/>`)
+      .join(''),
+  // Perles blanches de la pintade.
+  perles: (cx, cy, rx, ry, r) => {
+    let h = '';
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) h += `<circle cx="${r2(cx - rx + 3 + i * rx * 0.42 + (j % 2) * 2)}" cy="${r2(cy - ry + 2.5 + j * ry * 0.5)}" r=".8" fill="${r.sp}"/>`;
+    return h;
+  },
+  barres: (cx, cy, rx, ry, r) =>
+    Array.from({ length: Math.floor(rx / 2) + 2 }, (_, i) => `<path d="M${r2(cx - rx + i * 4)} ${r2(cy - ry - 2)}l-3 ${r2(2 * ry + 4)}" stroke="${r.sp}" stroke-width="1.3" opacity=".55"/>`).join(''),
+  // Poitrine ou ventre clair (chat, chien, renard, pigeon).
+  plastron: (cx, cy, rx, ry, r) => `${ell(cx + rx * 0.7, cy + ry * 0.35, rx * 0.4, ry * 0.75)} fill="${r.sp2 || r.sp}"/>`
+};
+const VISAGE = {
+  tache: (hx, hy, hr, ey, r) => `<path d="M${r2(hx - hr)} ${r2(hy - 6)}q3-9 10-7 3 5-1 10-6 3-9-3z" fill="${r.sp}"/>`,
+  lunettes: (hx, hy, hr, ey, r) => [-1, 1].map(s => `${ell(hx + s * 5, ey, 4.6, 4.9)} fill="${r.sp}"/>`).join(''),
+  ombre: (hx, hy, hr, ey, r) => [-1, 1].map(s => `${ell(hx + s * 5, ey, 4.4, 4.7)} fill="${r.face}" opacity=".45"/>`).join(''),
+  cernes: (hx, hy, hr, ey, r) => [-1, 1].map(s => `${ell(hx + s * 5, ey, 4.4, 4.7)} fill="${r.face}" opacity=".6"/>`).join(''),
+  meche: (hx, hy, hr, ey, r) => `<path d="M${r2(hx - 8)} ${r2(hy - 7)}q2-7 8-7 6 0 8 7l-2 1.8-1.6-2-2 2.6-1.6-2.4-2 2.6-1.6-2.6-1.6 2z" fill="${r.l}"/>`,
+  // Tache sur l'oreille et le front (cochon de Bayeux).
+  front: (hx, hy, hr, ey, r) => `<path d="M${r2(hx + 3)} ${r2(hy - 14)}q8-1 11 6-3 6-9 3-4-3-2-9z" fill="${r.sp}"/>`,
+  noire: (hx, hy, hr, ey, r) => `<rect x="${r2(hx - hr)}" y="${r2(hy - hr)}" width="${r2(2 * hr)}" height="${r2(hr * 0.95)}" fill="${r.sp}"/><path d="M${r2(hx - 4)} ${r2(hy - hr)}h8l-1.5 ${r2(hr)}h-5z" fill="${r.b}"/>`,
+  // Liste : bande claire (ou sombre) sur le chanfrein.
+  liste: (hx, hy, hr, ey, r) => `<path d="M${r2(hx - 2.6)} ${r2(hy - hr)}h5.2l-1 ${r2(hr)}h-3.2z" fill="${r.sp}"/>`,
+  // Masque du renard, du chat et du chien : bas du visage clair.
+  masque: (hx, hy, hr, ey, r) => `<path d="M${r2(hx - hr)} ${r2(hy + 1)}Q${r2(hx - 4)} ${r2(hy - 3)} ${r2(hx)} ${r2(hy + 1.5)}Q${r2(hx + 4)} ${r2(hy - 3)} ${r2(hx + hr)} ${r2(hy + 1)}V${r2(hy + hr)}H${r2(hx - hr)}z" fill="${r.sp2 || '#fffaf3'}"/>`,
+  // Rayures du chat sur le front.
+  tigre: (hx, hy, hr, ey, r) => [-3, 0, 3].map(d => `<path d="M${r2(hx + d)} ${r2(hy - hr)}v${r2(hr * 0.42)}" stroke="${r.sp}" stroke-width="1.6" stroke-linecap="round"/>`).join('')
+};
+
+/* ---------- base quadrupède (préréglages vache et cochon) ---------- */
+// Cornes et bois : partent du haut de la tête, de chaque côté, avec une légère courbe vers l'extérieur.
+const paire = (hx, motif) => motif + `<g transform="translate(${r2(2 * hx)} 0) scale(-1 1)">${motif}</g>`;
+const CORNES = {
+  vache: (hx, hy, k, S) => paire(hx, `<path d="M${r2(hx + 5.2)} ${r2(hy - 8.6)}Q${r2(hx + 8 * k)} ${r2(hy - 8.6 - 5.6 * k)} ${r2(hx + 5.2 + 6.2 * k)} ${r2(hy - 8.6 - 7.2 * k)}Q${r2(hx + 5.4 + 5.2 * k)} ${r2(hy - 8.6 - 2.4 * k)} ${r2(hx + 5 + 5.2 * k)} ${r2(hy - 6.4)}Z" fill="#f2dfb4" ${S}/>`),
+  // Bouc, chèvre : cornes vers l'arrière.
+  chevre: (hx, hy, k, S) => paire(hx, `<path d="M${r2(hx + 3)} ${r2(hy - 10)}Q${r2(hx + 3 + 3 * k)} ${r2(hy - 10 - 8 * k)} ${r2(hx + 3 + 8 * k)} ${r2(hy - 10 - 6 * k)}Q${r2(hx + 3 + 3.5 * k)} ${r2(hy - 10 - 4.5 * k)} ${r2(hx + 6.5)} ${r2(hy - 8.4)}Z" fill="#d9c49a" ${S}/>`),
+  // Bélier : corne enroulée sur le côté de la tête.
+  belier: (hx, hy, k, S) => paire(hx, `<path d="M${r2(hx + 4)} ${r2(hy - 9)}c${r2(5 * k)} ${r2(-4 * k)} ${r2(11 * k)} ${r2(-1 * k)} ${r2(10 * k)} ${r2(5 * k)}c${r2(-0.6 * k)} ${r2(4 * k)} ${r2(-5 * k)} ${r2(5 * k)} ${r2(-6 * k)} ${r2(2 * k)}c${r2(-0.6 * k)} ${r2(-2 * k)} ${r2(1.6 * k)} ${r2(-3 * k)} ${r2(2.6 * k)} ${r2(-1.2 * k)}" fill="none" stroke="#c9ad7c" stroke-width="${r2(2.6 * k)}" stroke-linecap="round"/>`),
+  // Buffle : larges cornes qui partent vers l'arrière et remontent.
+  buffle: (hx, hy, k, S) => paire(hx, `<path d="M${r2(hx + 4)} ${r2(hy - 9.6)}Q${r2(hx + 12 * k)} ${r2(hy - 12 - 2 * k)} ${r2(hx + 6 + 10 * k)} ${r2(hy - 9 - 7 * k)}Q${r2(hx + 6 + 7 * k)} ${r2(hy - 9 - 2 * k)} ${r2(hx + 7)} ${r2(hy - 6.8)}Z" fill="#6b625c" ${S}/>`),
+  // Bois du cerf : une tige et des andouillers ; du daim : une palme ; du chevreuil : petits bois.
+  cerf: (hx, hy, k, S) => paire(hx, `<path d="M${r2(hx + 4)} ${r2(hy - 10)}q${r2(3 * k)} ${r2(-7 * k)} ${r2(8 * k)} ${r2(-12 * k)}M${r2(hx + 4 + 1.6 * k)} ${r2(hy - 10 - 4 * k)}l${r2(-2.6 * k)} ${r2(-4 * k)}M${r2(hx + 4 + 4 * k)} ${r2(hy - 10 - 8 * k)}l${r2(-1 * k)} ${r2(-4.5 * k)}M${r2(hx + 4 + 6 * k)} ${r2(hy - 10 - 10 * k)}l${r2(3 * k)} ${r2(-1 * k)}" stroke="#a88a62" stroke-width="2" fill="none" stroke-linecap="round"/>`),
+  daim: (hx, hy, k, S) => paire(hx, `<path d="M${r2(hx + 4)} ${r2(hy - 10)}q${r2(2 * k)} ${r2(-4 * k)} ${r2(4 * k)} ${r2(-6 * k)}l${r2(-1.5 * k)} ${r2(-4 * k)}l${r2(2.6 * k)} ${r2(1.5 * k)}l${r2(1 * k)} ${r2(-3 * k)}l${r2(2 * k)} ${r2(2 * k)}l${r2(2 * k)} ${r2(-2 * k)}q${r2(1 * k)} ${r2(5 * k)} ${r2(-3 * k)} ${r2(8 * k)}q${r2(-3 * k)} ${r2(1 * k)} ${r2(-5 * k)} ${r2(4 * k)}z" fill="#c9ad86" ${S}/>`),
+  renne: (hx, hy, k, S) => paire(hx, `<path d="M${r2(hx + 4)} ${r2(hy - 10)}q${r2(6 * k)} ${r2(-4 * k)} ${r2(7 * k)} ${r2(-13 * k)}q${r2(0.4 * k)} ${r2(-4 * k)} ${r2(-3 * k)} ${r2(-6 * k)}M${r2(hx + 4 + 6.6 * k)} ${r2(hy - 10 - 9 * k)}l${r2(4 * k)} ${r2(-2.6 * k)}M${r2(hx + 4 + 6.4 * k)} ${r2(hy - 10 - 5 * k)}l${r2(4 * k)} ${r2(-0.6 * k)}M${r2(hx + 5)} ${r2(hy - 11)}q${r2(-1 * k)} ${r2(-4 * k)} ${r2(-4.6 * k)} ${r2(-4 * k)}" stroke="#b39a74" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`),
+  chevreuil: (hx, hy, k, S) => paire(hx, `<path d="M${r2(hx + 3.6)} ${r2(hy - 10)}q${r2(1 * k)} ${r2(-4 * k)} ${r2(1.6 * k)} ${r2(-8 * k)}M${r2(hx + 3.6 + 1.2 * k)} ${r2(hy - 10 - 4 * k)}l${r2(2.6 * k)} ${r2(-1.6 * k)}" stroke="#a88a62" stroke-width="1.8" fill="none" stroke-linecap="round"/>`)
+};
+// Oreilles : [derrière la tête, devant la tête].
+const OREILLES = {
+  vache: (hx, hy, hr, r, S) => [
+    [-1, 1].map(s => { const x = hx + s * (hr + 0.5); return `<g transform="rotate(${s * 18} ${r2(x)} ${r2(hy - 3)})">${ell(x, hy - 3, 4.8, 2.5)} fill="${r.ear || r.b}" ${S}/>${ell(x, hy - 3, 2.6, 1.1)} fill="#f3c1bf"/></g>`; }).join(''),
+    ''
+  ],
+  // Chèvre et mouton : oreilles plus longues, un peu tombantes.
+  chevre: (hx, hy, hr, r, S) => [
+    [-1, 1].map(s => { const x = hx + s * (hr + 1.5); return `<g transform="rotate(${s * 30} ${r2(x)} ${r2(hy - 2)})">${ell(x, hy - 2, 6, 2.4)} fill="${r.ear || r.b}" ${S}/>${ell(x, hy - 2, 3.6, 1)} fill="#f3c1bf"/></g>`; }).join(''),
+    ''
+  ],
+  cochon: (hx, hy, hr, r, S) => [
+    paire(hx, `<path d="M${r2(hx + 4)} ${r2(hy - 10.5)}Q${r2(hx + 9)} ${r2(hy - 17)} ${r2(hx + 14)} ${r2(hy - 16)}Q${r2(hx + 13.5)} ${r2(hy - 10)} ${r2(hx + 11)} ${r2(hy - 6)}Z" fill="${r.ear || r.b}" ${S}/><path d="M${r2(hx + 6.5)} ${r2(hy - 10.5)}Q${r2(hx + 9.5)} ${r2(hy - 14)} ${r2(hx + 12.2)} ${r2(hy - 14)}Q${r2(hx + 12)} ${r2(hy - 10.5)} ${r2(hx + 10.5)} ${r2(hy - 8)}Z" fill="#f4a9ae" opacity=".7"/>`),
+    ''
+  ],
+  // Chat, renard (plus grandes, dos sombre), cheval : droites et pointues.
+  pointues: (hx, hy, hr, r, S, F) => {
+    const g = F.oreille || 1;
+    return [
+      paire(hx, `<path d="M${r2(hx + 3)} ${r2(hy - hr * 0.8)}L${r2(hx + 6 + 4 * g)} ${r2(hy - hr - 8 * g)}L${r2(hx + hr * 0.95)} ${r2(hy - hr * 0.35)}Z" fill="${r.ear || r.b}" ${S}/><path d="M${r2(hx + 5)} ${r2(hy - hr * 0.78)}L${r2(hx + 6.4 + 3.6 * g)} ${r2(hy - hr - 5.6 * g)}L${r2(hx + hr * 0.82)} ${r2(hy - hr * 0.45)}Z" fill="${r.earIn || '#f4b1b4'}" opacity=".8"/>`),
+      ''
+    ];
+  },
+  // Chien : oreilles tombantes, devant la tête.
+  tombantes: (hx, hy, hr, r, S) => [
+    '',
+    paire(hx, `<path d="M${r2(hx + hr * 0.45)} ${r2(hy - hr * 0.85)}Q${r2(hx + hr * 1.25)} ${r2(hy - hr * 0.9)} ${r2(hx + hr * 1.1)} ${r2(hy + 2)}Q${r2(hx + hr * 0.95)} ${r2(hy + 5)} ${r2(hx + hr * 0.75)} ${r2(hy + 2)}Q${r2(hx + hr * 0.8)} ${r2(hy - 5)} ${r2(hx + hr * 0.4)} ${r2(hy - hr * 0.55)}Z" fill="${r.ear || r.b}" ${S}/>`)
+  ],
+  // Lapin, lièvre, âne : longues oreilles droites (bout sombre pour le lièvre).
+  // F.oreilleA : inclinaison de chaque oreille (le lapin en penche une ; couché, il les rabat en arrière) ; F.oreilleW : largeur.
+  longues: (hx, hy, hr, r, S, F) => {
+    const L = F.oreille || 1,
+      A = F.oreilleA || [-12, 12],
+      W = F.oreilleW || 1;
+    return [
+      [-1, 1].map((s, i) => `<g transform="rotate(${A[i]} ${r2(hx + s * 4.5)} ${r2(hy - hr * 0.8)})">${ell(hx + s * 4.5, hy - hr * 0.8 - 8 * L, 3.6 * W, 9 * L)} fill="${r.ear || r.b}" ${S}/>${ell(hx + s * 4.5, hy - hr * 0.8 - 7.4 * L, 1.8 * W, 6.6 * L)} fill="${r.earIn || '#f4b1b4'}" opacity=".8"/>${r.bout ? `<path d="M${r2(hx + s * 4.5 - 3.3)} ${r2(hy - hr * 0.8 - 13.5 * L)}Q${r2(hx + s * 4.5)} ${r2(hy - hr * 0.8 - 20 * L)} ${r2(hx + s * 4.5 + 3.3)} ${r2(hy - hr * 0.8 - 13.5 * L)}Q${r2(hx + s * 4.5)} ${r2(hy - hr * 0.8 - 15 * L)} ${r2(hx + s * 4.5 - 3.3)} ${r2(hy - hr * 0.8 - 13.5 * L)}Z" fill="${r.bout}"/>` : ''}</g>`).join(''),
+      ''
+    ];
+  }
+};
+// Museau (rose ou sombre, deux narines discrètes) ; sourire juste dessous. Retourne [dessin, y du sourire, couleur].
+const MUSEAU = {
+  vache: (hx, hy, f, r, S) => {
+    const my = hy + 6.2 * f,
+      rose = r.muz !== 'noir',
+      nc = rose ? '#8a4b55' : '#241b18';
+    let h = rose ? `${ell(hx, my, 8, 5)} fill="${r.muzC || '#ffc6cf'}" ${S}/>` : `${ell(hx, my, 8, 5.2)} fill="#f5e9d6"/>${ell(hx, my + 0.3, 5.8, 3.6)} fill="#55453f"/>`;
+    h += [-1, 1].map(s => `${ell(hx + s * 2.4, my - 0.3, 1, 1.35)} fill="${nc}" opacity=".6"/>`).join('');
+    return [h, my + 2.4, nc];
+  },
+  // Cheval, âne : museau plus grand et plus bas.
+  cheval: (hx, hy, f, r, S) => {
+    const my = hy + 7.2 * f,
+      nc = '#3a2c28';
+    return [`${ell(hx, my, 9, 5.8)} fill="${r.muzC || mix(r.b, '#fff4ea', 0.45)}" ${S}/>` + [-1, 1].map(s => `${ell(hx + s * 3, my - 0.6, 1.1, 1.6)} fill="${nc}" opacity=".55"/>`).join(''), my + 3, nc];
+  },
+  groin: (hx, hy, f, r, S) => {
+    const sy = hy + 5.6,
+      nc = r.dark ? '#3a2a30' : '#8a4b55';
+    return [`${ell(hx, sy, 6.8, 4.6)} fill="${r.sn}" ${S}/>` + [-1, 1].map(s => `${ell(hx + s * 2.2, sy, 1.1, 1.7)} fill="${nc}" opacity=".65"/>`).join(''), sy + 5.6, nc];
+  },
+  // Chat, lapin : petit nez rose, bouche en « w », moustaches pour le chat.
+  chat: (hx, hy, f, r, S, F) => {
+    const ny = hy + 4.2;
+    let h = `<path d="M${r2(hx - 1.8)} ${r2(ny - 0.8)}h3.6l-1.8 2.2z" fill="${r.nez || '#f08a9a'}" stroke="${r.nez ? r.l : '#d96a7c'}" stroke-width=".7" stroke-linejoin="round"/><path d="M${r2(hx)} ${r2(ny + 1.4)}v1.2M${r2(hx - 2.4)} ${r2(ny + 2.2)}q1.2 1.4 2.4.4q1.2 1 2.4-.4" stroke="${r.l}" stroke-width=".9" fill="none" stroke-linecap="round"/>`;
+    if (F.moustaches) h += [-1, 1].map(s => `<path d="M${r2(hx + s * 5)} ${r2(ny + 1)}l${s * 5} -1.4M${r2(hx + s * 5)} ${r2(ny + 2.2)}l${s * 5} .6" stroke="${r.l}" stroke-width=".6" opacity=".7"/>`).join('');
+    return [h, ny + 4.6, r.l];
+  },
+  // Lapin, lièvre : deux coussinets clairs et ronds, petit nez rose posé dessus, bouche en « y », moustaches.
+  lapin: (hx, hy, f, r, S) => {
+    const ny = hy + 3.6,
+      c = r.sp2 || mix(r.b, '#fffaf3', 0.6);
+    let h = [-1, 1].map(s => `${ell(hx + s * 2.5, ny + 2.6, 3, 2.4)} fill="${c}" ${tr(r.l, 0.8)}/>`).join('');
+    h += `<path d="M${r2(hx - 2)} ${r2(ny - 0.2)}q2-1 4 0q-.4 1.8-2 2.4q-1.6-.6-2-2.4z" fill="#f08a9a" stroke="#d96a7c" stroke-width=".7" stroke-linejoin="round"/><path d="M${r2(hx)} ${r2(ny + 2.2)}v1.6" stroke="${r.l}" stroke-width=".8" stroke-linecap="round"/>`;
+    h += [-1, 1].map(s => `<path d="M${r2(hx + s * 5)} ${r2(ny + 2)}l${s * 5} -1.6M${r2(hx + s * 5.2)} ${r2(ny + 3.2)}l${s * 5} .6" stroke="${r.l}" stroke-width=".6" opacity=".7"/>`).join('');
+    return [h, ny + 5.6, r.l];
+  },
+  // Chien, renard : museau clair et truffe sombre.
+  chien: (hx, hy, f, r, S) => {
+    const my = hy + 5.2;
+    return [`${ell(hx, my, 6.4, 4.4)} fill="${r.sp2 || '#fffaf3'}" ${S}/>${ell(hx, my - 2, 2.6, 1.8)} fill="#3a2f33"/><circle cx="${r2(hx + 0.8)}" cy="${r2(my - 2.6)}" r=".6" fill="#fff" opacity=".8"/>`, my + 1.6, '#6b4a42'];
+  },
+  // Mouton : petit museau.
+  mouton: (hx, hy, f, r, S) => {
+    const my = hy + 5.6 * f,
+      nc = '#8a4b55';
+    return [`${ell(hx, my, 5.6, 3.8)} fill="${r.muzC || '#f6d0cc'}" ${S}/>` + [-1, 1].map(s => `${ell(hx + s * 1.8, my - 0.4, 0.8, 1.1)} fill="${nc}" opacity=".6"/>`).join(''), my + 2.2, nc];
+  }
+};
+// Mèche : touffe (vache), boucle (cochon), toupet de crin (cheval), laine (mouton), aucune.
+const MECHE = {
+  touffe: (hx, hy, hr, ry, r, S) => `<path d="M${r2(hx - 3)} ${r2(hy - hr * 0.9)}q1-4 3-1.6q1.4-3.6 3 .2q2-2.4 2.4 1" fill="${r.b}" ${S}/>`,
+  boucle: (hx, hy, hr, ry, r) => `<path d="M${r2(hx - 2.6)} ${r2(hy - ry + 0.6)}q.6-3.6 2.6-1.6q1.2-3.4 2.8 0" fill="none" stroke="${r.l}" stroke-width="1.2" stroke-linecap="round"/>`,
+  crin: (hx, hy, hr, ry, r, S) => `<path d="M${r2(hx - 5)} ${r2(hy - ry + 3)}q1-6 5-6q5 0 6 5q-2-1.5-3 .5q-1.5-2-3 0q-1.5-2-5 .5z" fill="${r.crin}" ${S}/>`,
+  // Toupet frisé du taureau.
+  boucles: (hx, hy, hr, ry, r, S) => `${fuzzy(hx, hy - ry * 0.8, 6.4, 3.8, 10, 1.1)} fill="${r.toupet || r.b}" ${S}/>`,
+  laine: (hx, hy, hr, ry, r, S) => `${fuzzy(hx, hy - ry * 0.85, 7, 4.2, 12, 0.9)} fill="${r.laine || r.b}" ${S}/>`,
+  // Petite touffe du chat et du chien.
+  poil: (hx, hy, hr, ry, r) => `<path d="M${r2(hx - 2)} ${r2(hy - ry + 0.4)}l1-2.6 1 1.6 1.2-2.2.8 2.6" fill="none" stroke="${r.l}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>`
+};
+// Queue (cx, cy : centre du corps ; rx, ry : sa taille).
+const QUEUE = {
+  vache: (cx, cy, rx, ry, r) => `<path d="M${r2(cx - rx + 2)} ${r2(cy - 1)}q-6 1-5 8" fill="none" stroke="${r.l}" stroke-width="1.7" stroke-linecap="round"/>${ell(cx - rx - 3, cy + 8, 2.1, 2.6)} fill="${r.tail || r.l}"/>`,
+  // Cochon, sanglier : queue en tire-bouchon (une boucle bien ronde, puis le bout).
+  tire: (cx, cy, rx, ry, r) => {
+    const d = `M${r2(cx - rx + 1)} ${r2(cy - 1)}c-3-1-6.4 1-5.6 4.4c.8 3.4 5.6 2.6 5-.6c-.5-2.6-4.4-2.4-5.2.4c-.6 2.2-2 3.2-3.4 3.4`;
+    return `<path d="${d}" fill="none" stroke="${r.l}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${r.b}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  },
+  // Crins : longue queue (cheval) ; touffe au bout (âne).
+  cheval: (cx, cy, rx, ry, r, S) => `<path d="M${r2(cx - rx + 2)} ${r2(cy - 3)}q-7 0-8 6-1 6 1 10 1-5 3-7 2 3 3 6 0-6 1-9z" fill="${r.crin}" ${S}/>`,
+  pompon: (cx, cy, rx, ry, r, S) => `${fuzzy(cx - rx, cy - 1, 3.6, 3.6, 9, 0.6)} fill="${r.queue || '#fffaf3'}" ${S}/>`,
+  // Chat : longue queue relevée (rayée pour le tigré).
+  chat: (cx, cy, rx, ry, r) => `<path d="M${r2(cx - rx + 2)} ${r2(cy)}q-9-2-8-12q.4-4 3-5" fill="none" stroke="${r.l}" stroke-width="5.4" stroke-linecap="round"/><path d="M${r2(cx - rx + 2)} ${r2(cy)}q-9-2-8-12q.4-4 3-5" fill="none" stroke="${r.b}" stroke-width="3.6" stroke-linecap="round"/>${r.sp ? `<path d="M${r2(cx - rx - 4.6)} ${r2(cy - 3.4)}l2.4-1M${r2(cx - rx - 5.8)} ${r2(cy - 8)}l2.6.2" stroke="${r.sp}" stroke-width="1.5" stroke-linecap="round"/>` : ''}`,
+  chien: (cx, cy, rx, ry, r) => `<path d="M${r2(cx - rx + 2)} ${r2(cy - 2)}q-6-2-6-9" fill="none" stroke="${r.l}" stroke-width="4.4" stroke-linecap="round"/><path d="M${r2(cx - rx + 2)} ${r2(cy - 2)}q-6-2-6-9" fill="none" stroke="${r.b}" stroke-width="2.8" stroke-linecap="round"/>`,
+  // Renard : grosse queue touffue au bout blanc.
+  renard: (cx, cy, rx, ry, r, S) => {
+    const id = 'cl' + ++nClip,
+      sh = `<path d="M${r2(cx - rx + 2)} ${r2(cy - 3)}C${r2(cx - rx - 8)} ${r2(cy - 8)} ${r2(cx - rx - 16)} ${r2(cy - 2)} ${r2(cx - rx - 14)} ${r2(cy + 6)}C${r2(cx - rx - 8)} ${r2(cy + 6)} ${r2(cx - rx - 3)} ${r2(cy + 4)} ${r2(cx - rx + 2)} ${r2(cy + 3)}Z"`;
+    return `<clipPath id="${id}">${sh}/></clipPath>${sh} fill="${r.b}"/><g clip-path="url(#${id})">${ell(cx - rx - 14, cy + 4, 4.6, 5)} fill="#fffaf3"/></g>${sh} fill="none" ${S}/>`;
+  },
+  // Cerf, daim, chevreuil, chèvre : petite queue relevée.
+  courte: (cx, cy, rx, ry, r, S) => `${ell(cx - rx, cy - ry * 0.55, 2.4, 3.4)} fill="${r.queue || r.b}" ${S} transform="rotate(-30 ${r2(cx - rx)} ${r2(cy - ry * 0.55)})"/>`
+};
+// Une patte : jambe de la couleur du pelage, sabot sombre, ou patte ronde (chat, chien, lapin).
+function patte(F, r, x, top, bot = 0) {
+  const S = tr(r.l),
+    w = F.lw,
+    c = r.chaussette || r.b;
+  let h = `<rect x="${r2(x)}" y="${r2(top)}" width="${w}" height="${r2(bot - top)}" rx="${r2(w / 2 - 0.1)}" fill="${r.b}" ${S}/>`;
+  if (r.chaussette) h += `<rect x="${r2(x)}" y="${r2(bot - 4)}" width="${w}" height="4" rx="2" fill="${c}"/>`;
+  if (F.pied === 'sabot') h += `<rect x="${r2(x)}" y="${r2(bot - 2.4)}" width="${w}" height="2.4" rx="1.1" fill="${r.sabot || '#5b4a42'}"/>`;
+  if (F.pied === 'onglon') h += `<rect x="${r2(x)}" y="${r2(bot - 2)}" width="${w}" height="2" rx="1" fill="${r.sabot || '#6b5552'}"/>`;
+  return h;
+}
+// Corps d'un quadrupède (laine ondulée pour le mouton), ses motifs et la lumière douce sous le ventre.
+function corpsQ(F, r, cx, cy, rx, ry, rot) {
+  const sh = F.laine ? fuzzy(cx, cy, rx, ry, 26, 1.1) : ell(cx, cy, rx, ry),
+    m = (r.pat ? MOTIF[r.pat](cx, cy, rx, ry, r) : '') + (r.pat2 ? MOTIF[r.pat2](cx, cy, rx, ry, r) : '') + `${ell(cx, cy + ry * 0.75, rx * 0.7, ry * 0.35)} fill="#fff" opacity=".18"/>`,
+    h = rempli(sh, F.laine ? r.laine : r.b, m, r.l);
+  return rot ? `<g transform="rotate(${rot} ${r2(cx)} ${r2(cy)})">${h}</g>` : h;
+}
+// Crinière (cheval, âne) : sur le haut du cou, de la tête au garrot.
+const criniere = (F, r, hx, hy, cx, cy, ry) =>
+  F.criniere ? `<path d="M${r2(hx - 4)} ${r2(hy - F.hr * 0.6)}Q${r2(hx - 12)} ${r2(hy - 4)} ${r2(cx + 2)} ${r2(cy - ry + 1)}L${r2(cx + 8)} ${r2(cy - ry + 3)}Q${r2(hx - 6)} ${r2(hy + 2)} ${r2(hx - 1)} ${r2(hy - F.hr * 0.3)}Z" fill="${r.crin}" ${tr(r.l)}/>` : '';
+// Tête d'un quadrupède en (hx, hy) : cornes ou bois, oreilles, visage et ses motifs, mèche, yeux, museau, joues.
+function teteQ(F, r, hx, hy, yk, smile, M) {
+  const S = tr(r.l),
+    hr = F.hr,
+    ry = hr * (F.hry || 0.93),
+    f = hr / 13,
+    ey = hy + (F.oy != null ? F.oy : -1.5 + (hr - 13) * 0.5),
+    dark = r.dark;
+  const [oDerriere, oDevant] = OREILLES[F.oreilles](hx, hy, hr, r, S, F);
+  let h = (M.cornes ? CORNES[M.cornes](hx, hy, M.cornesK || 1, S) : '') + oDerriere;
+  // Fanon de la lapine : un pli de fourrure sous le menton ; collerette du renne : fourrure claire sous la tête.
+  if (M.fanon) h += `${fuzzy(hx - 1, hy + ry * 0.85, 6.4, 3.8, 11, 0.7)} fill="${r.b}" ${S}/>`;
+  if (M.collerette) h += `${fuzzy(hx - 2, hy + ry * 0.8, 9 * M.collerette, 5.6 * M.collerette, 14, 1)} fill="${r.sp2 || '#fffaf3'}" ${S}/>`;
+  h += rempli(ell(hx, hy, hr, ry), r.b, (r.head ? VISAGE[r.head](hx, hy, hr, ey, r) : '') + (r.head2 ? VISAGE[r.head2](hx, hy, hr, ey, r) : ''), r.l);
+  if (M.toupet || F.meche) h += MECHE[M.toupet ? 'boucles' : F.meche](hx, hy, hr, ry, r, S);
+  h += oDevant;
+  h += yeux([hx - 5 * f, hx + 5 * f], ey, yk, dark);
+  const [mz, sy, nc] = MUSEAU[F.museau](hx, hy, f, r, S, F);
+  h += mz;
+  if (smile) h += sourire(hx, sy, nc);
+  if (M.barbe) h += `<path d="M${r2(hx - 2.4 * M.barbe)} ${r2(hy + ry - 1)}q${r2(2.4 * M.barbe)} ${r2(8 * M.barbe)} ${r2(4.8 * M.barbe)} 0z" fill="${r.barbe || r.l}" ${S}/>`;
+  if (M.defenses) h += [-1, 1].map(s => `<path d="M${r2(hx + s * 5)} ${r2(hy + 7.5)}q${s * 1.6} -2.6 ${s * 1} -4.4" stroke="#fffaf0" stroke-width="1.6" fill="none" stroke-linecap="round"/>`).join('');
+  h += joues([hx - 9.6 * f, hx + 9.6 * f], ey + 4, dark);
+  return h;
+}
+// Scaphandre du compagnon dans le lagon : une bulle de verre autour de la tête, son reflet et son col.
+const casque = (x, y, hr) => {
+  const r = hr * 1.32;
+  return `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" fill="#cdeffd" fill-opacity=".35" stroke="#eefaff" stroke-width="1.6"/><path d="M${r2(x - r * 0.6)} ${r2(y - r * 0.35)}a${r2(r * 0.7)} ${r2(r * 0.7)} 0 0 1 ${r2(r * 0.55)} ${r2(-r * 0.45)}" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".9"/><rect x="${r2(x - r * 0.7)}" y="${r2(y + r * 0.78)}" width="${r2(r * 1.4)}" height="3.4" rx="1.7" fill="#9aa6ad"/>`;
+};
+// Un quadrupède dans une pose. M : ce qui distingue le membre de la famille (cornes, barbe, défenses…) et l'option casque.
+// Poses de tous : debout, sourit, couche, geste (broute, fouille ou renifle). Poses des mascottes en plus : assis, boule, etire,
+// joue, saute, beau.
+function quad(F, r, pose, M) {
+  // Un petit : corps et pattes plus courts, la tête garde sa taille (elle paraît plus grande une fois réduit).
+  if (M.petit) F = Object.assign({}, F, { corps: [F.corps[0] * 0.8, F.corps[1] * 0.82], patte: F.patte * 0.9 });
+  // Un mâle peut avoir une tête plus large (M.tete).
+  if (M.tete) F = Object.assign({}, F, { hr: F.hr * M.tete });
+  const S = tr(r.l),
+    [rx, ry] = F.corps,
+    lg = F.patte,
+    cx = -4,
+    k = rx / 17,
+    cy = -(lg + ry - 5),
+    w = F.lw,
+    q = (x, y) => QUEUE[F.queue](x, y, rx, ry, r, S, F);
+  let h = '',
+    hx = cx + rx * 0.76,
+    hy = cy - F.hr * 0.97,
+    yk = 'ouvert',
+    smile = false,
+    dos = [cx - 2, cy - ry];
+  const tete = () => criniere(F, r, hx, hy, cx, cy, ry) + teteQ(F, r, hx, hy, M.yeux || yk, smile, M) + accroche('tete', hx, hy - F.hr * 0.93) + accroche('cou', hx - F.hr * 0.35, hy + F.hr * 0.85) + (M.casque ? casque(hx, hy, F.hr) : '');
+  // Ce qui distingue le mâle et la femelle, sur le corps : garrot musclé et cou épais (taureau, étalon…), crête de poils
+  // sur le dos (bouc, sanglier) ; pis rose entre les pattes arrière, comme en réalité (vache, chèvre, brebis…), tétines
+  // (truie, laie).
+  const garrot = (x, y) =>
+    (M.garrot ? `${ell(x + rx * 0.22, y - ry * 0.5, rx * 0.52, ry * 0.72)} fill="${r.b}" ${S}/>${ell(x + rx * 0.22, y - ry * 0.1, rx * 0.48, ry * 0.5)} fill="${r.b}"/>` : '') +
+    (M.dos ? `<path d="M${r2(x - rx * 0.7)} ${r2(y - ry * 0.72)}l1.6-3.4 1.4 2.4 1.6-3.6 1.4 2.8 1.6-3.8 1.4 3 1.6-3.4 1.4 2.6 1.6-3" fill="none" stroke="${r.crin || r.l}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>` : '');
+  const pis = x => x - 6.5 * k + w / 2,
+    ventre = (x, y) =>
+    (M.pis ? `${ell(pis(x), y + ry - 1.4, 4.8 * M.pis, 3.4 * M.pis)} fill="#ffc6cf" ${tr('#e3a0aa')}/>` + [-2.4, 0, 2.4].map(d => `<rect x="${r2(pis(x) - 0.6 + d * M.pis)}" y="${r2(y + ry - 1.4 + 2.4 * M.pis)}" width="1.3" height="${r2(2.4 * M.pis)}" rx=".65" fill="#ffb3c0" ${tr('#e3a0aa', 0.6)}/>`).join('') : '') +
+    (M.tetines ? [-0.5, -0.2, 0.1, 0.4].map(d => `<circle cx="${r2(x + d * rx)}" cy="${r2(y + ry - 1.6)}" r="1" fill="#f59cad" ${tr('#e3a0aa', 0.5)}/>`).join('') : '');
+  const debout = () => {
+    h += ombre(19 * k + 2);
+    h += patte(F, r, cx - 6.5 * k, -lg) + patte(F, r, cx + 9.5 * k, -lg);
+    h += q(cx, cy);
+    h += corpsQ(F, r, cx, cy, rx, ry) + garrot(cx, cy) + ventre(cx, cy);
+    h += patte(F, r, cx - 11 * k, -lg) + patte(F, r, cx + 5 * k, -lg);
+  };
+  switch (pose) {
+    case 'couche': {
+      const ryc = Math.min(ry * 0.85, 9),
+        rxc = rx * 1.12;
+      h += ombre(rxc + 1) + q(cx - 2, -ryc + 2) + corpsQ(F, r, cx, -ryc, rxc, ryc) + garrot(cx, -ryc);
+      h += `<rect x="0" y="-4.6" width="10" height="4.6" rx="2.3" fill="${r.b}" ${S}/>`;
+      if (F.pied !== 'patte') h += `<rect x="7" y="-4.6" width="3" height="4.6" rx="1.2" fill="${r.sabot || '#5b4a42'}"/>`;
+      hx = cx + rx * 0.82;
+      hy = -2 * ryc - 3 - (F.hr - 13) * 0.4;
+      dos = [cx - 2, -2 * ryc];
+      h += tete();
+      break;
+    }
+    case 'geste': {
+      debout();
+      h += `<path d="M${r2(cx + 8)} ${r2(cy - 6)}q6-1 8 6l-5 5q-3-5-5-4z" fill="${r.b}" ${S}/>`;
+      h += F.geste === 'fouille' ? [14, 19, 24].map(x => `${ell(x, -0.4, 1.6, 0.9)} fill="#a88a68" opacity=".7"/>`).join('') : F.geste === 'renifle' ? fleur(31, 0, 1.6) : herbe([12, 17, 22]);
+      hx = cx + 20;
+      hy = -F.hr * 0.83;
+      h += `<g transform="rotate(10 ${r2(hx)} ${r2(hy)})">${teteQ(F, r, hx, hy, 'ferme', false, M)}${F.geste === 'broute' ? bouchee(hx + 4, hy + F.hr * 0.95) : ''}${M.casque ? casque(hx, hy, F.hr) : ''}</g>`;
+      break;
+    }
+    // Mascottes : assis sur son arrière-train, pattes avant droites.
+    case 'assis':
+    case 'beau': {
+      const beau = pose === 'beau',
+        bx = cx + 1,
+        by = -ry * (beau ? 1.25 : 1.05),
+        brx = ry * (beau ? 1.05 : 1.15),
+        bry = rx * (beau ? 0.72 : 0.62);
+      h += ombre(15 * k + 2) + q(bx - 2, -4);
+      h += corpsQ(F, r, bx, by, brx, bry, beau ? -8 : -18);
+      h += `${ell(bx - 4, -4.4, 7, 4.6)} fill="${r.b}" ${S}/>`;
+      if (beau) h += [0, 5].map(d => `<rect x="${r2(bx + 4 + d)}" y="${r2(by - 3)}" width="${w}" height="8" rx="${r2(w / 2)}" fill="${r.b}" ${S} transform="rotate(-50 ${r2(bx + 6 + d)} ${r2(by - 2)})"/>`).join('');
+      else h += patte(F, r, bx + 4, by + 2) + patte(F, r, bx + 9, by + 2);
+      h += `${ell(bx + 8, 0.6 - 1.4, 3.6, 1.8)} fill="${r.b}" ${S}/>`;
+      hx = bx + 5;
+      hy = by - bry * 0.8 - F.hr * 0.55;
+      smile = beau;
+      dos = [bx - brx * 0.6, by - bry * 0.4];
+      h += tete();
+      break;
+    }
+    // Couché en boule : la queue enroule le corps, la tête posée devant, yeux au repos.
+    case 'boule': {
+      h += ombre(rx + 2) + corpsQ(F, r, cx + 2, -9, rx * 0.95, 9.5);
+      hx = cx + rx * 0.7;
+      hy = -F.hr * 0.78;
+      yk = 'repos';
+      dos = [cx, -18.5];
+      h += tete();
+      h += `<path d="M${r2(cx - rx * 0.8)} -3q4 4 ${r2(rx * 0.8)} 3" fill="none" stroke="${r.l}" stroke-width="5.6" stroke-linecap="round"/><path d="M${r2(cx - rx * 0.8)} -3q4 4 ${r2(rx * 0.8)} 3" fill="none" stroke="${r.b}" stroke-width="3.8" stroke-linecap="round"/>`;
+      break;
+    }
+    // S'étire ou joue : l'arrière en l'air, les pattes avant allongées ; pour jouer, yeux ouverts et un jouet.
+    case 'etire':
+    case 'joue': {
+      const joue = pose === 'joue';
+      h += ombre(rx + 4);
+      h += patte(F, r, cx - 10 * k, -lg - 2) + q(cx, cy - 3);
+      h += corpsQ(F, r, cx + 1, cy + 1, rx, ry * 0.9, 20);
+      h += patte(F, r, cx - 6 * k, -lg - 2);
+      h += [0, 5].map(d => `<rect x="${r2(cx + 9 + d)}" y="-4.6" width="${r2(rx + 4)}" height="4.6" rx="2.3" fill="${r.b}" ${S}/>`).join('');
+      hx = cx + rx * 1.05;
+      hy = -F.hr * 0.95;
+      yk = joue ? 'ouvert' : 'ferme';
+      smile = true;
+      dos = [cx - 6, cy - ry + 1];
+      h += tete();
+      if (joue) h += F.jouet === 'pelote' ? `<circle cx="${r2(hx + 15)}" cy="-4.4" r="4.4" fill="#e7b99b" ${tr('#c9906c')}/><path d="M${r2(hx + 12)} -6.4q3 2 6-1M${r2(hx + 11.6)} -3.4q3 2 6.6-1" stroke="#c9906c" stroke-width=".8" fill="none"/>` : `<circle cx="${r2(hx + 15)}" cy="-4.4" r="4.4" fill="#f2c862" ${tr('#c99a2e')}/><path d="M${r2(hx + 11)} -4.4q4 2.4 8 0" stroke="#e0564f" stroke-width="1.2" fill="none"/>`;
+      break;
+    }
+    // Saute de joie : les quatre pattes en l'air, yeux fermés de bonheur, petits traits de joie.
+    case 'saute': {
+      h += ombre(13 * k + 2);
+      h += `<g transform="translate(0 -8)">`;
+      h += patte(F, r, cx - 7 * k, -lg + 1, -1) + patte(F, r, cx + 9 * k, -lg + 1, -1) + q(cx, cy) + corpsQ(F, r, cx, cy, rx, ry) + patte(F, r, cx - 12 * k, -lg + 1, -1) + patte(F, r, cx + 5 * k, -lg + 1, -1);
+      yk = 'ferme';
+      smile = true;
+      h += tete() + `</g>`;
+      h += [-1, 1].map(s => `<path d="M${r2(hx + s * 16)} ${r2(hy - 16)}l${s * 3} -3M${r2(hx + s * 18)} ${r2(hy - 9)}l${s * 4} -1" stroke="#e7a96b" stroke-width="1.4" stroke-linecap="round"/>`).join('');
+      dos = [cx - 2, cy - ry - 8];
+      break;
+    }
+    default:
+      debout();
+      if (pose === 'sourit') (yk = 'ferme'), (smile = true);
+      h += tete();
+  }
+  return h + accroche('dos', dos[0], dos[1]);
+}
+
+// Lapin, lièvre (petit animal rond) : ramassé en boule, grosse cuisse et long pied arrière posés au sol, petites pattes
+// avant, grande tête aux oreilles arrondies (l'une un peu penchée), queue en pompon, plastron clair. Même tête que les
+// autres quadrupèdes (teteQ). Poses : debout (ramassé, attentif), couche (allongé, oreilles rabattues), sourit,
+// geste (grignote un trèfle).
+function lapin(F, r, pose, M) {
+  if (M.petit) F = Object.assign({}, F, { corps: [F.corps[0] * 0.82, F.corps[1] * 0.85] });
+  const S = tr(r.l),
+    [rx, ry] = F.corps,
+    couche = pose === 'couche',
+    by = couche ? -ry * 0.72 : -ry,
+    bry = couche ? ry * 0.72 : ry,
+    brx = couche ? rx * 1.15 : rx;
+  let h = ombre(brx + 3) + QUEUE.pompon(-3 + 2, by + 1, brx + 1, bry, r, S);
+  h += corpsQ(F, r, -3, by, brx, bry);
+  // Cuisse arrière et long pied.
+  h += `${ell(-8, by + bry * 0.25, bry * 0.66, bry * 0.62)} fill="${r.b}" ${S}/>${ell(-4.4, -1.6, 6.4, 2.2)} fill="${r.b}" ${S}/>${ell(-1.8, -1.4, 2.6, 1.2)} fill="${r.sp2 || '#fff4ea'}" opacity=".7"/>`;
+  // Petites pattes avant.
+  if (!couche) h += [5, 8.6].map(x => `${ell(x, -1.8, 2.4, 2)} fill="${r.b}" ${S}/>`).join('');
+  const hx = couche ? 7.4 : pose === 'geste' ? 8.4 : 6,
+    hy = couche ? -15.5 : pose === 'geste' ? -17 : -21,
+    Fo = couche ? Object.assign({}, F, { oreilleA: [-70, -56] }) : F,
+    yk = pose === 'sourit' || pose === 'geste' ? 'ferme' : M.yeux || 'ouvert';
+  h += teteQ(Fo, r, hx, hy, yk, pose === 'sourit', M);
+  if (pose === 'geste') h += bouchee(hx + 5, hy + 12);
+  return h;
+}
+
+/* ---------- base oiseau (poule) ---------- */
+// Crête (poule, coq), pompon (poule soie), casque (pintade), caroncule (dindon), huppe (caille, perdrix), aucune.
+const CRETE = {
+  poule: (hx, hy, hr) => `<path d="M${r2(hx - 5)} ${r2(hy - hr + 2.6)}q-.6-4.6 2.6-4.2q.6-4 3.4-3q2.6-1.6 3.6 2.2q3.2.2 1.4 4.6z" fill="#e8574d" stroke="#c4433b" stroke-width="1" stroke-linejoin="round"/>`,
+  coq: (hx, hy, hr) => `<path d="M${r2(hx - 6.5)} ${r2(hy - hr + 3)}q-1.6-6.4 2.4-6q.2-5.4 4-4.2q2-3.6 4.4 0q4.4-1.4 3.4 4.2q3.2 1.4 .6 6z" fill="#e8574d" stroke="#c4433b" stroke-width="1" stroke-linejoin="round"/>`,
+  pompon: (hx, hy, hr, r) => `${fuzzy(hx, hy - hr + 1, 6.5, 4.5, 14, 0.9)} fill="${r.b}" ${tr(r.l)}/>`,
+  casque: (hx, hy, hr) => `<path d="M${r2(hx - 2.4)} ${r2(hy - hr + 2)}q1.4-6 4.6-5q.6 3-1 5z" fill="#d9a46a" stroke="#b07a42" stroke-width=".9" stroke-linejoin="round"/>`,
+  huppe: (hx, hy, hr, r) => `<path d="M${r2(hx - 1)} ${r2(hy - hr + 1)}q1-4 4-4.4q-1 2.4-1.6 4.6z" fill="${r.huppe || r.l}" stroke="${r.l}" stroke-width=".8" stroke-linejoin="round"/>`,
+  aucune: () => ''
+};
+// Queue d'oiseau (x, y : naissance de la queue).
+const QUEUE_O = {
+  poule: (x, y, r, S) => (r.soie ? `${fuzzy(x, y - 3, 4.5, 5.5, 10, 0.9)} fill="${r.tail}" ${S}/>` : `<path d="M${r2(x + 3)} ${r2(y + 3)}C${r2(x - 4)} ${r2(y)} ${r2(x - 6)} ${r2(y - 7)} ${r2(x - 3)} ${r2(y - 11)}C${r2(x - 1)} ${r2(y - 6)} ${r2(x + 1)} ${r2(y - 6)} ${r2(x + 1)} ${r2(y - 10)}C${r2(x + 3)} ${r2(y - 6)} ${r2(x + 5)} ${r2(y - 4)} ${r2(x + 6)} ${r2(y)}Z" fill="${r.tail}" ${S}/>`),
+  // Coq : grandes faucilles recourbées.
+  coq: (x, y, r, S) => `<path d="M${r2(x + 4)} ${r2(y + 3)}C${r2(x - 6)} ${r2(y + 2)} ${r2(x - 10)} ${r2(y - 8)} ${r2(x - 5)} ${r2(y - 15)}C${r2(x - 4)} ${r2(y - 9)} ${r2(x - 1)} ${r2(y - 8)} ${r2(x)} ${r2(y - 13)}C${r2(x + 2)} ${r2(y - 8)} ${r2(x + 5)} ${r2(y - 6)} ${r2(x + 7)} ${r2(y)}Z" fill="${r.tail}" ${S}/><path d="M${r2(x - 1)} ${r2(y - 3)}q-6-4-4-11" fill="none" stroke="${r.tail2 || r.l}" stroke-width="1.6" stroke-linecap="round"/>`,
+  // Dindon : roue en éventail derrière le corps (plus petite pour la dinde).
+  eventail: (x, y, r, S, k = 1) => Array.from({ length: 7 }, (_, i) => -60 + i * 20).map(a => `${ell(x + 4, y - 9 * k, 3.6 * k, 11 * k)} fill="${r.tail}" ${S} transform="rotate(${a} ${r2(x + 4)} ${r2(y + 1)})"/>${ell(x + 4, y - 17.5 * k, 2.4 * k, 1.6 * k)} fill="${r.tail2 || '#fffaf3'}" opacity=".85" transform="rotate(${a} ${r2(x + 4)} ${r2(y + 1)})"/>`).join(''),
+  courte: (x, y, r, S) => `<path d="M${r2(x + 3)} ${r2(y + 2)}L${r2(x - 4)} ${r2(y - 3)}Q${r2(x - 3)} ${r2(y + 2)} ${r2(x + 3)} ${r2(y + 5)}Z" fill="${r.tail}" ${S}/>`,
+  // Faisan : longue queue fine ; pigeon : queue droite.
+  longue: (x, y, r, S) => `<path d="M${r2(x + 3)} ${r2(y + 1)}L${r2(x - 20)} ${r2(y - 9)}L${r2(x - 19)} ${r2(y - 6)}L${r2(x + 3)} ${r2(y + 4)}Z" fill="${r.tail}" ${S}/><path d="M${r2(x - 4)} ${r2(y - 2)}l-1 1.4M${r2(x - 10)} ${r2(y - 4.6)}l-1 1.4M${r2(x - 15)} ${r2(y - 6.8)}l-1 1.4" stroke="${r.l}" stroke-width=".8"/>`,
+  droite: (x, y, r, S) => `<path d="M${r2(x + 3)} ${r2(y)}L${r2(x - 9)} ${r2(y - 1)}L${r2(x - 9)} ${r2(y + 4)}L${r2(x + 3)} ${r2(y + 5)}Z" fill="${r.tail}" ${S}/><path d="M${r2(x - 9)} ${r2(y - 1)}v5" stroke="${r.tail2 || r.l}" stroke-width="1.6"/>`
+};
+// Pattes d'oiseau (L : leur hauteur ; longues pour l'autruche), palmées pour le canard et l'oie.
+const pattesO = (xs, c, palme, L = 5) =>
+  xs
+    .map(x => (palme ? `<path d="M${x} -${L}v${r2(L - 0.6)}" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/><path d="M${r2(x - 2.4)} 0l2.4-1 3 .2z" fill="${c}" stroke="${c}" stroke-width="1.2" stroke-linejoin="round"/>` : `<path d="M${x} -${L}v${r2(L - 0.4)}M${x} -.4l-2.4.6M${x} -.4l2.6.4M${x} -.4l.4 .9" stroke="${c}" stroke-width="${L > 5 ? 2.4 : 1.5}" stroke-linecap="round" fill="none"/>`))
+    .join('');
+// Tête d'oiseau : crête, tête ronde (peau nue colorée pour le faisan, la perdrix, le dindon), yeux, bec, barbillons.
+function teteO(F, r, hx, hy, yk, smile, M) {
+  const S = tr(r.l),
+    hr = F.hr,
+    soie = r.soie,
+    e = hr / 12;
+  const shape = soie ? fuzzy(hx, hy, hr, hr * 0.95, 22, 0.7) : ell(hx, hy, hr, hr * 0.95);
+  let h = CRETE[M.crete || F.crete](hx, hy, hr, r);
+  const visage = (r.face ? `${ell(hx, hy - 1, hr * 0.62, hr * 0.5)} fill="${r.face}"/>` : '') + (r.col ? `<rect x="${r2(hx - hr)}" y="${r2(hy + hr * 0.55)}" width="${r2(2 * hr)}" height="2" fill="${r.col}"/>` : '') + (r.fer ? `${ell(hx, hy + hr * 0.95, hr * 0.5, hr * 0.32)} fill="${r.fer}"/>` : '');
+  h += rempli(shape, r.tete || r.b, visage, r.l);
+  const ey = hy - 1.5 * e,
+    ex = 4.4 * e;
+  h += yeux([hx - ex, hx + ex], ey, yk, r.dark && !r.face, 0.92 * e);
+  if (F.bec === 'plat') h += `<path d="M${r2(hx - 3.4)} ${r2(hy + 2)}q3.4-1.4 6.8 0q.4 2.6-3.4 3.2-3.8-.6-3.4-3.2z" fill="${r.bec || '#f2b23d'}" stroke="#d08a24" stroke-width=".8" stroke-linejoin="round"/>`;
+  if (M.bosse) h += `${ell(hx, hy + 0.6, 2.2, 1.8)} fill="${r.bec || '#f2b23d'}" stroke="#d08a24" stroke-width=".8"/>`;
+  if (F.bec !== 'plat') h += `<path d="M${r2(hx - 2)} ${r2(hy + 1.6)}h4l-2 3.6z" fill="${r.bec || '#f2b23d'}" stroke="#d08a24" stroke-width=".8" stroke-linejoin="round"/>`;
+  const b = M.barbillons;
+  if (b) h += [-1, 1].map(s => `${ell(hx + s, hy + 6.4 * b, 1.3 * b, 1.9 * b)} fill="${r.barb || '#e8574d'}"/>`).join('');
+  if (M.caroncule) h += `<path d="M${r2(hx + 1.6)} ${r2(hy + 2.4)}q2.6 3 .6 7" stroke="#e8574d" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  if (smile) h += `<path d="M${r2(hx - 1.6)} ${r2(hy + 5.6)}q1.6 1.2 3.2 0" fill="none" stroke="#d08a24" stroke-width=".9" stroke-linecap="round"/>`;
+  h += joues([hx - 7.6 * e, hx + 7.6 * e], ey + 3.6 * e, r.dark, 2.3 * e, 1.4 * e);
+  return h;
+}
+function corpsO(r, cx, cy, rx, ry) {
+  const S = tr(r.l),
+    shape = r.soie ? fuzzy(cx, cy, rx, ry, 26, 1) : `<path d="M${r2(cx - rx)} ${r2(cy - ry * 0.3)}C${r2(cx - rx)} ${r2(cy - ry * 1.1)} ${r2(cx + rx * 0.9)} ${r2(cy - ry * 1.15)} ${r2(cx + rx)} ${r2(cy + ry * 0.1)}C${r2(cx + rx)} ${r2(cy + ry)} ${r2(cx - rx * 0.6)} ${r2(cy + ry * 1.1)} ${r2(cx - rx)} ${r2(cy - ry * 0.3)}Z"`;
+  let g = r.pat ? MOTIF[r.pat](cx, cy, rx, ry, r) : '';
+  if (r.neck) g += `${ell(cx + rx * 0.75, cy - ry * 0.75, rx * 0.42, ry * 0.5)} fill="${r.neck}"/>`;
+  if (r.poitrine) g += `${ell(cx + rx * 0.8, cy + ry * 0.1, rx * (r.jabot ? 0.5 : 0.35), ry * (r.jabot ? 0.85 : 0.7))} fill="${r.poitrine}"/>`;
+  g += `${ell(cx + 1, cy, rx * 0.6, ry * 0.5)} fill="${r.wing}"/><path d="M${r2(cx - rx * 0.6 + 1)} ${r2(cy + 1)}q2 3 4 0q2 3 4 0q2 3 4 0" fill="none" stroke="${r.l}" stroke-width=".9" opacity=".6"/>`;
+  return rempli(shape, r.b, g, r.l);
+}
+// Un oiseau dans une pose : debout, sourit, couche, geste (picore).
+function oiseau(F, r, pose, M) {
+  if (M.petit) F = Object.assign({}, F, { corps: [F.corps[0] * 0.82, F.corps[1] * 0.85], cou: 0 });
+  const S = tr(r.l),
+    [rx, ry] = F.corps,
+    cou = F.cou || 0,
+    qo = (x, y) => QUEUE_O[M.queue || F.queue](x, y, r, S, M.queueK || 1),
+    cxs = M.long ? 2 : 0;
+  let h = ombre(rx + 2, false);
+  if (pose === 'couche') {
+    const ryc = Math.min(ry * 0.85, 8);
+    h += qo(-rx - 1, -ryc - 2) + corpsO(r, -3, -ryc, rx * 1.08, ryc);
+    if (cou) h += `<path d="M${r2(rx * 0.5)} ${r2(-ryc * 1.6)}q2 ${r2(-cou)} 6 ${r2(-cou - 2)}l2 ${r2(cou + 4)}z" fill="${r.tete || r.b}" ${S}/>`;
+    return h + teteO(F, r, 6, -ryc * 2 - 3 - cou * 0.6 - (F.hr - 11) * 0.5, M.yeux || 'ouvert', false, M);
+  }
+  // Les longues pattes (autruche) soulèvent tout l'oiseau, cou et tête compris.
+  const L = F.jambes || 5,
+    up = L - 5;
+  h += pattesO(F.pattesX || [-3, 2], r.patte || '#e9a23b', F.palme, L) + `<g transform="translate(0 ${-up})">`;
+  h += qo(-rx - 1, -ry - 4) + corpsO(r, -3, -ry - 3.5, rx, ry);
+  // Canard mâle : la petite bouclette relevée au bout de la queue.
+  if (M.bouclette) h += `<path d="M${r2(-rx - 3)} ${r2(-ry - 4)}q-1-4 2-4.6q2 0 1.4 2" fill="none" stroke="${r.tail2 || r.l}" stroke-width="1.4" stroke-linecap="round"/>`;
+  if (pose === 'geste') {
+    // Il picore : le long cou de l'autruche se penche jusqu'au sol.
+    const hx = 13 + (cou ? 4 : 0),
+      hy2 = -10 + up;
+    if (cou) h += `<path d="M${r2(rx * 0.4)} ${r2(-ry * 1.7)}Q${r2(hx - 2)} ${r2(-ry * 1.6)} ${r2(hx - 3)} ${r2(hy2 - 2)}L${r2(hx + 3)} ${r2(hy2 - 1)}Q${r2(hx + 2)} ${r2(-ry * 1.2)} ${r2(rx * 0.6)} ${r2(-ry * 0.9)}Z" fill="${r.tete || r.b}" ${S}/>`;
+    h += `</g>` + [13, 16, 19].map(x => `<circle cx="${x + (cou ? 6 : 0)}" cy="-.6" r=".9" fill="#d9b06a"/>`).join('');
+    return h + `<g transform="translate(0 ${-up}) rotate(18 ${hx} ${hy2})">${teteO(F, r, hx, hy2, 'ferme', false, M)}</g>`;
+  }
+  const hy = -ry * 2 - 6 - cou - (F.hr - 11) * 0.6;
+  if (cou) h += `<path d="M${r2(cxs + 1)} ${r2(-ry * 2 + 1)}Q${r2(cxs + 3)} ${r2(hy + 4)} ${r2(cxs + 4)} ${r2(hy + 6)}L${r2(cxs + 10)} ${r2(hy + 6)}Q${r2(cxs + 9)} ${r2(-ry * 1.6)} ${r2(cxs + 9)} ${r2(-ry * 1.4)}Z" fill="${r.tete || r.b}" ${S}/>`;
+  return h + teteO(F, r, 6 + cxs, hy, pose === 'sourit' ? 'ferme' : M.yeux || 'ouvert', pose === 'sourit', M) + `</g>`;
+}
+
+/* ---------- base poisson (saumon) ---------- */
+// Le dessin validé du saumon, étiré en longueur (lx) et en hauteur (hy) selon l'espèce ; le visage garde sa taille.
+const POISSON_MOTIF = {
+  points: (cy, r, p) => [[-12, -2.5, 0.8], [-8, -4.5, 1], [-4, -6.5, 1], [-1, -3, 0.9], [1, -8, 1], [-6, -1, 0.8]].map(([x, y, rr]) => `<circle cx="${r2(p(x, 0)[0])}" cy="${r2(cy + y * p.sy)}" r="${rr}" fill="${r.sp}" opacity=".8"/>`).join(''),
+  rouges: (cy, r, p) => [[-11, -2.5], [-7, -5], [-3, -2], [0, -7], [-5, 1]].map(([x, y]) => `<circle cx="${r2(p(x, 0)[0])}" cy="${r2(cy + y * p.sy)}" r="1.3" fill="#fff6e6"/><circle cx="${r2(p(x, 0)[0])}" cy="${r2(cy + y * p.sy)}" r=".8" fill="${r.sp}"/>`).join(''),
+  // Rayures du maquereau : vagues sombres sur le dos.
+  vagues: (cy, r, p) => [-12, -7, -2, 3].map(x => `<path d="${chemin(`M${x} -11C${x + 1} -8 ${x - 1} -6 ${x + 1} -3`, p)}" stroke="${r.sp}" stroke-width="1.3" fill="none"/>`).join(''),
+  // Grandes écailles en arcs (carpe).
+  ecailles: (cy, r, p) => [-10, -5, 0, 5].flatMap(x => [-6, -1].map(y => `<path d="${chemin(`M${x} ${y - 2}Q${x + 2.5} ${y} ${x} ${y + 2}`, p)}" stroke="${r.sp}" stroke-width=".9" fill="none" opacity=".7"/>`)).join(''),
+  // Ligne sombre sur le flanc et tache noire sous la nageoire du dos (églefin).
+  tache: (cy, r, p) => `<path d="${chemin('M-18 -1C-6 -3 6 -4 18 -3', p)}" stroke="${r.sp}" stroke-width="1.1" fill="none" opacity=".8"/>${ell(p(2, 0)[0], cy - 5 * p.sy, 1.8, 1.5)} fill="${r.sp}"/>`,
+  // Taches sombres (cabillaud, bar jeune).
+  marbre: (cy, r, p) => [[-12, -3], [-7, -6], [-3, -2], [1, -7], [-9, 0], [3, -3]].map(([x, y]) => `${ell(p(x, 0)[0], cy + y * p.sy, 1.4, 1)} fill="${r.sp}" opacity=".55"/>`).join('')
+};
+function poisson(F, r, pose, M) {
+  const S = tr(r.l),
+    lx = F.lx * (M.petit ? 0.72 : 1),
+    hy = F.hy * (M.petit ? 0.85 : 1);
+  const nage = pose !== 'couche',
+    cy = pose === 'couche' ? -9 * hy : pose === 'geste' ? -18 : -20,
+    eyk = pose === 'couche' ? 'repos' : pose === 'sourit' ? 'ferme' : 'ouvert',
+    up = pose === 'couche' ? -13.8 : -15.5;
+  const p = (x, y) => [x * lx, cy + y * hy];
+  p.sy = hy;
+  const P = d => chemin(d, p);
+  const ray = `stroke="${r.l}" stroke-width=".7" opacity=".45" fill="none" stroke-linecap="round"`;
+  let h = ombre(14 * lx * (pose === 'couche' ? 1.25 : 1), true, pose === 'couche' ? -2 : 0);
+  let b = '';
+  // Queue : deux lobes arrondis, ou fourchue (thon, maquereau, sardine…).
+  b += F.queue === 'fourche' ? `<path d="${P('M-16.5 0C-20 -1 -23 -6 -28.5 -11.5C-26 -5 -25 -2 -23.6 0C-25 2 -26 5 -28.5 11.5C-23 6 -20 1 -16.5 0Z')}" fill="${r.fin}" ${S}/>` : `<path d="${P('M-16.5 0C-20 -2 -24 -8 -28.5 -10.5C-27.2 -6 -26.6 -3 -24.6 0C-26.6 3 -27.2 6 -28.5 10.5C-24 8 -20 2 -16.5 0Z')}" fill="${r.fin}" ${S}/>` + [[-26.5, -8], [-25.6, -4], [-25.6, 4], [-26.5, 8]].map(([x, y]) => `<path d="${P(`M-18 0L${x} ${y}`)}" ${ray}/>`).join('');
+  // Nageoire du dos en éventail (la mèche des poissons).
+  b += `<path d="${P(`M-7.5 -8C-6.5 ${up + 2} -2 ${up} 3 ${up + 0.6}C4.2 ${up + 1.6} 3.6 ${up + 2.6} 5 -11.6Z`)}" fill="${r.fin}" ${S}/>` + [[-4.5, -3.6], [-1.5, 0], [1.5, 2.6]].map(([a, c]) => `<path d="${P(`M${a} -8.6Q${a + 0.6} ${up + 3} ${c} ${up + 1.4}`)}" ${ray}/>`).join('');
+  if (F.pinnules) b += [-14, -11.5, -9].map(x => `<path d="${P(`M${x} -5.4L${x - 1} -8L${x + 1.4} -6Z`)}" fill="${r.pin || '#f2c94c'}"/>`).join('');
+  b += `<path d="${P('M-4 7.2C-3 11 1 12 3.4 10.6C2 9.6 1.4 8.6 1.6 7.6Z')}" fill="${r.fin}" ${S}/>`;
+  const shape = `<path d="${P('M19 0C19 -13 2 -14 -7 -7C-12 -3 -16 -1.5 -19 0C-16 1.5 -12 3 -7 6C2 12 19 11 19 0Z')}"`;
+  let g = `<path d="${P('M-20 1C-6 3 8 2 20 0.5L20 14L-20 14Z')}" fill="${r.belly}"/>`;
+  if (r.head) g += `<path d="${P('M6 -15Q2 0 7 12L22 12L22 -15Z')}" fill="${r.head}" opacity=".95"/>`;
+  if (r.band) g += `<path d="${P('M-20 0.5C-6 0.2 6 -0.5 20 -1')}" stroke="${r.band}" stroke-width="${r2(3 * hy)}" opacity=".8" fill="none"/>`;
+  if (r.pat) g += POISSON_MOTIF[r.pat](cy, r, p);
+  // Front doré de la dorade : un trait entre les yeux.
+  if (r.front) g += `<path d="${P('M9 -9Q13 -10.5 17 -8')}" stroke="${r.front}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  b += rempli(shape, r.b, g, r.l);
+  b += `<path d="${P('M1.6 2.6C-1 3 -4.6 5.4 -6.6 7.6C-3.6 8 -0.6 6.4 1.6 2.6Z')}" fill="${r.fin}" ${S}/>`;
+  b += `<path d="${P('M3 -7Q0.6 -1 3 5')}" fill="none" stroke="${r.l}" stroke-width="1" opacity=".55"/>`;
+  // Visage : yeux, bouche, joues, à leur taille quelle que soit l'espèce.
+  const fx = 11.5 * lx + (M.petit ? 1.5 : 0),
+    ey = cy - 2.6 * hy,
+    e = M.petit ? 1.1 : 1;
+  b += yeux([fx - 3.5, fx + 3.5], ey, eyk, false, 0.96 * e);
+  if (pose === 'geste') b += `${ell(fx, cy + 3.8, 1.4, 1.7)} fill="#9a4a52" stroke="${r.l}" stroke-width=".7"/>`;
+  else if (pose === 'sourit') b += `<path d="M${r2(fx - 1.9)} ${r2(cy + 3)}q1.9 2.4 3.8 0" fill="#c85a62" stroke="${r.l}" stroke-width=".9" stroke-linejoin="round"/>`;
+  else b += sourire(fx, cy + 3.2, r.l, 3);
+  if (F.barbillon) b += [0, F.barbillon > 1 ? 2.4 : null].filter(d => d != null).map(d => `<path d="M${r2(fx + 1 - d)} ${r2(cy + 5.5)}q.4 ${r2(2.4 * (F.barbillon > 1 ? 1.3 : 1))} -.8 ${r2(3.4 * (F.barbillon > 1 ? 1.3 : 1))}" stroke="${r.barb || r.l}" stroke-width="1" fill="none" stroke-linecap="round"/>`).join('');
+  b += joues([fx - 6.3, fx + 6.5], ey + 3.6, false, 2.1, 1.3);
+  h += pose === 'debout' ? `<g transform="rotate(-6 0 -20)">${b}</g>` : b;
+  if (pose === 'geste') h += bulles(fx + 1.5, cy - 5);
+  return M.petit ? `<g transform="scale(.8)">${h}</g>` : h;
+}
+// Sole : poisson plat posé au fond, vu de dessus, les deux yeux du même côté, bordée d'une nageoire ondulée.
+function sole(F, r, pose) {
+  // Poissons plats vus de dessus, les deux yeux du même côté : sole (ovale, bordée d'une nageoire ondulée), turbot (rond,
+  // F.rond), raie (losange aux ailes rondes et longue queue, F.raie). Debout : il nage un peu au-dessus du sable ;
+  // couché : posé au fond ; geste : à moitié enfoui, seuls les yeux dépassent.
+  const S = tr(r.l),
+    dy = pose === 'couche' ? 0 : pose === 'geste' ? 2 : -4,
+    [rx, ry] = F.rond ? [12.5, 9] : [16, 6.5],
+    motif = POISSON_MOTIF[r.pat || 'marbre'](-2 + dy, r, Object.assign((x, y) => [x, y], { sy: 1 }));
+  let h = '';
+  if (F.raie) {
+    h += `<path d="M-12 ${-6 + dy}Q-20 ${-6 + dy} -26 ${-3 + dy}" stroke="${r.l}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M-12 ${-6 + dy}Q-20 ${-6 + dy} -26 ${-3 + dy}" stroke="${r.b}" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
+    h += rempli(`<path d="M15 ${-6 + dy}C10 ${-16 + dy} -2 ${-17 + dy} -12 ${-6 + dy}C-2 ${5 + dy} 10 ${4 + dy} 15 ${-6 + dy}Z"`, r.b, motif, r.l);
+  } else {
+    h += `${fuzzy(0, -6 + dy, rx + 3, ry + 2, 30, 0.9)} fill="${r.fin}" ${S}/>`;
+    h += rempli(ell(0, -6 + dy, rx, ry), r.b, motif, r.l);
+    h += `<path d="M${-rx + 1} ${-6 + dy}l-6-4.5v9z" fill="${r.fin}" ${S}/>`;
+  }
+  if (pose === 'geste') h += `<path d="M-23 -1Q-12 -7 -2 -5Q4 -4 6 -1Q14 -6 23 -2L23 1L-23 1Z" fill="#f0dba6" stroke="#d9be84" stroke-width=".8" stroke-linejoin="round"/>` + [-16, -9, 13, 19].map(x => `<circle cx="${x}" cy="-1.4" r=".6" fill="#c9a96a"/>`).join('');
+  h += yeux([7, 12.5], -8.4 + dy, yk(pose), false, 0.85) + (pose === 'sourit' ? sourire(10, -4 + dy, r.l, 3) : '') + (pose === 'geste' ? '' : joues([4.4, 15], -5.6 + dy, false, 1.8, 1.1));
+  return ombre(pose === 'debout' || pose === 'sourit' ? 15 : 18, true) + h;
+}
+
+/* ---------- dessins simples, même visage (fruits de mer, grenouille, escargot, visiteurs) ---------- */
+// Le visage commun : yeux selon la pose (couche : repos, sourit : fermés de bonheur), petit sourire, joues.
+function visage(x, y, pose, o = {}) {
+  const e = o.e || 1,
+    dx = o.dx || 4.4,
+    yk = pose === 'couche' ? 'repos' : pose === 'sourit' ? 'ferme' : 'ouvert';
+  return yeux([x - dx * e, x + dx * e], y, yk, o.dark, 0.9 * e) + sourire(x, y + 4 * e, o.c || ENCRE, pose === 'sourit' ? 3.6 * e : 2.6 * e) + joues([x - (dx + 3.4) * e, x + (dx + 3.4) * e], y + 3.4 * e, o.dark, 2.1 * e, 1.3 * e);
+}
+// Yeux selon la pose (couche : repos, sourit : fermés de bonheur).
+const yk = pose => (pose === 'couche' ? 'repos' : pose === 'sourit' ? 'ferme' : 'ouvert');
+// Têtes de profil (crevette, hippocampe ; choix du 26/11) : un seul grand œil, une joue, un sourire au bout du museau.
+const profil = (x, y, pose, e = 1.05) => yeux([x], y, yk(pose), false, e) + joues([x + 2.2], y + 3.8, false, 2.2, 1.4);
+// Hippocampe : couronne, petite nageoire de l'ouïe, tête de petit cheval (crâne rond, long museau en tube, petite
+// bouche ronde au bout).
+const couronne = (r, S) => `<path d="M-3 -31.4Q-2.4 -34.4 -.8 -32.8Q.2 -35.6 1.6 -32.8Q3 -34.4 3.6 -31Z" fill="${r.sp}" ${S}/>`;
+const ouie = (r, S) => `<path d="M-6 -23q-3 1-2.6 3.6 2-.4 3.2-2z" fill="${r.sp}" ${S}/>`;
+const teteHippo = r => rempli(`<path d="M-6 -26.6C-6.4 -32 -1 -34 3 -32C5.6 -30.8 6.8 -29 7.6 -27.6L13.6 -27.2C14.8 -27 14.8 -24.4 13.6 -24.2L7.6 -23.6C6 -20.6 2 -19.6 -1.4 -20.4C-4.6 -21.2 -5.8 -23.6 -6 -26.6Z"`, r.b, `<path d="M8 -27.4L8 -23.8" stroke="${r.l}" stroke-width=".7" opacity=".45"/>`, r.l) + `${ell(14.2, -25.7, 0.8, 1.2)} fill="${r.l}" opacity=".7"/>`;
+// Une fleur posée au sol (le renard la renifle, l'abeille la butine).
+const fleur = (x, y, k = 1) =>
+  `<path d="M${r2(x)} ${r2(y)}v${r2(-6 * k)}" stroke="#7fa36a" stroke-width="1.1"/>` +
+  [0, 72, 144, 216, 288].map(a => `${ell(x, y - 6 * k - 2.2 * k, 1.5 * k, 2.2 * k)} fill="#ffb7c5" stroke="#e58aa0" stroke-width=".5" transform="rotate(${a} ${r2(x)} ${r2(y - 6 * k)})"/>`).join('') +
+  `<circle cx="${r2(x)}" cy="${r2(y - 6 * k)}" r="${r2(1.3 * k)}" fill="#f2c862"/>`;
+// Un membre souple (bras, pince, queue) : un trait épais de la couleur de la robe, bordé du contour.
+const membre = (d, r, w = 3.4) =>
+  `<path d="${d}" stroke="${r.l}" stroke-width="${w + 1.6}" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="${r.b}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const pivote = (a, x, y, h) => `<g transform="rotate(${a} ${x} ${y})">${h}</g>`;
+// Chaque dessin simple a ses quatre poses, chacune avec sa silhouette : debout, couche (vraie position de repos), sourit
+// (debout, yeux fermés de bonheur), geste (celui de l'espèce).
+const SIMPLE = {
+  // Crevette : de profil, le dos arqué ; tête de profil (carapace allongée en rostre dentelé, un grand œil), anneaux qui se
+  // chevauchent et rétrécissent jusqu'à la queue en éventail. Couchée : posée sur le flanc, plus enroulée. Geste :
+  // à moitié dépliée, les antennes en avant.
+  crevette: (F, r, pose) => {
+    const S = tr(r.l),
+      deplie = pose === 'geste',
+      C = [-4, -11],
+      R = 8.8,
+      pt = (a, d) => [C[0] + d * Math.cos((a * Math.PI) / 180), C[1] - d * Math.sin((a * Math.PI) / 180)],
+      A = deplie ? [28, 52, 76, 100, 124, 148, 172] : [28, 62, 96, 130, 164, 198, 232],
+      W = [9.6, 9, 8, 7, 5.8, 4.6, 3.6];
+    let h = '';
+    const [tx, ty] = pt(A[6], R),
+      ta = deplie ? 60 : -30;
+    h += [-38, 0, 38].map(d => `${ell(tx - 1, ty + 4, 2.4, 4.6)} fill="${r.b}" ${S} transform="rotate(${ta + d} ${r2(tx)} ${r2(ty)})"/>`).join('');
+    h += A.slice(1, 5).map(a => { const [x0, y0] = pt(a, R - W[1] / 2 + 0.6), [x1, y1] = pt(a, R - W[1] / 2 - 3); return `<path d="M${r2(x0)} ${r2(y0)}L${r2(x1)} ${r2(y1)}" stroke="${r.l}" stroke-width="1.1" stroke-linecap="round"/>`; }).join('');
+    for (let i = A.length - 2; i >= 0; i--) {
+      const a0 = A[i] - 4, a1 = A[i + 1] + 2, w0 = W[i] / 2, w1 = W[i + 1] / 2, [ox0, oy0] = pt(a0, R + w0), [ox1, oy1] = pt(a1, R + w1), [ix1, iy1] = pt(a1, R - w1), [ix0, iy0] = pt(a0, R - w0), [mx, my] = pt((a0 + a1) / 2, R + w0 + 1.2);
+      h += `<path d="M${r2(ox0)} ${r2(oy0)}Q${r2(mx)} ${r2(my)} ${r2(ox1)} ${r2(oy1)}L${r2(ix1)} ${r2(iy1)}L${r2(ix0)} ${r2(iy0)}Z" fill="${i % 2 ? r.b : mix(r.b, '#ffffff', 0.12)}" ${S}/>`;
+    }
+    h += [4, 7, 10].map(x => `<path d="M${x} -6q.4 3-1 5" stroke="${r.l}" stroke-width="1.1" fill="none" stroke-linecap="round"/>`).join('');
+    h += deplie ? `<path d="M17 -14q8-4 18-2M17 -13q9 1 17 4" stroke="${r.l}" stroke-width=".9" fill="none" stroke-linecap="round"/>` : `<path d="M17 -14q9-12 19-9M17 -13q11-5 16 0" stroke="${r.l}" stroke-width=".9" fill="none" stroke-linecap="round"/>`;
+    h += rempli(`<path d="M-1 -19C4 -23.5 13 -22 17 -17.6L25 -19.4L23.2 -17.6L24.6 -16.6L18.4 -14.6C17.6 -9 12 -5.4 6 -5.4C1 -5.4 -1.6 -8.4 -1.6 -12.4Z"`, r.b, `${ell(8, -19, 5, 1.4)} fill="#fff" opacity=".3"/>`, r.l);
+    h += profil(11.4, -15, pose) + sourire(16, -11.6, r.l, 2.6);
+    return ombre(14, true) + (pose === 'couche' ? `<g transform="translate(0 3) rotate(16 4 -4)">${h}</g>` : h);
+  },
+  // Crabe : carapace ronde, deux pinces. Couché : pattes repliées, pinces posées devant. Geste : les deux pinces
+  // levées bien haut (petit « coucou »).
+  crabe: (F, r, pose) => {
+    const S = tr(r.l),
+      couche = pose === 'couche',
+      haut = pose === 'geste',
+      cy = couche ? -7 : -10;
+    let h = ombre(17, true);
+    if (!couche) h += [-1, 1].map(s => `<path d="M${s * 9} -4l${s * 5} 3M${s * 10} -7l${s * 6} 1" stroke="${r.l}" stroke-width="1.6" stroke-linecap="round"/>`).join('');
+    const pince = s =>
+      couche
+        ? `<path d="M${s * 9} -3q${s * 4} 1 ${s * 7} 0" stroke="${r.l}" stroke-width="1.6" fill="none"/><path d="M${s * 15} -5q${s * 5} 0 ${s * 5} 4l${-s * 4} 1z" fill="${r.b}" ${S}/>`
+        : haut
+          ? `<path d="M${s * 10} -14q${s * 2}-8 ${s * 4}-14" stroke="${r.l}" stroke-width="1.6" fill="none"/><path d="M${s * 12} -30q${s * 4}-4 ${s * 6} 1l${-s * 2.6} .4q${-s * .6}-2 ${-s * 3}-1zM${s * 12.6} -28.6q${s * 4} 4 ${s * 5.6} 1" fill="${r.b}" ${S}/>`
+          : `<path d="M${s * 10} -12q${s * 4}-5 ${s * 6}-9" stroke="${r.l}" stroke-width="1.6" fill="none"/><path d="M${s * 16} -24q${s * 6} 1 ${s * 5} 7l${-s * 3}-3z" fill="${r.b}" ${S}/>`;
+    h += pince(-1) + pince(1);
+    h += `${ell(0, cy, 14, couche ? 7.4 : 9.5)} fill="${r.b}" ${S}/>${ell(0, cy + 4, 9, 2.6)} fill="#fff" opacity=".18"/>`;
+    return h + visage(0, cy - 2, pose);
+  },
+  // Homard, langoustine, écrevisse : long corps, queue en éventail, une grosse pince (fine pour la langoustine) ; langouste :
+  // sans grosses pinces, deux grandes antennes. Couché : la pince
+  // posée au sol. Geste : la pince levée bien haut.
+  homard: (F, r, pose) => {
+    const S = tr(r.l),
+      fine = F.fine,
+      cy = pose === 'couche' ? -8 : -10,
+      dy = pose === 'couche' ? 2 : 0;
+    let h = ombre(19, true) + `<path d="M-24 ${-6 + dy}l-5-4 1 8z" fill="${r.b}" ${S}/>`;
+    h += [-20, -15, -10].map((x, i) => `${ell(x, -6 + dy, 4.2, 4.2 + i * 0.4)} fill="${r.b}" ${S}/>`).join('');
+    if (pose !== 'couche') h += [-4, 1, 6].map(x => `<path d="M${x} -2l-1 2.4" stroke="${r.l}" stroke-width="1.2" stroke-linecap="round"/>`).join('');
+    // Langouste (F.antennes) : pas de grosses pinces, deux grandes antennes épaisses, levées bien haut pour son geste.
+    if (F.antennes) {
+      const lv = pose === 'geste' ? -12 : pose === 'couche' ? 4 : 0;
+      h += [0, 3].map(d => membre(`M${9 + d} ${cy - 5}Q${18 + d} ${cy - 16 + lv} ${30 + d} ${cy - 18 + lv * 1.6}`, r, 1.4)).join('');
+    } else {
+      h += `<path d="M10 ${cy - 6}q10-14 22-12M9 ${cy - 5}q12-6 22-1" stroke="${r.l}" stroke-width=".8" fill="none"/>`;
+      const [bras, px, py, rot] = pose === 'geste' ? ['M10 -10q6-8 8-18', 18, -30, -80] : pose === 'couche' ? ['M10 -4q6 2 12 1', 24, -3, 0] : ['M12 -6q6-1 10-5', 25, -13, -35];
+      h += `<path d="${bras}" stroke="${r.l}" stroke-width="1.6" fill="none"/>`;
+      h += fine ? `${ell(px, py, 4.4, 1.8)} fill="${r.b}" ${S} transform="rotate(${rot} ${px} ${py})"/>` : pivote(rot, px, py, `<path d="M${px - 4} ${py}q2-6 8-4 2 3-2 5l-2-2-.6 3q-3.4 0-3.4-2z" fill="${r.b}" ${S}/>`);
+    }
+    h += `${ell(2, cy, 11, pose === 'couche' ? 6.6 : 8)} fill="${r.b}" ${S}/>${ell(2, cy + 4, 7, 2.4)} fill="#fff" opacity=".18"/>`;
+    return h + visage(3, cy - 2, pose);
+  },
+  // Coquillages : moule, huître, coquille Saint-Jacques, coque (deux valves), bulot (spirale), oursin (piquants) ; le visage
+  // sur la coquille. Couché : coquille bien fermée, plus basse. Geste : la coquille s'entrouvre (une perle pour
+  // l'huître), le bulot sort de sa coquille, l'oursin se dresse sur ses piquants.
+  coquille: (F, r, pose) => {
+    const S = tr(r.l),
+      f = F.coquille,
+      couche = pose === 'couche',
+      ouvre = pose === 'geste';
+    const VALVE = {
+      moule: ['M-14 -3q2-12 16-11 12 2 10 10-12 5-26 1z', '<path d="M-10 -5q8-7 18-4" stroke="SP" stroke-width="1" fill="none"/>', -7],
+      huitre: ['M-15 -2q0-13 15-13 15 1 14 13-14 4-29 0z', '<path d="M-11 -5q11-9 22 0M-7 -9q7-4 14 0" stroke="SP" stroke-width="1" fill="none"/>', -7],
+      stjacques: ['M-14 -3q0-14 14-14t14 14q-14 3-28 0z', [-9, -4.5, 0, 4.5, 9].map(x => `<path d="M0 -16L${x * 1.3} -3" stroke="SP" stroke-width="1" opacity=".7"/>`).join(''), -8],
+      palourde: ['M-14 -2q0-12 14-12 13 0 14 12-14 3-28 0z', '<path d="M-10 -4q10-8 20 0M-6 -7q6-4 12 0" stroke="SP" stroke-width=".9" fill="none" opacity=".8"/>', -7],
+      coque: ['M-12 -2q-2-13 12-14 14 1 12 14-12 3-24 0z', [-7, -3.5, 0, 3.5, 7].map(x => `<path d="M${x * 0.6} -15Q${x * 1.2} -9 ${x * 1.4} -2" stroke="SP" stroke-width=".9" fill="none" opacity=".7"/>`).join(''), -8]
+    };
+    let h = ombre(13, true);
+    if (VALVE[f]) {
+      const [d, stries, vy] = VALVE[f],
+        valve = rempli(`<path d="${d}"`, r.b, stries.replace(/SP/g, r.sp), r.l);
+      if (couche) return h + `<g transform="translate(0 -.6) scale(1 .78)">${valve}</g>` + visage(0, vy * 0.78 - 1.8, pose, { e: 0.68, dark: r.dark, dx: 3.6 });
+      if (ouvre) {
+        // La valve du haut se soulève autour de la charnière ; dedans, un intérieur nacré (et une perle pour l'huître).
+        h += pivote(-24, -13, -3, `<g transform="translate(0 -1)">${rempli(`<path d="${d}"`, r.b, stries.replace(/SP/g, r.sp), r.l)}</g>`);
+        h += `${ell(0, -3.4, 11, 3.4)} fill="#fbf1ec" ${tr(r.l, 0.8)}/>` + (f === 'huitre' ? `<circle cx="2" cy="-4.4" r="2.4" fill="#fffaf6" ${tr('#d9cfc6', 0.7)}/><circle cx="1.3" cy="-5.1" r=".7" fill="#fff"/>` : '');
+        return h + `<g transform="translate(0 3) scale(1 .55)">${valve}</g>` + visage(-1, -7, pose, { e: 0.8, dark: r.dark, dx: 3.8 });
+      }
+      return h + valve + visage(0, vy, pose, { e: 0.85, dark: r.dark });
+    }
+    if (f === 'bulot') {
+      // Il sort de sa coquille : son pied clair et sa petite trompe.
+      if (ouvre) h += `<path d="M2 -2q8-1 14-4 3 0 2 3-6 4-16 4z" fill="#f3e3cf" ${S}/><path d="M14 -6q4-4 7-3" stroke="${r.l}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+      const coq = `<path d="M-14 -2q2-6 10-6l-2-4q4-8 9-12 3 8 3 12 8 2 8 10-14 4-28 0z" fill="${r.b}" ${S}/><path d="M-6 -12q5-3 10 0M-1 -18q3-2 5 0" stroke="${r.sp}" stroke-width=".9" fill="none"/>`;
+      return h + (couche ? `<g transform="translate(-2 0) rotate(-14 -2 0) scale(1 .9)">${coq}</g>` : coq) + visage(ouvre ? -1 : couche ? -2 : 0, couche ? -7.6 : -5, pose, { e: couche ? 0.7 : 0.85 });
+    }
+    // Oursin : couché, piquants rabattus ; geste, dressé sur ses piquants du bas.
+    const lev = ouvre ? -4 : 0,
+      L = couche ? 3 : 6;
+    let pq = Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (0.05 + (0.9 * i) / 12); return `<path d="M${r2(Math.cos(a) * 9)} ${r2(lev - 8 - Math.sin(a) * 8)}l${r2(Math.cos(a) * L)} ${r2(-Math.sin(a) * L)}" stroke="${r.sp}" stroke-width="1.6" stroke-linecap="round"/>`; }).join('');
+    if (ouvre) pq += [-6, -2, 2, 6].map(x => `<path d="M${x} -3l${x * 0.3} 3" stroke="${r.sp}" stroke-width="1.6" stroke-linecap="round"/>`).join('');
+    return h + pq + `${ell(0, lev - 7, 11, couche ? 6.6 : 8)} fill="${r.b}" ${S}/>` + visage(0, lev - 8, pose, { e: 0.85 });
+  },
+  // Céphalopodes : poulpe (bras souples), calamar (debout, nageoires en haut), seiche (manteau bordé). Couché : posé sur le
+  // sable, bras étalés (le calamar s'allonge). Geste : le poulpe ondule et lâche un petit nuage d'encre en cœur ; le
+  // calamar et la seiche tendent les bras en avant pour attraper.
+  poulpe: (F, r, pose) => {
+    const S = tr(r.l),
+      f = F.cepha,
+      couche = pose === 'couche',
+      geste = pose === 'geste';
+    let h = ombre(14, true);
+    if (f === 'poulpe') {
+      const by = couche ? -11 : -16;
+      h += [-10, -5, 0, 5, 10].map((x, i) =>
+        membre(couche ? `M${x * 0.6} -6q${x * 0.6} 3 ${x * 1.5} 5q${x * 0.2} 0 ${x * 0.3} -1` : geste ? `M${x * 0.7} -8q${x * 0.6} ${i % 2 ? -2 : 6} ${x * 1.2} ${i % 2 ? 1 : 6}q${x * 0.3} ${i % 2 ? -3 : 1} ${x * 0.5} ${i % 2 ? -5 : -1}` : `M${x * 0.7} -8q${x * 0.3} 6 ${x} 7q${x * 0.2} 1 ${x * 0.35} -1`, r, 2.6)
+      ).join('');
+      if (geste) h += `<g opacity=".55"><path d="M-17 -28c-3-4-9-1-6 4l6 5 6-5c3-5-3-8-6-4z" fill="${mix(r.l, '#5a3a5a', 0.5)}"/></g>`;
+      h += `${ell(0, by, 12, couche ? 9 : 11)} fill="${r.b}" ${S}/>` + [[-6, by - 6], [5, by - 8], [7, by - 2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="${r.sp}" opacity=".7"/>`).join('');
+      return h + visage(0, by + 2, pose);
+    }
+    if (f === 'calamar') {
+      const tent = geste ? [-1, 1].map(s => membre(`M${s * 3} -10q${s * 4} 4 ${s * 3} 9q${s * 4} 1 ${s * 9} -1`, r, 1.6)).join('') : '';
+      const corps = [-6, -3.6, -1.2, 1.2, 3.6, 6].map((x, i) => membre(geste ? `M${x} -9q${x * 0.4} 3 ${x * 0.9} 6` : `M${x} -9q${i % 2 ? 1.6 : -1.6} 4 ${x * 0.2} 8`, r, 2)).join('') + tent +
+        `<path d="M-5 -30q-7 2-7 7 4 0 7-3zM5 -30q7 2 7 7-4 0-7-3z" fill="${r.sp}" ${S}/>` +
+        rempli(`<path d="M0 -36C6 -32 9 -20 8.6 -12C8 -7 -8 -7 -8.6 -12C-9 -20 -6 -32 0 -36Z"`, r.b, [[-3, -26], [3, -29], [2, -22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1" fill="${r.sp}" opacity=".8"/>`).join(''), r.l) +
+        visage(0, -14, pose, { e: 0.8, dx: 3.2 });
+      // Couché : allongé sur le sable ; geste : penché en avant, les bras tendus.
+      return h + (couche ? `<g transform="translate(8 -2) rotate(-78 0 -10) translate(0 6)">${corps}</g>` : geste ? `<g transform="rotate(38 0 -6)">${corps}</g>` : corps);
+    }
+    const cy = couche ? -7 : -10,
+      bras = geste ? [-3, 0, 3].map(y => membre(`M13 ${cy + y}q6 ${y * 0.4} 11 ${y * 0.6}`, r, 1.6)).join('') + membre(`M13 ${cy}q8 -1 14 3`, r, 1.4) : [-3, 0, 3].map(y => `<path d="M13 ${cy + y}q4 ${y * 0.6} 7 ${y}" stroke="${r.l}" stroke-width="2.6" stroke-linecap="round"/>`).join('');
+    h += `${fuzzy(0, cy, 16, couche ? 7 : 8.4, 26, 0.8)} fill="${r.sp}" ${S}/>${ell(0, cy, 13.5, couche ? 5.8 : 7)} fill="${r.b}" ${S}/>` + bras;
+    h += `<path d="M-9 ${cy - 3}q4-2 8 0" stroke="${r.l}" stroke-width=".9" fill="none" opacity=".5"/>`;
+    return h + visage(5, cy - 1, pose, { e: 0.85, dx: 3.6 });
+  },
+  // Grenouille assise, gros yeux sur le dessus ; gorge claire chez le mâle. Couchée : aplatie, pattes étalées. Geste :
+  // elle saute, pattes arrière tendues. Têtard : tête ronde et queue ; il frétille dans sa geste.
+  grenouille: (F, r, pose, M) => {
+    const S = tr(r.l),
+      yy = pose === 'couche' ? 'repos' : pose === 'sourit' ? 'ferme' : 'ouvert';
+    if (M.petit) {
+      const q = pose === 'geste' ? 'M-4 -8q-4-4-8 0t-8 0' : pose === 'couche' ? 'M-4 -6q-8 0-14 3' : 'M-4 -8q-8-4-14 1';
+      return ombre(10, false) + membre(q, r, 2.6) + `${ell(2, pose === 'couche' ? -6 : -8, 7.6, pose === 'couche' ? 5.6 : 6.4)} fill="${r.b}" ${S}/>` + visage(3, pose === 'couche' ? -7 : -9, pose, { e: 0.75, dx: 3.4 }) + (pose === 'geste' ? bulles(10, -18) : '');
+    }
+    // Corps et pattes d'une seule silhouette (choix du 26/11) : les pattes font partie du contour et ne peuvent pas se
+    // détacher. Les genoux forment deux bosses arrondies à mi-hauteur, les pieds se posent devant ; des traits doux à
+    // l'intérieur dessinent les cuisses et les bras.
+    const c = pose === 'couche',
+      saut = pose === 'geste',
+      trait = d => `<path d="${d}" stroke="${r.l}" stroke-width="1" fill="none" stroke-linecap="round" opacity=".55"/>`,
+      bras = [-1, 1].map(s => trait(`M${s * 3.6} -6Q${s * 4.2} -3 ${s * 3.2} .4M${s * 2.2} .4l${s * 0.4} -1.4`)).join('');
+    const ASSISE = 'M-8 -15C-4 -18 4 -18 8 -15C10 -13.4 10.6 -11 10.6 -9.6C13.6 -9.4 15 -6.6 13.6 -4C13 -2.6 11.4 -2 10 -2C12.4 -1.6 15 -1.2 15 0C15 1 12 1 9 .8L-9 .8C-12 1 -15 1 -15 0C-15 -1.2 -12.4 -1.6 -10 -2C-11.4 -2 -13 -2.6 -13.6 -4C-15 -6.6 -13.6 -9.4 -10.6 -9.6C-10.6 -11 -10 -13.4 -8 -15Z',
+      CUISSES = trait('M-10.6 -9.6Q-8 -6 -10 -2') + trait('M10.6 -9.6Q8 -6 10 -2') + bras;
+    // En plein saut : une seule silhouette aussi, les pattes arrière tendues vers le sol, les bras écartés vers le haut.
+    const SAUT = 'M-8 -16C-4 -19 4 -19 8 -16C10 -15 11 -13 11.4 -11L15 -14C16 -15 17.4 -14 16.6 -12.6L12 -8C12 -6 11 -4.6 9.6 -3.6L13 1C14 2 18 2 18 3.4C18 4.6 14 4.6 11.6 4L6 -2C3 -1 -3 -1 -6 -2L-11.6 4C-14 4.6 -18 4.6 -18 3.4C-18 2 -14 2 -13 1L-9.6 -3.6C-11 -4.6 -12 -6 -12 -8L-16.6 -12.6C-17.4 -14 -16 -15 -15 -14L-11.4 -11C-11 -13 -10 -15 -8 -16Z';
+    // En plein saut, le ventre et la gorge restent sous la bouche.
+    const [d, dedans] = saut ? [SAUT, ''] : [ASSISE, CUISSES],
+      ventre = `${ell(0, saut ? -5.4 : -6, 7, saut ? 3.4 : 5)} fill="${r.belly}"/>` + (M.male ? `${ell(0, saut ? -5.6 : -7.4, 3.2, saut ? 1.8 : 2.4)} fill="${r.gorge || '#fff6d8'}" ${tr(r.l, 0.8)}/>` : ''),
+      ey = saut ? -17 : -17.4;
+    let g = rempli(`<path d="${d}"`, r.b, ventre + dedans, r.l);
+    g += [-1, 1].map(s => `<circle cx="${s * 5}" cy="${ey}" r="5" fill="${r.b}" ${S}/>`).join('');
+    g += yeux([-5, 5], ey, saut ? 'ferme' : yy, false, 0.9) + sourire(0, ey + 6, r.l, pose === 'sourit' || saut ? 6 : 4.4) + joues([-8, 8], ey + 5.4, false, 2, 1.2);
+    if (saut) return ombre(9, false) + `<g transform="translate(0 -7)">${g}</g>`;
+    // Couchée : la même silhouette, aplatie contre le sol.
+    return ombre(c ? 18 : 16, false) + (c ? `<g transform="translate(0 .2) scale(1.1 .72)">${g}</g>` : g);
+  },
+
+  // Escargot : coquille en spirale, cornes au bout des yeux. Couché : rentré dans sa coquille, seul le visage dépasse.
+  // Geste : il s'étire en avant et sort ses cornes bien haut.
+  escargot: (F, r, pose) => {
+    const S = tr(r.l),
+      L = pose === 'geste' ? 4 : 0,
+      x = pose === 'geste' ? 3 : 0,
+      coq = (y = -12) => `<circle cx="-2" cy="${y}" r="9.5" fill="${r.sp}" ${S}/><path d="M-2 ${y}m-1.5 0a1.5 1.5 0 1 1 3 0a3.5 3.5 0 1 1 -6 1a5.5 5.5 0 1 1 10 1" stroke="${r.l}" stroke-width="1.1" fill="none" stroke-linecap="round"/>`;
+    if (pose === 'couche') return ombre(11, false) + `${ell(5, -3, 6, 3)} fill="${r.b}" ${S}/>` + coq(-10.6) + visage(5.6, -4.4, pose, { e: 0.6, dx: 3 });
+    // Le pied le long du sol, la tête ronde au bout, les deux antennes sur le dessus de la tête.
+    let h = ombre(14, false) + `<path d="M-14 0q-2-4 4-5h${18 + x}q5 0 5 5z" fill="${r.b}" ${S}/>`;
+    h += [-1, 1].map(s => `<path d="M${13 + x + s * 2.2} -14.4l${s * 2} ${-5 - L}" stroke="${r.l}" stroke-width="1.3" stroke-linecap="round"/><circle cx="${13 + x + s * 4.2}" cy="${-20 - L}" r="1.3" fill="${r.b}" ${S}/>`).join('');
+    h += `${ell(13 + x, -8.6, 6.4, 6.4)} fill="${r.b}" ${S}/>`;
+    return h + coq() + visage(13.6 + x, -8.8, pose, { e: 0.7, dx: 3 });
+  },
+
+  // Abeille : une boule de duvet doré, rayures brun doux, petites ailes claires, antennes à bout rond. Couchée : posée au sol,
+  // ailes repliées. Geste : elle butine une fleur.
+  abeille: (F, r, pose) => {
+    const S = tr(r.l),
+      dy = pose === 'couche' ? 5 : pose === 'geste' ? -4 : 0,
+      ail = pose === 'couche' ? [[-6, -16, 60], [-3, -16, 40]] : [[-5.6, -21, -24], [-0.4, -21, 24]];
+    let h = ombre(10, false) + `<g transform="translate(0 ${dy})">`;
+    h += ail.map(([x, y, a]) => `${ell(x, y, 4.2, 5.4)} fill="#fff" fill-opacity=".85" ${tr('#cfdde2', 0.9)} transform="rotate(${a} ${x} ${y + 4})"/>`).join('');
+    h += rempli(fuzzy(-4, -11, 9, 7.6, 18, 0.6), r.b, [-8.5, -3.5].map(x => `<path d="M${x} -20q-2 9 0 18" stroke="${r.sp}" stroke-width="2.6" fill="none" opacity=".8"/>`).join(''), r.l);
+    h += [-1, 1].map(s => `<path d="M${5 + s * 2.6} -20q${s} -4 ${s * 3} -5" stroke="${r.l}" stroke-width="1" fill="none" stroke-linecap="round"/><circle cx="${5 + s * 2.6 + s * 3}" cy="-25.2" r="1.3" fill="${r.sp}"/>`).join('');
+    h += `${fuzzy(6, -13, 8, 7.6, 16, 0.5)} fill="${r.b}" ${S}/>`;
+    return h + visage(6, -13, pose === 'geste' ? 'sourit' : pose, { e: 0.78, dx: 3.4 }) + `</g>` + (pose === 'geste' ? fleur(15, 0, 1.5) : '');
+  },
+  // Tortue de mer : carapace en dôme à grandes écailles, grosse tête ronde tournée vers vous, nageoires en palette.
+  // Couchée : posée sur le sable, nageoires à plat, tête posée. Geste : elle nage, nageoires grandes ouvertes, tête tendue.
+  tortue: (F, r, pose) => {
+    const S = tr(r.l),
+      c = pose === 'couche',
+      p = pose === 'geste',
+      dy = c ? 3 : p ? -4 : 0;
+    let h = ombre(17, true) + `<g transform="translate(0 ${dy})">`;
+    // Nageoires d'abord : elles sortent de sous la carapace (arrière, puis avant : à plat, au repos, ou levée pour nager).
+    h += c ? `<path d="M-10 -7Q-17 -6 -21 -2Q-15 0 -9 -4Z" fill="${r.b}" ${S}/>` : p ? `<path d="M-10 -8Q-19 -8 -26 -3Q-17 -1 -8 -5Z" fill="${r.b}" ${S}/>` : `<path d="M-10 -8Q-16 -6 -19 -1Q-13 0 -8 -5Z" fill="${r.b}" ${S}/>`;
+    h += c ? `<path d="M3 -7Q10 -6 17 -2Q9 0 2 -4Z" fill="${r.b}" ${S}/>` : p ? `<path d="M2 -9Q14 -8 25 -1Q12 2 1 -4Z" fill="${r.b}" ${S}/>` : `<path d="M2 -8Q9 -6 14 0Q6 1 1 -4Z" fill="${r.b}" ${S}/>`;
+    const hx = c ? 16 : p ? 19 : 17,
+      hy = c ? -9 : p ? -15 : -14;
+    // Cou qui relie la tête à la carapace.
+    h += `<path d="M7 -12Q${hx - 6} ${hy - 1} ${hx - 3} ${hy - 3}L${hx - 1} ${hy + 4}Q${hx - 7} ${hy + 6} 8 -7Z" fill="${r.b}" ${S}/>`;
+    h += rempli(`<path d="M-16 -7C-16 -21 10 -22 11 -7Z"`, r.sp, `<path d="M-9 -7L-6 -14L3 -14L6 -7M-6 -14L-3 -19M3 -14L1 -19M-12 -10L-6 -14M6 -7L10 -10" stroke="${r.l}" stroke-width="1" fill="none" opacity=".5" stroke-linejoin="round"/>`, r.l);
+    h += `<path d="M-17 -7Q-3 -2 12 -7Q-3 -5 -17 -7Z" fill="${r.belly || '#f3ecd0'}" ${S}/>`;
+    h += `${ell(hx, hy, 8.4, 7.8)} fill="${r.b}" ${S}/>`;
+    return h + visage(hx, hy - 1, pose, { e: 0.8, dx: 3.2 }) + `</g>`;
+  },
+
+  // Hippocampe : debout, tête de profil (couronne, museau en tube, un grand œil), ventre bombé, dos crénelé, queue en
+  // spirale. Couché : penché contre le sol. Geste : il déroule sa queue.
+  hippocampe: (F, r, pose) => {
+    const S = tr(r.l),
+      ventre = r.belly || mix(r.b, '#fff6e0', 0.45),
+      deroule = pose === 'geste';
+    let h = '';
+    const q = deroule ? 'M-3 -4C-4 0 -7 3 -12 3.4C-15 3.6 -16 1.6 -14.4 .6' : 'M-3 -4C-5 0 -4 3 -1 3.6C2 4 3.4 1.6 2 0C1 -1 -0.6 -0.4 0 1';
+    h += membre(q, r, 3.2);
+    h += `<path d="M-6.4 -15C-12 -17 -13 -11 -11 -8C-9 -9 -7.6 -10 -6.4 -11Z" fill="${r.sp}" ${S}/><path d="M-7 -14l-4-1.6M-7 -12.6l-4.6.4M-7 -11.4l-3.6 1.6" stroke="${r.l}" stroke-width=".6" opacity=".5"/>`;
+    const corps = `<path d="M-2 -21C3 -21 5 -18 5 -15C9 -13 9 -7 5 -5C3 -4 0 -4 -1.4 -3.4L-4.6 -3.6Q-6.4 -5 -5.6 -6.4Q-7.6 -7.6 -6.6 -9.4Q-8.4 -11 -7.2 -12.8Q-8.6 -14.8 -7 -16.4Q-7.6 -18.8 -5 -19.6Z"`;
+    h += rempli(corps, r.b, `${ell(4, -10, 4.2, 5.6)} fill="${ventre}"/>` + [-12.6, -10.2, -7.8].map(y => `<path d="M1 ${y}q2.6 1 5.6 0" stroke="${r.l}" stroke-width=".7" fill="none" opacity=".5"/>`).join(''), r.l);
+    h += couronne(r, S) + teteHippo(r) + ouie(r, S) + profil(1.6, -27.4, pose) + sourire(5.4, -23.2, r.l, 2.4);
+    return ombre(7, true) + (pose === 'couche' ? `<g transform="rotate(-38 0 2) translate(2 4)">${h}</g>` : h);
+  },
+  // Lotte (baudroie) : une grande tête ronde et plate, un large sourire doux, la queue qui s'affine, une petite canne sur le
+  // front avec sa lumière ; elle l'allume pour son geste. Couchée : posée à plat au fond.
+  lotte: (F, r, pose) => {
+    const S = tr(r.l),
+      c = pose === 'couche',
+      by = c ? -6 : -9;
+    let h = ombre(16, true) + `<path d="M-8 ${by}Q-16 ${by - 2} -22 ${by - 5}L-22 ${by + 5}Q-16 ${by + 2} -8 ${by + 3}Z" fill="${r.fin}" ${S}/>`;
+    h += rempli(ell(2, by, 13, c ? 6.4 : 8.6), r.b, `${ell(2, by + 5, 10, 3)} fill="${r.belly}"/>` + [[-4, by - 4], [6, by - 5], [0, by - 2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1" fill="${r.sp}" opacity=".6"/>`).join(''), r.l);
+    h += `<path d="M6 ${by - 8}q2-7 7-8" stroke="${r.l}" stroke-width="1.1" fill="none" stroke-linecap="round"/>` + (pose === 'geste' ? `<circle cx="13" cy="${by - 16}" r="5" fill="#fff6c8" opacity=".55"/>` : '') + `<circle cx="13" cy="${by - 16}" r="1.8" fill="${pose === 'geste' ? '#ffe58a' : '#f6e7b8'}" ${tr('#d9b85a', 0.7)}/>`;
+    h += yeux([4, 9.6], by - 2.4, yk(pose), false, 0.82) + `<path d="M2 ${by + 2}q5 4.4 10 0" fill="none" stroke="${r.l}" stroke-width="1.1" stroke-linecap="round"/>` + joues([1.6, 12.6], by + 1, false, 1.8, 1.1);
+    return h;
+  },
+  // Étoile de mer : cinq bras dodus aux bouts ronds, petits points clairs, le visage au centre. Couchée : à plat sur le
+  // sable. Geste : elle lève un bras pour saluer.
+  etoile: (F, r, pose) => {
+    const salut = pose === 'geste';
+    const pts = Array.from({ length: 10 }, (_, i) => {
+      let a = -Math.PI / 2 + (i * Math.PI) / 5,
+        R = i % 2 ? 6.4 : 13;
+      if (salut && i === 2) (a -= 0.55), (R = 14.5);
+      return [Math.cos(a) * R, -9 + Math.sin(a) * R];
+    });
+    const P = pts.map(([x, y]) => `${r2(x)},${r2(y)}`).join(' ');
+    let h = `<polygon points="${P}" fill="${r.l}" stroke="${r.l}" stroke-width="8.4" stroke-linejoin="round"/><polygon points="${P}" fill="${r.b}" stroke="${r.b}" stroke-width="6" stroke-linejoin="round"/>`;
+    h += [0, 2, 4, 6, 8].map(i => [0.78, 0.52].map(k => `<circle cx="${r2(pts[i][0] * k)}" cy="${r2(-9 + (pts[i][1] + 9) * k)}" r=".9" fill="${r.sp}"/>`).join('')).join('');
+    h += visage(0, -9.6, pose, { e: 0.72, dx: 3 });
+    return ombre(13, true) + (pose === 'couche' ? `<g transform="translate(0 -1.6) scale(1.12 .6) translate(0 3)">${h}</g>` : h);
+  }
+};
+
+/* ---------- les familles ---------- */
+// Une famille = une base, ses réglages (forme) et ses membres (m : mâle, f : femelle, p : petit ; pour un animal marin,
+// a : adulte, p : bébé ; un visiteur : un seul). Un membre précise sa taille (k) et ce qui le distingue : cornes ou bois,
+// barbe, défenses, crête, barbillons, queue… (jamais d'anneau au nez). Les couleurs : ROBES[famille] (data.js), un
+// membre pouvant y avoir ses retouches (m, p).
+const VACHE = { base: quad, forme: { hr: 14.5, corps: [17, 10], patte: 9, lw: 5.2, pied: 'sabot', oreilles: 'vache', museau: 'vache', meche: 'touffe', queue: 'vache', geste: 'broute' } };
+const COCHON = { base: quad, forme: { hr: 14.5, hry: 0.9, oy: -2.5, corps: [16.5, 11], patte: 7, lw: 5.4, pied: 'onglon', oreilles: 'cochon', museau: 'groin', meche: 'boucle', queue: 'tire', geste: 'fouille' } };
+const POULE = { base: oiseau, forme: { hr: 11, corps: [13, 9.5], crete: 'poule', queue: 'poule' } };
+const SAUMON = { base: poisson, forme: { lx: 1, hy: 1 } };
+const famille = (B, forme, membres) => ({ base: B.base, forme: Object.assign({}, B.forme, forme), membres });
+const PETIT = { k: 0.72, petit: 1 };
+const FAMILLES = {
+  // Ferme
+  poule: famille(POULE, {}, { coq: { k: 1.15, crete: 'coq', queue: 'coq', barbillons: 1.3 }, poule: { k: 1.15, barbillons: 1 }, poussin: { k: 0.6, petit: 1, crete: 'aucune', queue: 'courte' } }),
+  caille: famille(POULE, { hr: 10, corps: [11, 8.5], crete: 'huppe', queue: 'courte' }, { cailleM: { k: 0.8 }, caille: { k: 0.8 }, cailleteau: { k: 0.5, petit: 1, crete: 'aucune' } }),
+  dinde: famille(POULE, { corps: [15, 10.5], crete: 'aucune', queue: 'eventail' }, { dindon: { k: 1.2, caroncule: 1, barbillons: 1.2 }, dinde: { k: 1.2, queueK: 0.7, barbillons: 0.8 }, dindonneau: { k: 0.62, petit: 1, queue: 'courte' } }),
+  canard: famille(POULE, { crete: 'aucune', queue: 'courte', bec: 'plat', palme: 1 }, { canard: { k: 1.02, bouclette: 1 }, cane: { k: 1.02 }, caneton: { k: 0.6, petit: 1 } }),
+  autruche: famille(POULE, { hr: 9, corps: [15, 10], crete: 'aucune', queue: 'courte', cou: 13, jambes: 13 }, { autrucheM: { k: 1.2 }, autruche: { k: 1.2 }, autruchon: { k: 0.66, petit: 1 } }),
+  oie: famille(POULE, { corps: [14, 10], crete: 'aucune', queue: 'courte', bec: 'plat', palme: 1, cou: 7 }, { jars: { k: 1.22, bosse: 1 }, oie: { k: 1.22 }, oison: { k: 0.62, petit: 1, cou: 0 } }),
+  pintade: famille(POULE, { corps: [13, 10], crete: 'casque', queue: 'courte' }, { pintadeM: { k: 1.02, barbillons: 1.3 }, pintade: { k: 1.02, barbillons: 1 }, pintadeau: { k: 0.58, petit: 1, crete: 'aucune' } }),
+  vache: famille(VACHE, {}, { taureau: { k: 1.16, cornes: 'vache', cornesK: 1.15, garrot: 1, toupet: 1 }, vache: { k: 1.16, cornes: 'vache', pis: 1 }, veau: PETIT }),
+  buffle: famille(VACHE, {}, { buffle: { k: 1.16, cornes: 'buffle', cornesK: 1.2, garrot: 1 }, bufflonne: { k: 1.16, cornes: 'buffle', cornesK: 0.85, pis: 1 }, bufflon: PETIT }),
+  chevre: famille(VACHE, { corps: [15, 9], patte: 9, oreilles: 'chevre', queue: 'courte', museau: 'mouton', hr: 13.5 }, { bouc: { k: 1.1, cornes: 'chevre', cornesK: 1.5, barbe: 1.6, dos: 1 }, chevre: { k: 1.1, cornes: 'chevre', cornesK: 0.75, barbe: 0.8, pis: 1 }, chevreau: PETIT }),
+  mouton: famille(VACHE, { corps: [16, 11], patte: 8, laine: 1, oreilles: 'chevre', museau: 'mouton', meche: 'laine', queue: 'courte', hr: 13.5 }, { belier: { k: 1.1, cornes: 'belier', cornesK: 1, garrot: 1 }, brebis: { k: 1.1, pis: 1 }, agneau: PETIT }),
+  cochon: famille(COCHON, {}, { verrat: { k: 1.16, garrot: 1, defenses: 1 }, truie: { k: 1.16, tetines: 1 }, porcelet: { k: 0.66, petit: 1 } }),
+  lapin: famille({ base: lapin, forme: COCHON.forme }, { corps: [11.5, 9.5], lw: 5, pied: 'patte', oreilles: 'longues', oreille: 1.05, oreilleW: 1.2, oreilleA: [-10, 26], museau: 'lapin', meche: 'poil', queue: 'pompon', hr: 14, hry: 0.9, oy: -1.6, plastron: 1 }, { lapin: { k: 0.84 }, lapine: { k: 0.84, fanon: 1, tetines: 1 }, lapereau: { k: 0.62, petit: 1 } }),
+  cheval: famille(VACHE, { corps: [17, 10], patte: 13, oreilles: 'pointues', oreille: 0.7, museau: 'cheval', meche: 'crin', queue: 'cheval', criniere: 1 }, { etalon: { k: 1.14, garrot: 1 }, jument: { k: 1.14, pis: 0.8 }, poulain: { k: 0.74, petit: 1 } }),
+  ane: famille(VACHE, { corps: [15.5, 9.5], patte: 10, oreilles: 'longues', oreille: 1.05, museau: 'cheval', meche: 'crin', queue: 'cheval', criniere: 1 }, { ane: { k: 1, garrot: 1 }, anesse: { k: 1, pis: 0.8 }, anon: { k: 0.66, petit: 1 } }),
+  grenouille: { base: SIMPLE.grenouille, forme: {}, membres: { grenouilleM: { k: 1.02, male: 1 }, grenouille: { k: 1.02 }, tetard: { k: 0.8, petit: 1 } } },
+  escargot: { base: SIMPLE.escargot, forme: {}, membres: { escargot: { k: 0.95 }, escargotP: { k: 0.62, petit: 1 } } },
+  // Gibier à poil (sabots : base vache ; lièvre : base cochon)
+  cerf: famille(VACHE, { museau: 'mouton', corps: [15.5, 9], patte: 13, oreilles: 'chevre', queue: 'courte', meche: null, hr: 13.5 }, { cerf: { k: 1.14, cornes: 'cerf', cornesK: 1.2, garrot: 1 }, biche: { k: 1.14, pis: 0.7 }, faonCerf: { k: 0.7, petit: 1 } }),
+  daim: famille(VACHE, { museau: 'mouton', corps: [15, 9], patte: 12, oreilles: 'chevre', queue: 'courte', meche: null, hr: 13.5 }, { daim: { k: 1.05, cornes: 'daim', cornesK: 1.1 }, daine: { k: 1.05, pis: 0.7 }, faonDaim: { k: 0.66, petit: 1 } }),
+  chevreuil: famille(VACHE, { museau: 'mouton', corps: [13.5, 8.5], patte: 12, oreilles: 'chevre', queue: 'courte', meche: null, hr: 13 }, { chevreuil: { k: 0.92, cornes: 'chevreuil', cornesK: 1 }, chevrette: { k: 0.92, pis: 0.7 }, faonChevreuil: { k: 0.62, petit: 1 } }),
+  // Renne : le mâle et la femelle ont des bois (plus grands chez le mâle, avec une collerette plus fournie).
+  renne: famille(VACHE, { museau: 'mouton', corps: [15.5, 9.5], patte: 11, oreilles: 'chevre', queue: 'courte', meche: null, hr: 13.5 }, { renne: { k: 1.12, cornes: 'renne', cornesK: 1.25, collerette: 1.15, garrot: 1 }, renneF: { k: 1.12, cornes: 'renne', cornesK: 0.8, collerette: 0.85, pis: 0.7 }, faonRenne: { k: 0.68, petit: 1 } }),
+  sanglier: famille(VACHE, { corps: [16, 11], patte: 7, lw: 5.4, pied: 'onglon', oreilles: 'cochon', museau: 'groin', meche: 'crin', queue: 'tire', geste: 'fouille', hry: 0.9 }, { sanglier: { k: 1.12, defenses: 1, dos: 1, garrot: 1 }, laie: { k: 1.12, tetines: 1 }, marcassin: { k: 0.62, petit: 1 } }),
+  lievre: famille({ base: lapin, forme: COCHON.forme }, { corps: [12.5, 9.5], lw: 5, pied: 'patte', oreilles: 'longues', oreille: 1.3, oreilleW: 1.1, oreilleA: [-6, 14], museau: 'lapin', meche: 'poil', queue: 'pompon', hr: 13.5, hry: 0.9, oy: -1.6 }, { lievre: { k: 0.86 }, hase: { k: 0.86, fanon: 1, tetines: 1 }, levraut: { k: 0.62, petit: 1 } }),
+  // Gibier à plume (base poule)
+  faisan: famille(POULE, { corps: [13, 9], crete: 'aucune', queue: 'longue' }, { faisan: { k: 1.05 }, faisane: { k: 1.05 }, faisandeau: { k: 0.55, petit: 1, queue: 'courte' } }),
+  perdrix: famille(POULE, { hr: 10.5, corps: [12, 9.5], crete: 'aucune', queue: 'courte' }, { perdrixM: { k: 0.88 }, perdrix: { k: 0.88 }, perdreau: { k: 0.52, petit: 1 } }),
+  pigeon: famille(POULE, { hr: 10, corps: [13, 9], crete: 'aucune', queue: 'droite', bec: 'pointu' }, { pigeonM: { k: 0.88 }, pigeon: { k: 0.88 }, pigeonneau: { k: 0.55, petit: 1 } }),
+  // Mer : adulte et bébé (alevin, petit)
+  saumon: famille(SAUMON, {}, { saumon: {}, alevinSaumon: { petit: 1 } }),
+  truite: famille(SAUMON, { lx: 0.95 }, { truite: {}, alevinTruite: { petit: 1 } }),
+  thon: famille(SAUMON, { lx: 1.15, hy: 1.12, queue: 'fourche', pinnules: 1 }, { thon: {}, alevinThon: { petit: 1 } }),
+  sardine: famille(SAUMON, { lx: 0.85, hy: 0.72, queue: 'fourche' }, { sardine: {}, alevinSardine: { petit: 1 } }),
+  maquereau: famille(SAUMON, { lx: 1, hy: 0.78, queue: 'fourche', pinnules: 1 }, { maquereau: {}, alevinMaquereau: { petit: 1 } }),
+  hareng: famille(SAUMON, { lx: 0.9, hy: 0.78, queue: 'fourche' }, { hareng: {}, alevinHareng: { petit: 1 } }),
+  anchois: famille(SAUMON, { lx: 0.8, hy: 0.62, queue: 'fourche' }, { anchois: {}, alevinAnchois: { petit: 1 } }),
+  cabillaud: famille(SAUMON, { lx: 1.05, hy: 1.05, barbillon: 1 }, { cabillaud: {}, alevinCabillaud: { petit: 1 } }),
+  lieu: famille(SAUMON, { lx: 1.05, hy: 0.92 }, { lieu: {}, alevinLieu: { petit: 1 } }),
+  merlu: famille(SAUMON, { lx: 1.1, hy: 0.82 }, { merlu: {}, alevinMerlu: { petit: 1 } }),
+  sole: { base: sole, forme: {}, membres: { sole: {}, alevinSole: { k: 0.6, petit: 1 } } },
+  turbot: { base: sole, forme: { rond: 1 }, membres: { turbot: {}, alevinTurbot: { k: 0.6, petit: 1 } } },
+  raie: { base: sole, forme: { raie: 1 }, membres: { raie: {}, raieP: { k: 0.6, petit: 1 } } },
+  merlan: famille(SAUMON, { lx: 1, hy: 0.84 }, { merlan: {}, alevinMerlan: { petit: 1 } }),
+  lotte: { base: SIMPLE.lotte, forme: {}, membres: { lotte: {}, alevinLotte: { k: 0.6, petit: 1 } } },
+  eglefin: famille(SAUMON, { lx: 1.05, hy: 0.95 }, { eglefin: {}, alevinEglefin: { petit: 1 } }),
+  rouget: famille(SAUMON, { lx: 0.88, hy: 0.92, barbillon: 2 }, { rouget: {}, alevinRouget: { petit: 1 } }),
+  panga: famille(SAUMON, { lx: 1.1, hy: 0.85, barbillon: 2 }, { panga: {}, alevinPanga: { petit: 1 } }),
+  tilapia: famille(SAUMON, { lx: 0.9, hy: 1.18 }, { tilapia: {}, alevinTilapia: { petit: 1 } }),
+  carpe: famille(SAUMON, { lx: 1, hy: 1.12, barbillon: 2 }, { carpe: {}, alevinCarpe: { petit: 1 } }),
+  bar: famille(SAUMON, { lx: 1, hy: 1 }, { bar: {}, alevinBar: { petit: 1 } }),
+  dorade: famille(SAUMON, { lx: 0.88, hy: 1.22 }, { dorade: {}, alevinDorade: { petit: 1 } }),
+  crevette: { base: SIMPLE.crevette, forme: {}, membres: { crevette: { k: 1.05 }, crevetteP: { k: 0.65, petit: 1 } } },
+  crabe: { base: SIMPLE.crabe, forme: {}, membres: { crabe: {}, crabeP: { k: 0.55, petit: 1 } } },
+  homard: { base: SIMPLE.homard, forme: {}, membres: { homard: {}, homardP: { k: 0.55, petit: 1 } } },
+  langoustine: { base: SIMPLE.homard, forme: { fine: 1 }, membres: { langoustine: { k: 0.82 }, langoustineP: { k: 0.5, petit: 1 } } },
+  langouste: { base: SIMPLE.homard, forme: { antennes: 1 }, membres: { langouste: {}, langousteP: { k: 0.55, petit: 1 } } },
+  ecrevisse: { base: SIMPLE.homard, forme: {}, membres: { ecrevisse: { k: 0.8 }, ecrevisseP: { k: 0.5, petit: 1 } } },
+  palourde: { base: SIMPLE.coquille, forme: { coquille: 'palourde' }, membres: { palourde: { k: 1.2 }, palourdeP: { k: 0.7, petit: 1 } } },
+  moule: { base: SIMPLE.coquille, forme: { coquille: 'moule' }, membres: { moule: { k: 1.3 }, mouleP: { k: 0.75, petit: 1 } } },
+  huitre: { base: SIMPLE.coquille, forme: { coquille: 'huitre' }, membres: { huitre: { k: 1.3 }, huitreP: { k: 0.75, petit: 1 } } },
+  stjacques: { base: SIMPLE.coquille, forme: { coquille: 'stjacques' }, membres: { stjacques: { k: 1.3 }, stjacquesP: { k: 0.75, petit: 1 } } },
+  coque: { base: SIMPLE.coquille, forme: { coquille: 'coque' }, membres: { coque: { k: 1.2 }, coqueP: { k: 0.7, petit: 1 } } },
+  bulot: { base: SIMPLE.coquille, forme: { coquille: 'bulot' }, membres: { bulot: { k: 1.3 }, bulotP: { k: 0.75, petit: 1 } } },
+  oursin: { base: SIMPLE.coquille, forme: { coquille: 'oursin' }, membres: { oursin: { k: 1.3 }, oursinP: { k: 0.75, petit: 1 } } },
+  poulpe: { base: SIMPLE.poulpe, forme: { cepha: 'poulpe' }, membres: { poulpe: {}, poulpeP: { k: 0.55, petit: 1 } } },
+  calamar: { base: SIMPLE.poulpe, forme: { cepha: 'calamar' }, membres: { calamar: {}, calamarP: { k: 0.55, petit: 1 } } },
+  seiche: { base: SIMPLE.poulpe, forme: { cepha: 'seiche' }, membres: { seiche: {}, seicheP: { k: 0.55, petit: 1 } } },
+  // Visiteurs (un seul dessin)
+  renard: famille(COCHON, { corps: [15, 9], patte: 8, lw: 4.6, pied: 'patte', oreilles: 'pointues', oreille: 1.25, museau: 'chien', meche: 'poil', queue: 'renard', hr: 13.5, geste: 'renifle' }, { renard: { k: 0.95 } }),
+  oiseau: famille(POULE, { hr: 10, corps: [10, 8], crete: 'aucune', queue: 'droite' }, { oiseau: { k: 0.85 } }),
+  abeille: { base: SIMPLE.abeille, forme: {}, membres: { abeille: { k: 0.95 } } },
+  tortue: { base: SIMPLE.tortue, forme: {}, membres: { tortue: { k: 1.05 } } },
+  hippo: { base: SIMPLE.hippocampe, forme: {}, membres: { hippo: { k: 1.3 } } },
+  etoile: { base: SIMPLE.etoile, forme: {}, membres: { etoile: { k: 1 } } },
+  // Mascottes : dessin plus riche (rayures, plastron, moustaches), toutes leurs poses, points d'accroche des vêtements.
+  chat: famille(COCHON, { corps: [15, 9.5], patte: 8, lw: 4.8, pied: 'patte', oreilles: 'pointues', oreille: 0.85, museau: 'chat', moustaches: 1, meche: 'poil', queue: 'chat', hr: 14, mascotte: 1, geste: 'renifle', jouet: 'pelote' }, { chat: {} }),
+  chien: famille(COCHON, { corps: [16, 10], patte: 9, lw: 5.2, pied: 'patte', oreilles: 'tombantes', museau: 'chien', meche: 'poil', queue: 'chien', hr: 14.5, mascotte: 1, geste: 'renifle', jouet: 'balle' }, { chien: {} })
+};
+// Anciens noms d'espèces de la maquette (SPEC, data.js) vers leur dessin : le cochon est la truie, le mouton le bélier.
+// L'espèce « Colin » du jeu est le merlu, le colin du commerce (décision du 26/11 ; le lieu noir est l'espèce Lieu).
+const ALIAS = { cochon: 'truie', mouton: 'belier', colin: 'merlu' };
+// Poses : de tous (debout, couche, sourit, geste : celui de l'espèce) ; des mascottes en plus.
+const POSES = ['debout', 'couche', 'sourit', 'geste'];
+const POSES_MASCOTTE = ['assis', 'boule', 'etire', 'joue', 'saute', 'beau'];
+// Où trouver chaque dessin : membre → [famille, réglages du membre].
+const MEMBRE = {};
+Object.entries(FAMILLES).forEach(([f, F]) => Object.entries(F.membres).forEach(([m, M]) => (MEMBRE[m] = [f, M])));
+Object.entries(ALIAS).forEach(([a, m]) => (MEMBRE[a] = MEMBRE[m]));
+// Robe d'un membre : la robe i de sa famille (la première par défaut), avec les retouches du mâle ou du petit.
+function robeDe(t, i) {
+  const [f, M] = MEMBRE[t],
+    R = ROBES[f][i || 0] || ROBES[f][0];
+  return Object.assign({}, R, (M.petit && R.p) || (MALE.has(t) && R.m) || {});
+}
+// Les mâles (pour leurs retouches de robe : tête verte du canard, couleurs du faisan…).
+const MALE = new Set(['coq', 'cailleM', 'dindon', 'canard', 'jars', 'pintadeM', 'taureau', 'buffle', 'bouc', 'belier', 'verrat', 'lapin', 'etalon', 'ane', 'grenouilleM', 'cerf', 'daim', 'chevreuil', 'sanglier', 'lievre', 'faisan', 'perdrixM', 'pigeonM', 'autrucheM']);
+// Dessin d'un animal : son membre, sa pose (debout par défaut), sa robe (indice, la première par défaut), options
+// (casque : scaphandre du compagnon ; mer : ombre bleu-vert). Ramené à la taille de la carte (ECH).
+function animalSVG(t, pose = 'debout', robe, o = {}) {
+  const [f, M] = MEMBRE[t],
+    F = FAMILLES[f],
+    k = (M.k || 1) * ECH,
+    p = POSES.includes(pose) || (F.forme.mascotte && POSES_MASCOTTE.includes(pose)) ? pose : 'debout';
+  return `<g transform="scale(${r2(k)})">${F.base(F.forme, robeDe(t, robe), p, Object.assign({}, M, o))}</g>`;
+}
+
+const ART = {
+  arbre: () =>
+    sh(14) +
+    `<rect x="-2.5" y="-14" width="5" height="14" rx="2" fill="#8a6a4a"/><circle cx="0" cy="-24" r="12" fill="#77a36c"/><circle cx="-8" cy="-18" r="8" fill="#6a965f"/><circle cx="8" cy="-18" r="8" fill="#86b079"/><circle cx="-3" cy="-28" r="4" fill="#a8c99a" opacity=".7"/>`,
+  buisson: () =>
+    sh(11) +
+    `<circle cx="-5" cy="-5" r="6" fill="#6a965f"/><circle cx="5" cy="-5" r="6" fill="#7aa66e"/><circle cx="0" cy="-9" r="6.5" fill="#8db57f"/><circle cx="3" cy="-8" r="1.3" fill="#e7b99b"/>`,
+  fleurs: () =>
+    [
+      [-6, 0, '#ff8fa3'],
+      [0, -3, '#ffd34d'],
+      [6, 0, '#b59cff'],
+      [-2, 3, '#fff']
+    ]
+      .map(
+        ([x, y, c]) =>
+          `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 5}" stroke="#5fae55" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c}"/><circle cx="${x}" cy="${y}" r="1" fill="#f5a623"/>`
+      )
+      .join(''),
+  champi: () =>
+    sh(6) +
+    `<rect x="-1.5" y="-6" width="3" height="6" rx="1.5" fill="#fff4e6"/><path d="M-6-6a6 5 0 0 1 12 0z" fill="#ff6b5e"/><circle cx="-2" cy="-8" r="1" fill="#fff"/><circle cx="2" cy="-9" r=".8" fill="#fff"/>`,
+  banc: () =>
+    sh(12) +
+    `<rect x="-11" y="-9" width="22" height="3" rx="1.5" fill="#c4875a"/><rect x="-11" y="-14" width="22" height="3" rx="1.5" fill="#d6996a"/><rect x="-9" y="-6" width="2" height="6" fill="#9a6a45"/><rect x="7" y="-6" width="2" height="6" fill="#9a6a45"/>`,
+  clot: () =>
+    `<rect x="-12" y="-8" width="24" height="2" fill="#e8d2b0"/><rect x="-12" y="-4" width="24" height="2" fill="#e8d2b0"/>` +
+    [-11, -3, 5].map(x => `<rect x="${x}" y="-11" width="3.5" height="11" rx="1.5" fill="#f3e2c6"/>`).join(''),
+  mare: () =>
+    `<ellipse cx="0" cy="0" rx="31" ry="16" fill="#8fd0e8"/><ellipse cx="0" cy="-1" rx="27" ry="12.5" fill="#6dbfe0"/><ellipse cx="-9" cy="-4" rx="7" ry="2" fill="#fff" opacity=".45"/><circle cx="14" cy="4" r="3" fill="#7cc46a"/>`,
+  touffe: () =>
+    `<path d="M-4 0q1-6 2 0q1-7 2 0q1-6 2 0" stroke="#77a36c" stroke-width="1.5" fill="none" stroke-linecap="round"/>`,
+  algue: () =>
+    `<g transform="scale(1.5)"><path d="M-4 0q-4-8 0-14t0-14M2 0q4-7 0-12t0-11M6 0q-3-5 0-9" stroke="#3fa66b" stroke-width="3" fill="none" stroke-linecap="round"/></g>`,
+  corail: () =>
+    `<g transform="scale(1.4)"><path d="M0 0v-12M0-6l-6-6M-6-12v-5M0-9l6-5M6-14v-4M0-12l-2-6M3-4l5-2" stroke="#ff8fa3" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>`,
+  rocher: () =>
+    `<path d="M-14 0q-2-9 6-12 6-4 12 1 8 3 8 11z" fill="#8e98a3"/><path d="M-6-9q4-2 8 0" stroke="#b3bcc5" stroke-width="1.5" fill="none"/>`,
+  coquille: () =>
+    `<g transform="scale(1.7)"><path d="M-7 0q0-9 7-9t7 9z" fill="#ffd6c2"/><path d="M0-9v9M-4-7l2 7M4-7l-2 7" stroke="#f0b39a" stroke-width="1"/></g>`,
+  ancre: () =>
+    `<g stroke="#6f7a85" stroke-width="2.4" fill="none" stroke-linecap="round"><circle cx="0" cy="-22" r="3"/><path d="M0-19v18M-6-14h12M-10-6q2 6 10 6 8 0 10-6"/></g>`,
+  coffre: () =>
+    sh(12) +
+    `<rect x="-12" y="-12" width="24" height="12" rx="2" fill="#a8703f"/><path d="M-12-12q12-9 24 0z" fill="#c4874f"/><rect x="-12" y="-13" width="24" height="2" fill="#e0b84a"/><rect x="-2" y="-11" width="4" height="5" rx="1" fill="#e0b84a"/><circle cx="7" cy="-15" r="1.4" fill="#ffe58a"/>`,
+  oeuf: () =>
+    `<g transform="translate(0 -12)"><ellipse cx="0" cy="0" rx="8" ry="10.5" fill="#fff7e8" stroke="#e8d7bd" stroke-width="1.2"/><ellipse cx="-2.5" cy="-4" rx="2" ry="3" fill="#fff" opacity=".8"/></g>`,
+  lanterne: () =>
+    sh(7) +
+    `<rect x="-1" y="-30" width="2" height="30" fill="#6f6670"/><path d="M-1-30h8v3" stroke="#6f6670" stroke-width="2" fill="none"/><rect x="3" y="-27" width="8" height="10" rx="2" fill="#ffd34d" stroke="#c99a2e"/><circle cx="7" cy="-22" r="7" fill="#ffe58a" opacity=".35"/>`,
+  nichoir: () =>
+    sh(6) +
+    `<rect x="-1.5" y="-24" width="3" height="24" fill="#a77450"/><rect x="-8" y="-38" width="16" height="15" rx="2" fill="#7ab8e8"/><path d="M-10-37l10-8 10 8z" fill="#ff7a6b"/><circle cx="0" cy="-31" r="3" fill="#3a2f3f"/><rect x="-1" y="-27" width="2" height="2.5" fill="#a77450"/>`,
+  balancoire: () =>
+    sh(14) +
+    `<path d="M-14 0l4-32M14 0l-4-32M-11-32h22" stroke="#c4875a" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M-4-32v20M4-32v20" stroke="#8a7f6a" stroke-width="1"/><rect x="-6" y="-13" width="12" height="3" rx="1.5" fill="#ff8fa3"/>`,
+  // Cadeaux de bienvenue des zones (fiche 05) et décor de fond du verger.
+  epouvantail: () =>
+    sh(9) +
+    `<rect x="-1.2" y="-30" width="2.4" height="30" fill="#8a6a4a"/><rect x="-12" y="-22" width="24" height="2.4" rx="1" fill="#8a6a4a"/><path d="M-7-22h14l-2 12h-10z" fill="#c9824f"/><circle cx="0" cy="-27" r="5" fill="#f3e2c6"/><path d="M-7-30h14l-3-5h-8z" fill="#d6b04a"/><path d="M-12-20l-3 4M12-20l3 4" stroke="#e8c867" stroke-width="1.6" stroke-linecap="round"/>`,
+  meule: () =>
+    sh(13) +
+    `<path d="M-14 0q0-20 14-22 14 2 14 22z" fill="#e8c867"/><path d="M-9-4q2-10 9-13M0-2q1-9 6-14M7-3q-1-6-2-11" stroke="#c9a23f" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
+  ruche: () =>
+    sh(9) +
+    `<rect x="-1.5" y="-8" width="3" height="8" fill="#8a6a4a"/><ellipse cx="0" cy="-10" rx="10" ry="4" fill="#d9a441"/><ellipse cx="0" cy="-15" rx="9" ry="4" fill="#e8b84f"/><ellipse cx="0" cy="-20" rx="7.5" ry="3.6" fill="#d9a441"/><ellipse cx="0" cy="-24.5" rx="5" ry="3" fill="#e8b84f"/><ellipse cx="0" cy="-11" rx="2" ry="1.6" fill="#6b4a2e"/>`,
+  pommier: () =>
+    sh(14) +
+    `<rect x="-2.5" y="-14" width="5" height="14" rx="2" fill="#8a6a4a"/><circle cx="0" cy="-24" r="12" fill="#6f9f63"/><circle cx="-8" cy="-18" r="8" fill="#64935a"/><circle cx="8" cy="-18" r="8" fill="#7eab70"/><circle cx="-5" cy="-24" r="2.2" fill="#e0564f"/><circle cx="5" cy="-27" r="2.2" fill="#e0564f"/><circle cx="7" cy="-17" r="2.2" fill="#e0564f"/><circle cx="-7" cy="-15" r="2.2" fill="#e0564f"/>`,
+  bouee: () =>
+    `<circle cx="0" cy="-10" r="9" fill="none" stroke="#fff" stroke-width="5"/><path d="M-9-10a9 9 0 0 1 9-9M9-10a9 9 0 0 1-9 9" fill="none" stroke="#e36a5a" stroke-width="5"/>`,
+  eventail: () =>
+    `<path d="M0 0v-6M0-6l-12-16M0-6l-5-20M0-6l5-20M0-6l12-16M-6-14l-6 2M6-14l6 2M-3-19l-5-1M3-19l5-1" stroke="#e2789a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M0-6q-14-6-12-16 6-6 12-4 6-2 12 4 2 10-12 16z" fill="#f2a0b8" opacity=".35"/>`,
+  phare: () =>
+    sh(9) +
+    `<path d="M-7 0l3-30h8l3 30z" fill="#fffdf8"/><path d="M-6.2-8h12.4l-.6-6h-11.2zM-5-22h10l-.4-5h-9.2z" fill="#e36a5a"/><rect x="-5" y="-36" width="10" height="6" rx="1" fill="#f6d27a"/><path d="M-6-36h12l-6-5z" fill="#e36a5a"/>`,
+  moulin: () =>
+    sh(10) +
+    `<path d="M-7 0l3-26h8l3 26z" fill="#f3e2c6" stroke="#d6b98a"/><rect x="-2" y="-8" width="4" height="8" rx="1" fill="#a77450"/><g transform="translate(0 -26)"><path d="M0 0l-3-14h6zM0 0l14-3v6zM0 0l3 14h-6zM0 0l-14 3v-6z" fill="#fffdf8" stroke="#c4875a" stroke-width=".8"/><circle r="2" fill="#c4875a"/></g>`,
+  puits: () =>
+    sh(13) +
+    `<rect x="-11" y="-10" width="22" height="10" rx="2" fill="#a8a29c"/><path d="M-11-6h22M-4-10v4M5-6v6" stroke="#8a847e" stroke-width="1"/><path d="M-9-10v-16M9-10v-16" stroke="#a77450" stroke-width="2.4"/><path d="M-13-25l13-8 13 8z" fill="#ff7a6b"/><path d="M0-25v8" stroke="#6f6670" stroke-width=".8"/><rect x="-2" y="-18" width="4" height="4" fill="#a77450"/>`,
+  fontaine: () =>
+    sh(14) +
+    `<ellipse cx="0" cy="-3" rx="14" ry="5" fill="#b9b2a6"/><ellipse cx="0" cy="-4" rx="11" ry="3.4" fill="#7fd0ec"/><rect x="-2" y="-18" width="4" height="14" fill="#c9c2b6"/><ellipse cx="0" cy="-18" rx="6" ry="2" fill="#b9b2a6"/><path d="M0-19q-6-8-8 6M0-19q6-8 8 6" stroke="#9be0f2" stroke-width="1.4" fill="none"/>`,
+  arcenciel: () =>
+    [
+      ['#ff7a6b', 22],
+      ['#ffd34d', 18],
+      ['#7cc46a', 14],
+      ['#7ab8e8', 10]
+    ]
+      .map(([c, r]) => `<path d="M${-r} 0a${r} ${r} 0 0 1 ${2 * r} 0" stroke="${c}" stroke-width="4" fill="none"/>`)
+      .join('') + `<circle cx="-22" cy="0" r="5" fill="#fff"/><circle cx="22" cy="0" r="5" fill="#fff"/>`,
+  kiosque: () =>
+    sh(16) +
+    `<rect x="-14" y="-4" width="28" height="4" rx="1" fill="#e8d2b0"/><path d="M-12-4v-18M12-4v-18M0-4v-18" stroke="#fffdf8" stroke-width="2"/><path d="M-17-21l17-12 17 12z" fill="#b59cff"/><circle cx="0" cy="-34" r="2" fill="#ffd34d"/><path d="M-12-12h24" stroke="#ff8fa3" stroke-width="1.4" stroke-dasharray="2 2"/>`,
+  tournesol: () =>
+    sh(6) +
+    `<path d="M0 0v-24" stroke="#5fae55" stroke-width="2"/><ellipse cx="-4" cy="-10" rx="4" ry="2" fill="#6fbf63"/>` +
+    [0, 45, 90, 135, 180, 225, 270, 315]
+      .map(a => `<ellipse cx="0" cy="-33" rx="2.6" ry="5" fill="#ffd34d" transform="rotate(${a} 0 -28)"/>`)
+      .join('') +
+    `<circle cx="0" cy="-28" r="4" fill="#8a5a2a"/>`,
+  citrouille: () =>
+    sh(10) +
+    `<ellipse cx="-5" cy="-7" rx="6" ry="7" fill="#ff9a3c"/><ellipse cx="5" cy="-7" rx="6" ry="7" fill="#ff9a3c"/><ellipse cx="0" cy="-7" rx="6" ry="7.5" fill="#ffad5c"/><path d="M0-14q1-4 4-5" stroke="#5fae55" stroke-width="2" fill="none"/>`,
+  bonhomme: () =>
+    sh(9) +
+    `<circle cx="0" cy="-8" r="8" fill="#fff"/><circle cx="0" cy="-21" r="6" fill="#fff"/><circle cx="-2" cy="-22" r=".9" fill="#3a2f3f"/><circle cx="2" cy="-22" r=".9" fill="#3a2f3f"/><path d="M0-20l4 1-4 1z" fill="#ff9a3c"/><rect x="-6" y="-17" width="12" height="2.4" rx="1" fill="#ff7a6b"/>`,
+  tulipes: () =>
+    [
+      [-6, '#ff7a8a'],
+      [0, '#ffd34d'],
+      [6, '#b59cff']
+    ]
+      .map(
+        ([x, c]) =>
+          `<path d="M${x} 0v-12" stroke="#5fae55" stroke-width="1.4"/><path d="M${x - 3}-16q0 5 3 5t3-5l-1.5 1.5-1.5-2-1.5 2z" fill="${c}"/>`
+      )
+      .join(''),
+  tuft: () =>
+    `<path d="M-3 0q-2-5 0-9M0 0q2-6 0-11M3 0q2-4 0-7" stroke="#4fae78" stroke-width="2" fill="none" stroke-linecap="round"/>`
+};
+// Couleurs de la carte avivées par la charte (CARTE_SAT, data.js) : chaque couleur d'un dessin de la carte (sol, ciel,
+// collines, prairie, lagon, sable, décors, teinte de l'heure) passe par sat ; les animaux gardent leur robe.
+const sat = h => (CARTE_SAT === 1 ? h : h.replace(/#[0-9a-f]{6}\b/gi, c => sature(c, CARTE_SAT)));
+// Un décor dessiné aux couleurs de la charte (carte, boutique).
+const decorArt = t => sat(ART[t]());
+// Ciel selon l'heure (SKY, data.js) : couleurs du haut et du bas, mélangées entre deux repères.
+function skyAt(h) {
+  let i = 0;
+  while (i < SKY.length - 2 && SKY[i + 1][0] <= h) i++;
+  const [h0, a0, b0] = SKY[i],
+    [h1, a1, b1] = SKY[i + 1],
+    t = (h - h0) / (h1 - h0);
+  return [mix(a0, a1, t), mix(b0, b1, t)];
+}
+const hourNow = () => {
+  const d = new Date();
+  return d.getHours() + d.getMinutes() / 60;
+};
+const isNight = h => h < 6 || h >= 21.5;
+// Ciel jusqu'à l'horizon hz : dégradé, soleil (ou lune et étoiles) qui monte puis descend, deux nuages.
+function sky(hz, h = hourNow()) {
+  const [top, bot] = skyAt(h),
+    night = isNight(h),
+    y0 = -VB.t,
+    p = night ? ((h + 2.5) % 24) / 8.5 : (h - 6) / 15.5,
+    ax = 30 + 300 * p,
+    ay = y0 + 24 + (1 - 4 * p * (1 - p)) * Math.max(0, VB.t + hz - 60),
+    r = rnd(4);
+  const star = night
+    ? Array.from(
+        { length: 14 },
+        () =>
+          `<circle cx="${(r() * 360).toFixed(0)}" cy="${(y0 + r() * (VB.t + hz - 10)).toFixed(0)}" r="${(0.6 + r() * 0.8).toFixed(1)}" fill="#fff" opacity=".8"/>`
+      ).join('')
+    : '';
+  const astre = night
+    ? `<circle cx="${ax}" cy="${ay}" r="11" fill="#f4f1e6"/><circle cx="${ax + 5}" cy="${ay - 3}" r="9" fill="${top}"/>`
+    : `<circle cx="${ax}" cy="${ay}" r="22" fill="#fff" opacity=".35"/><circle cx="${ax}" cy="${ay}" r="14" fill="${CARTE.soleil}" opacity=".9"/>`;
+  const cloud = (x, y, k) =>
+    `<g transform="translate(${x} ${y}) scale(${k})" fill="#fff" opacity="${night ? 0.15 : 0.75}"><ellipse cx="0" cy="0" rx="22" ry="8"/><ellipse cx="-9" cy="-5" rx="10" ry="8"/><ellipse cx="8" cy="-7" rx="12" ry="10"/></g>`;
+  return `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs><rect x="0" y="${y0}" width="360" height="${VB.t + hz + 10}" fill="url(#sky)"/>${star}${astre}${VB.t > 60 ? cloud(80, y0 + VB.t * 0.45, 1) + cloud(270, y0 + VB.t * 0.7, 0.8) : ''}`;
+}
+// Teinte de l'heure posée sur tout le monde (doré le soir, bleuté la nuit), sans gêner les touchers.
+const tint = (h = hourNow()) => {
+  return sat(`<rect x="0" y="${-VB.t}" width="360" height="${300 + VB.t + VB.b}" fill="${skyAt(h)[1]}" opacity="${isNight(h) ? 0.22 : 0.08}" pointer-events="none"/>`);
+};
+// Textures douces : brins d'herbe (couleur de la zone), grains de sable.
+const TEX = {
+  grass: c =>
+    `<pattern id="grass" width="26" height="20" patternUnits="userSpaceOnUse"><path d="M4 15q1-5 2 0M15 6q1-4 2 0M20 18q1-4 2 0" stroke="${c}" stroke-width="1.1" fill="none" stroke-linecap="round"/></pattern>`,
+  sand: '<pattern id="sand" width="18" height="14" patternUnits="userSpaceOnUse"><circle cx="3" cy="4" r=".8" fill="#c9a96a"/><circle cx="12" cy="9" r=".7" fill="#fff" opacity=".7"/><circle cx="15" cy="2" r=".6" fill="#b8975a"/></pattern>'
+};
+// Décor de fond d'une zone (ZONES[].fond, data.js) : dessins posés derrière tout le reste.
+const fondDe = Z => Z.fond.map(([t, x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})">${ART[t]()}</g>`).join('');
+// Sol d'une zone terrestre (indice i dans S.zones) : ses couleurs, son décor de fond ; verdissement à chaque journée
+// enregistrée (rattrapage compris), plein au bout de 14.
+function groundFarm(i, h) {
+  const Z = typeZone(S.zones[i]),
+    P = Z.sol,
+    g = greenOf(S, i),
+    r = rnd(7),
+    yb = 300 + VB.b;
+  let auto = '';
+  const n = Math.floor(g * (22 + ROAM / 10));
+  for (let i = 0; i < n; i++) {
+    const x = 20 + r() * 320,
+      y = 60 + r() * (230 + ROAM);
+    if (inFarm(x, y, 0.95)) auto += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${ART.touffe()}</g>`;
+  }
+  const f = g > 0.3 ? Math.floor((g - 0.3) * (16 + ROAM / 15)) : 0,
+    r2 = rnd(3);
+  for (let i = 0; i < f; i++) {
+    const x = 30 + r2() * 300,
+      y = 70 + r2() * (210 + ROAM);
+    if (inFarm(x, y, 0.9))
+      auto += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(.7)">${ART.fleurs()}</g>`;
+  }
+  const cracks = `<g stroke="${CARTE.fissure}" stroke-width="1.2" fill="none" opacity="${((1 - g) * 0.8).toFixed(2)}" stroke-linecap="round"><path d="M70 140l12 6 6-8 10 5"/><path d="M230 200l8-7 10 3 4-9"/><path d="M150 250l9 3 5-6"/><path d="M280 110l-6 8 7 6"/><path d="M40 240l10-4 4 7"/></g>`;
+  const [h1, h2] = P.colline.map(c => mix(c[0], c[1], g)),
+    hills = `<path d="M0 14q60-30 130-6t110-4 120 6V40H0z" fill="${h1}"/><path d="M0 26q70-16 150-2t210-6V44H0z" fill="${h2}"/>`;
+  return `<defs>${TEX.grass(P.herbe)}</defs>${sky(20, h)}${hills}<rect y="30" width="360" height="${yb - 30}" fill="${mix(...P.pre, g)}"/><rect y="150" width="360" height="${yb - 150}" fill="${mix(...P.pre2, g)}" opacity=".6"/><rect y="30" width="360" height="${yb - 30}" fill="url(#grass)" opacity="${(0.2 + g * 0.25).toFixed(2)}"/>${cracks}${fondDe(Z)}${auto}`;
+}
+// Fond d'une zone marine (indice i dans S.zones) : mer, sable, décor de fond, verdissement.
+function groundSea(i, h) {
+  const Z = typeZone(S.zones[i]),
+    P = Z.sol,
+    g = greenOf(S, i),
+    r = rnd(11),
+    yb = 300 + VB.b;
+  let auto = '';
+  const n = Math.floor(g * 12);
+  for (let i = 0; i < n; i++) {
+    const x = 30 + r() * 300,
+      y = 250 + r() * 30;
+    auto += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${ART.tuft()}</g>`;
+  }
+  const k = g > 0.35 ? Math.floor((g - 0.35) * 8) : 0,
+    r2 = rnd(5);
+  for (let i = 0; i < k; i++) {
+    const x = 40 + r2() * 280,
+      y = 255 + r2() * 22;
+    auto += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(.6)">${ART.corail()}</g>`;
+  }
+  const rays = [60, 130, 210, 290]
+    .map(x => `<path d="M${x} 0l24 0-40 230-24 0z" fill="#fff" opacity="${(g * 0.12).toFixed(2)}"/>`)
+    .join('');
+  return `<defs>${TEX.sand}<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(...P.mer[0], g)}"/><stop offset="1" stop-color="${mix(...P.mer[1], g)}"/></linearGradient></defs>${sky(0, h)}<rect y="0" width="360" height="${yb}" fill="url(#sea)"/><path d="M0 1q22-5 45 0t45 0 45 0 45 0 45 0 45 0 45 0 45 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".6"/>${rays}<path d="M0 240q45-12 90-2t90 0 90-4 90 4V${yb}H0z" fill="${mix(...P.sable, g)}"/><path d="M0 240q45-12 90-2t90 0 90-4 90 4V${yb}H0z" fill="url(#sand)" opacity=".8"/><path d="M0 250q60-8 120 0t120-2 120 2" stroke="#fff" stroke-width="1" fill="none" opacity=".3"/>${fondDe(Z)}${auto}<rect y="0" width="360" height="${yb}" fill="${CARTE.voile}" opacity="${((1 - g) * 0.28).toFixed(2)}" pointer-events="none"/>`;
+}
+
+// Plusieurs dessins de carte dans la même page (cartes postales) : leurs identifiants (dégradés, motifs) suffixés x.
+const suffixeIds = (h, x) => h.replace(/ id="([\w-]+)"/g, ` id="$1${x}"`).replace(/url\(#([\w-]+)\)/g, `url(#$1${x})`);
+// Les animaux dans ART, à côté des décors : ART[t](pose, robe, options), comme animalSVG.
+Object.keys(MEMBRE).forEach(t => (ART[t] = (pose, robe, o) => animalSVG(t, pose, robe, o)));
+// Un animal de la partie : sa robe (a.robe, facultatif : la robe par défaut sinon), sa pose sur la carte ; le compagnon
+// porte son scaphandre dans le lagon, une fois celui-ci ouvert et nommé (scaphandre, regles.js).
+const artOf = (a, pose, o = {}) => animalSVG(a.t, pose, a.robe, Object.assign({ casque: isComp(a) && scaphandre(S) }, o));
+// Icône d'une jauge : l'animal qui représente la catégorie (CATS.jg, data.js).
+const gaugeIcon = c => ART[c.jg]();
+const catIcon = c => ART[c.ico || c.subs[0].sp[0]]();
+/* ================= cadeaux ================= */
+function fireworks() {
+  const cols = ['var(--accent)', 'var(--honey)', 'var(--second)', 'var(--accent-d)', '#7ab8e8'];
+  let h = '';
+  [
+    [-26, -36, 0],
+    [26, -40, 0.25],
+    [0, -52, 0.5]
+  ].forEach(([cx, cy, t], b) => {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2,
+        r = 14 + (i % 3) * 3;
+      h += `<circle class="p" cx="${cx}" cy="${cy}" r="1.6" style="fill:${cols[(i + b) % 5]};--dx:${(Math.cos(a) * r).toFixed(1)};--dy:${(Math.sin(a) * r).toFixed(1)};--t:${(1.5 + t).toFixed(2)}s"/>`;
+    }
+  });
+  return h;
+}
+function cage() {
+  const bars = [-16, -8, 0, 8, 16]
+    .map(x => `<rect x="${x - 1.2}" y="-40" width="2.4" height="40" rx="1.2" fill="#9a8f99"/>`)
+    .join('');
+  const links = (x1, y1, x2, y2) => {
+    let s = '';
+    for (let i = 0; i <= 7; i++) {
+      const x = x1 + ((x2 - x1) * i) / 7,
+        y = y1 + ((y2 - y1) * i) / 7;
+      s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2.6" ry="1.6" fill="none" stroke="#6f6670" stroke-width="1.2" transform="rotate(${i % 2 ? 60 : -30} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+    }
+    return s;
+  };
+  return `<g class="cage"><rect x="-20" y="-43" width="40" height="4" rx="2" fill="#80767f"/><rect x="-20" y="-1" width="40" height="4" rx="2" fill="#80767f"/>${bars}</g><g class="chain">${links(-20, -34, 20, -6)}${links(20, -34, -20, -6)}<g class="lock"><rect x="-4.5" y="-22" width="9" height="8" rx="2" fill="#e0b84a"/><path d="M-2.6-22v-2.5a2.6 2.6 0 0 1 5.2 0v2.5" stroke="#c99a2e" stroke-width="1.4" fill="none"/></g></g>`;
+}
+function net() {
+  let m = '';
+  for (let i = -4; i <= 4; i++) {
+    m += `<path d="M${i * 5 - 12} -40q${12} 20 ${24} 42" stroke="#8a7f6a" stroke-width=".9" fill="none"/><path d="M${i * 5 + 12} -40q-12 20-24 42" stroke="#8a7f6a" stroke-width=".9" fill="none"/>`;
+  }
+  return `<g class="cage"><path d="M-24-40q24-10 48 0" stroke="#a89470" stroke-width="2" fill="none"/>${m}${[-20, -7, 7, 20].map(x => `<circle cx="${x}" cy="-41" r="2.6" fill="#ff9a3c"/>`).join('')}</g><g class="chain"><g class="lock"><circle cx="0" cy="-20" r="3.2" fill="none" stroke="#a89470" stroke-width="2"/></g></g>`;
+}
+// Cérémonie : feu d'artifice autour d'un animal (cage ou filet en option ; free = déjà libre).
+// mystery : l'animal reste caché derrière une silhouette « ? » jusqu'à la libération.
+const MYSTERY =
+  '<g class="mys"><ellipse cx="0" cy="-13" rx="13" ry="11" fill="#6f6670" opacity=".5"/><circle cx="0" cy="-31" r="6.5" fill="#6f6670"/><text x="0" y="-27.3" text-anchor="middle" font-size="10" font-weight="700" fill="#fffaf4">?</text></g>';
+// grand : l'écran d'une nouvelle arrivée (fiche 18) : l'animal deux fois plus grand, cadré au plus près de la cage.
+const ceremony = (t, trap, free, mystery, grand) =>
+  `<div class="gift"><svg class="lib${free ? ' free' : ''}${mystery ? ' hide' : ''}${grand ? ' grand' : ''}" id="lib" viewBox="${grand ? '-32 -50 64 56' : '-40 -60 80 66'}"><g>${fireworks()}</g><g class="ani">${ART[t]()}</g>${mystery ? MYSTERY : ''}${trap}</svg></div>`;
+const HEART_PATH = 'M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z';
+// Humeur d'un animal (fiche épurée, retour du 25/11) : un petit cœur plein (étape atteinte) ou vide.
+const coeurHumeur = plein =>
+  `<svg viewBox="1.63 3.38 20.73 17.62" aria-hidden="true"><path d="${HEART_PATH}" fill="${plein ? '#ff7a8a' : 'none'}" stroke="#ff7a8a" stroke-width="2"/></svg>`;
+const HEART_SVG = `<svg viewBox="0 0 24 24" width="16" height="16"><path d="${HEART_PATH}" fill="#ff7a8a"/></svg>`;
+// Menu du bas (MENU, data.js) : visible sur le monde seulement ; chaque entrée ouvre sa page.
+const NAV_ICON = {
+  monde: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  shop: '<path d="M5 9h14l-1 11H6zM8 9V7a4 4 0 0 1 8 0v2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M5 9h14l-1 11H6z"/>',
+  soir: '<path d="M15 3a8 8 0 1 0 6 13A9 9 0 0 1 15 3z"/><circle cx="7" cy="6" r="1.2"/><circle cx="4" cy="10" r=".9"/>',
+  soutien:
+    '<path d="M12 20s-7-4.4-7-10a3.8 3.8 0 0 1 7-2.2A3.8 3.8 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  animaux:
+    '<ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10.5" r="2.1"/><circle cx="9.6" cy="6.6" r="2.1"/><circle cx="14.4" cy="6.6" r="2.1"/><circle cx="18" cy="10.5" r="2.1"/>'
+};
+// Bouton Statistiques en haut du monde (fiche 18) : une petite feuille qui pousse.
+const POUSSE =
+  '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M11 21v-7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M11 14C6 14 3.5 11 3.5 6.5 8.5 6.5 11 9 11 14z"/><path d="M11.4 12.6c0-4.6 2.6-7.6 8.6-7.6 0 4.6-2.8 7.6-8.6 7.6z"/><path d="M7 21h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+// Mission du soir pas encore faite (fiche 09) : petite bulle « … » au-dessus de la tête du compagnon, sur la carte.
+const MISSION_BULLE =
+  '<g class="mbulle" transform="translate(9 -40)"><g><path d="M-5 5l-3 6 8-6z"/><rect x="-11" y="-7" width="22" height="13" rx="6.5"/><circle cx="-5" cy="-.5" r="1.5"/><circle cx="0" cy="-.5" r="1.5"/><circle cx="5" cy="-.5" r="1.5"/></g></g>';
+// Roue crantée des réglages (seule en haut du monde, fiche 17).
+const GEAR =
+  '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg>';
+// Guide d'ajout à l'écran d'accueil (fiche 11) : le bouton « Partager » de Safari, le menu ⋮ de Chrome.
+const PARTAGER =
+  '<svg class="ic-inline" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16M12 15V3M8 7l4-4 4 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const MENU_POINTS =
+  '<svg class="ic-inline" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+// Petites icônes des pages : crayon du nom, cœur de la célébration du compagnon, consignes de la règle du jeu.
+const PENCIL =
+  '<svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>';
+// Vêtements d'essai du compagnon (VETEMENTS_ESSAI, data.js ; essai du sac) : une petite image pour leur carte du sac.
+const VET_ART = {
+  echarpe:
+    '<path d="M-16-8q16 8 32 0v6q-16 8-32 0z" fill="#d9775b"/><path d="M6-4l4 14h-7l-1-12z" fill="#c4634a"/><path d="M-10-5v6M-3-3v6M4-3v6" stroke="#f3d3b8" stroke-width="2"/>',
+  bonnet:
+    '<path d="M-14 4q0-18 14-18t14 18z" fill="#5a7e55"/><rect x="-16" y="2" width="32" height="7" rx="3.5" fill="#e7b99b"/><circle cy="-15" r="4" fill="#f2c862"/>',
+  noeud: '<path d="M0 0l-15-9v18zM0 0l15-9v18z" fill="#e58fa6"/><circle r="4" fill="#c9667f"/>'
+};
+const HEART = '<path d="M0 4s-5-3.2-6.6-6.3A3.8 3.8 0 0 1 0-6a3.8 3.8 0 0 1 6.6 3.7C5 .8 0 4 0 4z"/>';
+// Signe d'un caractère (TRAITS[].signe, fiche 13) : il flotte au-dessus de la tête de l'animal quand celui-ci suit son
+// caractère, du côté opposé à la bulle « … » de la mission.
+const SIGNE_ART = {
+  '?': '<text class="sg-t" font-size="15">?</text>',
+  zzz: '<text class="sg-t" font-size="9"><tspan>z</tspan><tspan dx="1" dy="-3" font-size="11">z</tspan><tspan dx="1" dy="-3" font-size="13">z</tspan></text>',
+  miam: '<text class="sg-t" font-size="10">miam</text>',
+  coeur: '<g transform="scale(1.4)" fill="#ff7a8a" stroke="#fffbf3" stroke-width=".8">' + HEART + '</g>',
+  etoile: '<path transform="scale(1.4)" d="M0-6l1.6 3.9 4.1.3-3.2 2.7 1 4.1L0 2.7-3.5 5l1-4.1-3.2-2.7 4.1-.3z" fill="#F2C862" stroke="#c99a2e" stroke-width=".6"/>'
+};
+const signeSVG = k => (SIGNE_ART[k] ? `<g class="signe" visibility="hidden" transform="translate(-12 -36)"><g>${SIGNE_ART[k]}</g></g>` : '');
+const ruleIcon = i =>
+  `<svg viewBox="0 0 24 24" fill="currentColor">${
+    {
+      soir: NAV_ICON.soir,
+      maison: NAV_ICON.monde,
+      patte:
+        '<ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="6.2" cy="10.5" r="2.1"/><circle cx="9.7" cy="6.7" r="2.2"/><circle cx="14.3" cy="6.7" r="2.2"/><circle cx="17.8" cy="10.5" r="2.1"/>'
+    }[i]
+  }</svg>`;

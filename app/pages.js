@@ -1,0 +1,292 @@
+// Composant de page unique (Retour, Fermer, pied de page) et éléments communs des pages.
+const $ = id => document.getElementById(id);
+// Mouvement réduit demandé par le téléphone : animations raccourcies ou coupées.
+// Moins d'animations : demandé par le téléphone, ou « Animations rapides » (Réglages → Test). Un seul mécanisme : la
+// classe « calme » sur la page (style.css) et reducedMotion() (scripts) ; chaque écran s'affiche dans son état final.
+const MOINS = matchMedia('(prefers-reduced-motion: reduce)');
+const majCalme = () => document.documentElement.classList.toggle('calme', MOINS.matches || !!S.rapide);
+MOINS.addEventListener('change', () => majCalme());
+const reducedMotion = () => document.documentElement.classList.contains('calme');
+// Gain de pièces : toujours l'icône de pièce avec le nombre (règles §4), un seul format.
+const gain = n => `<span class="gainc"><span class="coin"></span>+${n}</span>`;
+// Article de l'espèce : le nom de l'espèce garde son genre (« une vache »).
+const un = t => (SPEC[t].fe ? 'une' : 'un');
+// Nom du membre dessiné pour l'espèce t (ALIAS, dessin.js), avec son article : « une truie » (NOM_MEMBRE, data.js ; « un
+// alevin » pour le bébé d'un poisson). Sans article, avec une majuscule : « Truie ».
+function nomMembre(t, seul) {
+  const m = ALIAS[t] || t,
+    n = NOM_MEMBRE[m] || (/^alevin/.test(m) ? 'un alevin' : `${un(t)} ${SPEC[t].n.toLowerCase()}`);
+  return seul ? n.replace(/^une? /, '').replace(/^./, c => c.toUpperCase()) : n;
+}
+// Ce qu'est un animal de la partie, sur sa fiche : son membre et le nom de sa robe dans le catalogue (« Truie · Large White »).
+const nomRobe = a => `${nomMembre(a.t, 1)} · ${robeDe(a.t, a.robe).n}`;
+// Une ligne de barre (bilan) : icône, ce qui remplit la barre (« Œufs évités » : CATS[].jt) avec à sa droite la place de
+// « Un animal arrive ! » (plein, ecran-soiree.js), puis dessous la barre qui avance de « from » à « to » (%).
+function barRow(c, from, to) {
+  return `<div class="row" data-cat="${c.k}"><svg viewBox="0 0 44 44"><g class="gi">${gaugeIcon(c)}</g></svg><div><div class="lab"><span>${c.jt[0]}</span></div><div class="bar"><i data-w="${to.toFixed(1)}" style="width:${from.toFixed(1)}%"></i></div></div></div>`;
+}
+// Fait avancer barres (largeur) et anneaux (trait) de leur valeur de départ à data-w.
+const growBars = el =>
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() =>
+      el.querySelectorAll('[data-w]').forEach(i => {
+        if (i.tagName.toLowerCase() === 'i') i.style.width = i.dataset.w + '%';
+        else i.style.strokeDasharray = `${i.dataset.w} 100`;
+      })
+    )
+  );
+/* ================= animations communes (fiche 07) ================= */
+// Toutes durent un temps fixe, ralentissent à la fin, se passent d'un toucher et s'affichent à l'état final si le
+// téléphone demande moins d'animations.
+const ralenti = k => 1 - Math.pow(1 - k, 3);
+// Fait varier une valeur de 0 à 1 en ms millisecondes (f(avancée)) ; renvoie de quoi la finir tout de suite.
+function anime(ms, f, fin) {
+  const t0 = performance.now();
+  let fini = false;
+  const stop = () => {
+    if (fini) return;
+    fini = true;
+    f(1);
+    fin && fin();
+  };
+  const pas = t => {
+    if (fini) return;
+    const k = ms > 0 ? Math.min(1, (t - t0) / ms) : 1;
+    if (k >= 1) return stop();
+    f(ralenti(k));
+    requestAnimationFrame(pas);
+  };
+  if (ms > 0 && !reducedMotion()) requestAnimationFrame(pas);
+  else stop();
+  return stop;
+}
+// Un nombre qui monte de « de » à « a » dans el (texte = format(n)) ; renvoie de quoi le finir.
+const compte = (el, de, a, ms, format = String, fin) =>
+  anime(ms, k => (el.textContent = format(Math.round(de + (a - de) * k))), fin);
+// Quelques étincelles qui jaillissent autour d'un élément (célébrations), jusqu'à r pixels.
+function etincelles(el, n = 8, r = 30) {
+  if (reducedMotion()) return;
+  el.insertAdjacentHTML(
+    'beforeend',
+    Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * 2 * Math.PI;
+      return `<i class="etin" style="--dx:${Math.round(Math.cos(a) * r * 1.3)};--dy:${Math.round(Math.sin(a) * r)};--t:${(i % 3) * 0.06}s"></i>`;
+    }).join('')
+  );
+  setTimeout(() => el.querySelectorAll('.etin').forEach(e => e.remove()), 1300);
+}
+// Un toucher sur la page passe son animation. Branché un instant plus tard : le toucher qui vient d'ouvrir la page
+// (« Oui ! », dans la même zone) ne doit pas la passer aussitôt.
+const passable = (p, f) =>
+  setTimeout(() => {
+    if (pgTop() === p) $('pgBody').onclick = f;
+  });
+// Apparitions l'une après l'autre sur une page : [attente en ms, action(vite)] ; une action peut renvoyer de quoi finir
+// son animation. Un toucher sur la page joue tout de suite ce qui reste (vite = true : l'état final) ; de même si le
+// téléphone demande moins d'animations.
+function enchaine(p, etapes) {
+  const fins = [];
+  let i = 0,
+    t = 0;
+  const joue = vite => {
+    const f = etapes[i++][1](vite);
+    if (f) fins.push(f);
+  };
+  const suite = () => {
+    if (i < etapes.length)
+      t = setTimeout(() => {
+        if (pgTop() !== p) return;
+        joue(false);
+        suite();
+      }, etapes[i][0]);
+  };
+  const tout = () => {
+    clearTimeout(t);
+    $('pgBody').onclick = null;
+    fins.splice(0).forEach(f => f());
+    while (i < etapes.length) joue(true);
+  };
+  if (reducedMotion()) return tout();
+  passable(p, tout);
+  suite();
+}
+/* ================= pages ================= */
+// Composant unique : une seule page visible à la fois, à la place du monde. Pile des pages ouvertes.
+// Page = {title, html:()=>chaîne, foot:()=>chaîne (bouton de validation, toujours en bas de la page), bind:()=>{},
+//         must:true (étape obligatoire : ni Retour ni Fermer), close:false (pas de Fermer, Retour seulement),
+//         sec:'animaux'|'shop'|'soutien' (une section du menu), sous:true (sous-page : dans une section, elle garde
+//         le menu ; dans un moment à part, elle reste en plein écran),
+//         cls (classe de la page : « aere » = --bloc entre les blocs d'une page courte, style.css)}.
+// Navigation (fiche 05, règles §7) : les sections gardent le menu du bas, sans Fermer ; leurs sous-pages aussi, avec
+// Retour. Les autres pages sont des moments à part, en plein écran (menu caché, Fermer ou bouton de validation).
+// Retour = page précédente ; Fermer = retour là où l'on était (la section, sinon le monde).
+// Geste de retour du téléphone : une entrée d'historique gardée en permanence ; sur une page il fait comme Retour,
+// sur le monde il ne fait rien (il ne quitte jamais l'app). Cadre restreint : si l'historique est refusé, Retour et
+// Fermer suffisent.
+const pages = [];
+const pushHist = () => {
+  try {
+    history.pushState({ vg: 1 }, '');
+  } catch (e) {}
+};
+const pgTop = () => pages[pages.length - 1];
+// Nombre de pages du bas de la pile qui forment une section (la section et ses sous-pages).
+const enSection = () => {
+  let k = 0;
+  while (k < pages.length && (pages[k].sec || (k && pages[k].sous))) k++;
+  return k;
+};
+function page(p, replace) {
+  if (replace && pages.length) pages[pages.length - 1] = p;
+  else pages.push(p);
+  show();
+}
+// Cadre autour du monde ou de la page : barre du haut posée sur la carte (monde, la roue seule : fiche 17) ou classique
+// (page),
+// menu du bas seulement sur le monde (masqué sur toutes les pages entières, accueil compris). Appelé à chaque
+// affichage et au chargement : sans lui, la barre du haut restait dans le flux et repoussait carte et jauges vers le
+// milieu de l'écran.
+function chrome() {
+  const p = pgTop(),
+    on = !!p,
+    sec = on && enSection() === pages.length;
+  $('world').hidden = on;
+  $('page').hidden = !on;
+  if (!on) $('pgFoot').hidden = true;
+  $('bar').classList.toggle('world', !on);
+  $('dock').classList.toggle('world', !on);
+  $('tabbar').hidden = on && !sec;
+  const cur = on ? sec && pages[0].sec : 'monde';
+  MENU.forEach(([k]) => $('nav-' + k).setAttribute('aria-current', k === cur ? 'page' : 'false'));
+  $('pgBack').hidden = !on || !!p.must || pages.length < 2;
+  $('pgClose').hidden = !on || !!p.must || p.close === false || sec;
+  $('pgTitle').textContent = on ? p.title : APP;
+}
+function show(keep) {
+  const p = pgTop(),
+    on = !!p,
+    el = $('page');
+  chrome();
+  if (!keep) clearToasts();
+  if (!on) {
+    // La carte est redessinée si l'écran a changé de forme ou si un autre lieu est à afficher.
+    if (fitMap() || zoneVue() !== zoneRendue) render();
+    setTimeout(() => {
+      if (S.soiree) return soireeReprend();
+      if (feteDue()) return;
+      if (installDu()) return guideInstall();
+      if (avisDu(S) && !S.guide && !pages.length) return invitationAvis();
+      guideRetour();
+      lagonIntro();
+    }, 250);
+    return;
+  }
+  const st = el.scrollTop,
+    ft = p.foot ? p.foot() : '';
+  $('pgBody').className = 'wrap' + (p.cls ? ' ' + p.cls : '');
+  $('pgBody').innerHTML = p.html();
+  $('pgFoot').innerHTML = ft;
+  $('pgFoot').hidden = !ft;
+  $('pgBody').onclick = null;
+  p.bind && p.bind();
+  // Icônes des jauges du bilan (barRow) : chaque animal recadré pour remplir sa case, le saumon comme la vache.
+  $$('.bars').forEach(b => centerIcons(b, 40, 34));
+  el.scrollTop = keep ? st : 0;
+  if (!keep) {
+    const f = $('pgBody').querySelector('input:not([readonly])');
+    f && f.focus({ preventScroll: true });
+  }
+}
+const redraw = p => {
+  if (pgTop() === p) show(true);
+};
+function back() {
+  const p = pgTop();
+  if (!p || p.must) return;
+  pages.pop();
+  show();
+}
+function home() {
+  pages.length = 0;
+  show();
+}
+// Fermer : on quitte le moment à part, on retrouve la section d'où il a été ouvert (sinon le monde).
+function fermer() {
+  pages.splice(enSection());
+  show();
+}
+$('pgBack').onclick = back;
+$('pgClose').onclick = fermer;
+addEventListener('popstate', () => {
+  pushHist();
+  const p = pgTop();
+  if (p && !p.must) {
+    pages.pop();
+    show();
+  }
+});
+pushHist();
+// Composant unique pour nommer un animal (compagnon compris) ou un lieu (val : nom proposé) : la question, le nom
+// proposé dans un encart, un crayon pour le modifier. Le bouton « Suivant » est ajouté par la page. Le nom reste définitif (règles §3), sans le dire.
+const nameField = (t, val) =>
+  `<div class="nomq"><h3>Comment allez-vous l'appeler&nbsp;?</h3><div class="namebox"><input type="text" id="nm" maxlength="14" readonly value="${esc(val || suggest(S, t))}" aria-label="Nom"><button class="nav" id="nmEdit" aria-label="Modifier le nom">${PENCIL}</button></div><p class="nmsg" id="nmsg" aria-live="polite"></p></div>`;
+// Ouvre le clavier : toucher le nom ou le crayon. Le toucher sur le nom l'a déjà sélectionné en lecture seule (sans
+// clavier, sur iPhone) : on le relâche avant de le reprendre, pour que le clavier s'ouvre.
+const editName = () => {
+  const el = $('nm');
+  el.blur();
+  el.readOnly = false;
+  el.focus();
+  el.select();
+};
+const bindName = () => {
+  $('nmEdit').onclick = editName;
+  $('nm').onclick = () => {
+    if ($('nm').readOnly) editName();
+  };
+};
+// Nom validé : non vide et pas déjà porté (par un autre animal, ou par un autre lieu si lieu : le lieu qu'on nomme) ;
+// sinon message doux et variante proposée.
+function takeName(self, lieu) {
+  const el = $('nm'),
+    name = el.value.trim();
+  if (!name) {
+    editName();
+    return null;
+  }
+  const pris = lieu ? n => lieuPris(S, n, lieu) : n => !!taken(S, n, self);
+  if (pris(name)) {
+    const v = variant(name, pris);
+    el.value = v;
+    $('nmsg').textContent = `${lieu ? LIEU.pris : `${taken(S, name, self).name} porte déjà ce joli nom.`} Et « ${v} » ?`;
+    return null;
+  }
+  return name;
+}
+// Onglets d'une page (Objets) : [[clé, libellé]], l'onglet choisi ; toucher un onglet appelle f(clé).
+// a : le nom de la rangée d'onglets, quand une page en a deux l'une sous l'autre (essai du sac, variante B).
+// Sous-onglets (une catégorie dans la catégorie, sous les onglets : classe « sous ») : du texte, un trait sous celui qui est
+// choisi ; un seul style pour toute l'app.
+const onglets = (l, k, a = 'tab', cls = 'seg') =>
+  `<div class="${cls}" role="tablist">${l.map(([c, t]) => `<button role="tab" data-${a}="${c}" aria-selected="${c === k}">${t}</button>`).join('')}</div>`;
+const sousOnglets = (l, k, a = 'tab') => onglets(l, k, a, 'sous');
+const bindOnglets = (f, a = 'tab') => $$(`[data-${a}]`).forEach(b => (b.onclick = () => f(b.dataset[a])));
+const stepper = (id, v, lab, small, cls = '') =>
+  `<div class="step ${cls}"><span>${lab}${small ? `<br><small style="color:var(--soft)">${small}</small>` : ''}</span><div class="ctl"><button data-s="${id}" data-d="-1" aria-label="moins">−</button><output id="o-${id}">${v}</output><button data-s="${id}" data-d="1" aria-label="plus">+</button></div></div>`;
+const $$ = sel => $('pgBody').querySelectorAll(sel);
+/* ================= compagnon ================= */
+// Le compagnon parle : avatar, nom, phrase. Sans compagnon encore (accueil), la phrase seule.
+// big : le compagnon au-dessus, la bulle dessous (règle du jeu).
+// Lisibilité (règles §7) : dans un texte de plusieurs phrases, chaque phrase commence une nouvelle ligne (style .phr) ;
+// une espace insécable garde « ? ! : ; » et les guillemets avec leur mot (jamais seuls en début de ligne).
+const phrases = t => {
+  const u = t.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+  return /[.!?…]\s+[A-ZÀ-ÖØ-Þ«<]/.test(u)
+    ? u
+        .split(/(?<=[.!?…])\s+(?=[A-ZÀ-ÖØ-Þ«<])/)
+        .map(p => `<span class="phr">${p}</span>`)
+        .join('')
+    : u;
+};
+const say = (txt, c = comp(S), big) =>
+  `<div class="say${c ? '' : ' solo'}${big ? ' big' : ''}">${c ? `<svg viewBox="-16 -30 36 36">${artOf(c)}</svg>` : ''}<div class="bub">${c && !big ? `<b>${esc(c.name)}</b> · ` : ''}${phrases(txt)}</div></div>`;
