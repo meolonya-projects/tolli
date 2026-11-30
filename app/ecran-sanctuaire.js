@@ -118,7 +118,11 @@ function feteSanctuaire(i, suite) {
     html: () =>
       `<div class="fete-s"><div class="postcard mini"><div class="pic lieu">${carteZone(i)}</div></div><svg class="lib free feu" viewBox="-40 -60 80 66"><g>${fireworks()}</g></svg></div><div><p class="congrats-p">${texteLieu(SANCT.sauves, i, n)}</p><p class="note">${texteLieu(SANCT.revenir, i, n)}</p></div><p class="total bonus">${gain(COINS.sanct)}</p>`,
     foot: () => `<button class="btn wide" id="sanctOk">Suivant</button>`,
-    bind: () => ($('sanctOk').onclick = () => page(nouveauLieu(lieuSuivant(S, i), suite), true))
+    bind: () =>
+      ($('sanctOk').onclick = () => {
+        mesurer('sanctuaire');
+        page(nouveauLieu(lieuSuivant(S, i), suite), true);
+      })
   };
 }
 // Le nouveau lieu : « Un nouveau sanctuaire ! » en grand (trop long pour un titre de page sur une ligne), sa carte,

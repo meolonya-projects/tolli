@@ -523,7 +523,7 @@ const RETOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.20';
+const VERSION = '0.21';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 const SANS_COMPTE = 'Sans compte, sans e-mail';
@@ -534,16 +534,42 @@ const LIENS = {
   questionnaire: ''
 };
 // Invitation au questionnaire (fiche 11, point 8) : après ces nombres de soirs, une fois chacun, douce et facultative ;
-// aucune donnée de jeu envoyée.
+// rien de la partie n'est envoyé au questionnaire (note : la phrase de « Vie privée », fiche 21).
 const AVIS = {
   soirs: [7, 14],
   titre: 'Votre avis',
   phrase: 'Votre avis compte : un petit questionnaire ?',
-  note: 'Facultatif, une minute. Rien de votre partie n’est envoyé.',
+  note: 'Facultatif, une minute. Vos repas restent sur votre téléphone.',
   repondre: 'Répondre',
   plusTard: 'Plus tard'
 };
 const CONTACT_BOUTON = 'Une idée, un souci ?';
+// Mesure d'audience (fiche 21) : les noms des moments comptés (mesurer, mesure.js), tels qu'ils arrivent dans le tableau
+// de bord Umami ; la visite (ouverture de l'app) est comptée d'elle-même. Rien d'autre n'est jamais envoyé.
+const MESURES = {
+  soiree: 'soiree-enregistree',
+  animal: 'animal-accueilli',
+  sanctuaire: 'sanctuaire-complet',
+  installee: 'app-installee'
+};
+// « Vie privée » (fiche 21, textes du 29/11), dans les Réglages : la phrase, ce qui est compté (une ligne par moment de
+// MESURES, la visite en premier), par qui, et le choix de ne plus être compté.
+const VIE_PRIVEE = {
+  titre: 'Vie privée',
+  phrase: 'Vos repas restent sur votre téléphone. Nous comptons seulement les visites, sans savoir qui vous êtes.',
+  compte: 'Ce qui est compté',
+  moments: [
+    "Quand vous ouvrez l'app",
+    'Quand vous enregistrez une soirée, jamais ce que vous avez mangé',
+    'Quand un animal arrive',
+    'Quand un sanctuaire est complet',
+    "Quand l'app est ajoutée à l'écran d'accueil"
+  ],
+  qui: 'Compté par Umami, sans cookies.',
+  refuser: 'Ne plus compter mes visites',
+  refuse: 'Vos visites ne sont plus comptées.',
+  recompter: 'Compter de nouveau'
+};
 // Sauvegarder et retrouver sa partie (fiche 11, point 3 ; rappel et partie mise de côté : textes validés le 29/11).
 const PARTIE = {
   sauver: 'Sauvegarder ma partie',
@@ -591,7 +617,8 @@ const AIDE = [
   'Chaque repas compte, par rapport à vos habitudes.',
   'Si vous en mangiez peu ou plus du tout : repère des habitudes moyennes en France.',
   "Sur l'île, ce sont des symboles. Les vrais chiffres sont dans Statistiques.",
-  'Votre monde ne recule jamais.'
+  'Votre monde ne recule jamais.',
+  VIE_PRIVEE.phrase
 ];
 // Choix du compagnon (règles §5) : textes validés, puis la célébration (silhouettes qui se fondent en lui).
 const COMP_INTRO = ['Choisissez votre compagnon.', "C'est lui qui vous guidera dans votre aventure végétale."];

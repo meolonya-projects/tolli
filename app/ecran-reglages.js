@@ -204,6 +204,31 @@ function reprendrePartie(s) {
       })
   });
 }
+// Vie privée (fiche 21) : ce qui est compté, par qui, et le choix de ne plus être compté (choixMesure, mesure.js),
+// gardé dans la partie ; « Retour » ramène aux Réglages.
+function viePrivee() {
+  const p = {
+    title: VIE_PRIVEE.titre,
+    html: () =>
+      `<p>${phrases(VIE_PRIVEE.phrase)}</p><h4>${VIE_PRIVEE.compte}</h4><ul class="aide">${VIE_PRIVEE.moments
+        .map(t => `<li>${t}</li>`)
+        .join('')}</ul><p class="note">${VIE_PRIVEE.qui}</p>${
+        S.compter === false
+          ? `<p class="center" role="status">${VIE_PRIVEE.refuse}</p><button class="btn wide" id="recompter">${VIE_PRIVEE.recompter}</button>`
+          : `<button class="btn alt wide" id="refuser">${VIE_PRIVEE.refuser}</button>`
+      }`,
+    bind: () => {
+      const choisir = compter => () => {
+        choixMesure(compter);
+        save();
+        redraw(p);
+      };
+      if ($('refuser')) $('refuser').onclick = choisir(false);
+      if ($('recompter')) $('recompter').onclick = choisir(true);
+    }
+  };
+  page(p);
+}
 // Menu de test (fiche 11, point 4) : visible d'office là où l'on travaille (fichier local, petit serveur, maquette
 // claude.ai dans son cadre) ; caché sur l'adresse publique, pour les testeurs. 5 touchers sur le numéro de version (en
 // moins de 3 s) l'ouvrent ou le referment, partout ; le choix est gardé dans la partie (S.test, facultatif).
@@ -221,7 +246,7 @@ function settings() {
         LIENS.contact
           ? `<a class="btn alt wide lien" id="contact" href="mailto:${LIENS.contact}?subject=${encodeURIComponent(APP + ' ' + VERSION)}">${CONTACT_BOUTON}</a>`
           : ''
-      }${
+      }<button class="btn alt wide" id="viePrivee">${VIE_PRIVEE.titre}</button>${
         modeInstalle() ? '' : `<button class="btn alt wide" id="installGuide">${INSTALL.titre}</button>`
       }</div>${
         testVisible()
@@ -245,6 +270,7 @@ function settings() {
       if ($('installGuide')) $('installGuide').onclick = guideInstall;
       $('sauver').onclick = sauverPartie;
       $('retrouver').onclick = retrouverPartie;
+      $('viePrivee').onclick = viePrivee;
       $('version').onclick = () => {
         const t = Date.now();
         touchersVersion = [...touchersVersion.filter(x => t - x < 3000), t];

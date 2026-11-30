@@ -54,6 +54,7 @@ if (window.ResizeObserver)
 function demarrer(s) {
   S = s;
   S.animals.forEach(a => mk(S, a));
+  choixMesure();
   majCalme();
   fixDecorWorlds(S);
   const p = checkPal(S);
@@ -76,6 +77,7 @@ function lancer() {
     demarrer(store.abandonner());
   }
   requestAnimationFrame(tick);
+  mesureInstallation();
   // Au chargement : accueil ; compagnon manquant (ancienne sauvegarde) ; soirée en cours ; veille à rattraper.
   if (!S.onb) onboarding();
   else if (!comp(S)) compPage({ t: 'chat', name: '' }, true);

@@ -81,6 +81,7 @@ function eveningPage(veille, replace, hi0) {
       const validate = meals => {
         const r = soireeJour(S, meals, veille);
         if (!r) return nextEvening(true);
+        mesurer('soiree');
         // Tutoriel : la première soirée enregistre seulement hier, puis la célébration (pas de page de plus).
         if (veille && !tuto && aRaconter(S)) {
           save();
@@ -368,6 +369,7 @@ function namePage(k) {
           const name = takeName();
           if (!name) return;
           soireeLibere(S, name, z);
+          mesurer('animal');
           // De retour sur le monde, la carte montre son foyer.
           voirLieu(z);
           save();

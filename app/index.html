@@ -40,8 +40,12 @@
 <div class="dock" id="dock"><div class="flot"><div class="talk" id="talk" role="status" hidden></div><div class="bascule" id="bascule"></div></div><nav class="tabbar" id="tabbar"></nav></div>
 <!-- Pied de page commun : le bouton de validation, toujours au même endroit tout en bas de la page (sous la bulle). -->
 <div class="pgfoot" id="pgFoot" hidden></div>
+<!-- Mesure d'audience (fiche 21) : Umami, sans cookies ; réglages ici seulement (adresse du script, identifiant du site,
+     domaine mesuré). mesure.js charge le script sur tolli.app seulement, sans jamais le faire attendre au jeu. -->
+<script id="mesure-umami" data-script="https://cloud.umami.is/script.js" data-website-id="32c76d8a-0127-421a-8320-e4c32ffb9dfa" data-domains="tolli.app"></script>
 <!-- Scripts dans l'ordre : données, calculs purs (outils, règles, sauvegarde), dessins, puis l'affichage ; game.js démarre. -->
 <script src="data.js"></script>
+<script src="mesure.js"></script>
 <script src="outils.js"></script>
 <script src="regles.js"></script>
 <script src="sauvegarde.js"></script>

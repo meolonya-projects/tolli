@@ -2,6 +2,8 @@
 // cette réserve. La nouvelle version se télécharge en arrière-plan, en entier (index.html, chaque fichier qu'il nomme,
 // les icônes du fichier de description), dans une réserve neuve qui ne remplace l'ancienne qu'une fois complète : jamais
 // un mélange de deux versions. Elle sert à l'ouverture suivante. Aucune liste de fichiers à tenir : celle d'index.html.
+// La mesure d'audience (Umami, fiche 21) n'y entre jamais : la réserve ne garde que les fichiers de l'app (même adresse),
+// et le script d'Umami, ajouté par mesure.js, n'est pas nommé par index.html.
 // Enregistré par game.js, seulement sur une vraie adresse (pas en fichier local, pas dans un cadre).
 const RESERVE = 'tolli-';
 const racine = () => self.registration.scope;
