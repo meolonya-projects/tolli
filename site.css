@@ -1,0 +1,258 @@
+/* Site vitrine de Tölli (fiche 19), d'après la maquette validée (docs/site/maquette-v3.dc.html). HTML et CSS simples,
+   sans outil de construction ; polices embarquées de l'app (/app/polices.css). Téléphone d'abord lisible : aucun texte
+   sous 12 px, zones à toucher de 48 px, contrastes 4,5:1 (tests/site.py).
+   Couleurs de la charte (docs/charte/charte-graphique.md, version F) : toutes viennent d'ici. Les neuf premières portent
+   les mêmes noms et valeurs que l'interface de l'app (src/style.css, :root ; tests/site.py vérifie qu'elles restent
+   identiques) ; les trois verts de la carte (feuille, feuille tendre, herbe claire) n'existent que dans la charte. */
+:root {
+  --bg: #F6F3EE;
+  --card: #FFFDF9;
+  --ink: #3B362D;
+  --soft: #6B6152;
+  --accent: #348446;
+  --accent-d: #2C6A3A;
+  --second: #F2A57C;
+  --honey: #F6BC34;
+  --line: #E8E2D8;
+  --mer: #BFEFE1;
+  --feuille: #5FB866;
+  --feuille-t: #A9E0A3;
+  --herbe: #9BD995;
+  --ombre: color-mix(in srgb, var(--ink) 18%, transparent);
+  --ombre-l: color-mix(in srgb, var(--ink) 9%, transparent);
+  color-scheme: light;
+}
+/* Largeurs comptées comme dans la maquette (sans box-sizing : marges intérieures et bordures en plus). */
+* { min-width: 0; }
+.btn, .menu-btn, .menu .lien, .menu-liste a, .accueil, .pied-liens a { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px Nunito, system-ui, sans-serif; overflow-x: clip; }
+/* Interlignes de la maquette : 1,55 pour les paragraphes, l'interligne par défaut ailleurs (listes, liens, libellés). */
+p { line-height: 1.55; }
+.appel p, .vegan-avant { line-height: normal; }
+h1, h2, h3, p, ol { margin: 0; }
+h1, h2, h3 { font-family: Fredoka, Nunito, sans-serif; font-weight: 600; line-height: normal; }
+a { color: var(--accent-d); }
+img { display: block; max-width: 100%; height: auto; }
+:focus-visible { outline: 3px solid var(--accent-d); outline-offset: 3px; }
+
+/* Logo de la charte (src/charte/logo.svg, lu sous /app/), aux tailles de la maquette (en-tête et pied de page : 89 px
+   de large ; haut de page : 202 px ; dans la bulle : 62 px) ; sur fond sapin, tout en blanc (version une couleur). */
+.logo { display: block; align-self: flex-start; height: 35px; width: auto; }
+.logo-blanc { display: block; align-self: flex-start; height: 35px; aspect-ratio: 3952 / 1533.4; background: var(--card);
+  -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
+.logo-grand { height: 78px; margin: 0 0 20px; } /* même place que le logo de la maquette (boîte de 100 px) */
+.logo-mot { display: inline-block; height: 24px; width: auto; vertical-align: -3px; }
+
+/* En-tête collé en haut au défilement ; sur téléphone, « Menu » ouvre la liste des quatre liens. */
+.entete { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+.entete-in { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 16px; }
+.accueil { display: flex; align-items: center; min-height: 48px; }
+.menu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; font-weight: 700; font-size: 17px; }
+.menu .lien, .menu-liste a { text-decoration: none; display: inline-flex; align-items: center; min-height: 48px; padding: 0 4px; }
+.menu-btn { display: none; align-items: center; gap: 8px; min-height: 48px; background: transparent; border: 2px solid var(--accent-d);
+  color: var(--accent-d); font: 600 18px Fredoka, sans-serif; padding: 10px 18px; border-radius: 999px; cursor: pointer; }
+.menu-btn svg { stroke: currentColor; }
+.menu-liste { display: flex; flex-direction: column; padding: 0 24px 12px; font: 700 19px Nunito, sans-serif; }
+.menu-liste a { border-top: 1px solid var(--line); padding: 0; }
+.menu-liste[hidden] { display: none; }
+
+/* Boutons : « Essayer » en sauge plein ; « Prévenez-moi » en clair sur fond sauge. */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; text-decoration: none;
+  background: var(--accent); color: var(--card); font: 600 22px Fredoka, sans-serif; padding: 16px 32px; border-radius: 999px;
+  box-shadow: 0 4px 0 var(--accent-d); }
+.btn:hover { background: var(--accent-d); color: var(--card); }
+.btn-petit { font-size: 18px; padding: 12px 24px; box-shadow: none; }
+.btn-clair { background: var(--card); color: var(--accent-d); box-shadow: none; }
+.btn-bord { background: var(--card); color: var(--accent-d); border: 2px solid var(--accent-d); box-shadow: none; }
+.btn-bord:hover { background: var(--bg); color: var(--accent-d); }
+.btn-clair:hover { background: var(--bg); color: var(--accent-d); }
+
+/* Parties de la page : ouvertes (sur le fond) ou en grand bloc arrondi d'une seule couleur de la charte. */
+.partie { max-width: 1200px; margin: 0 auto; padding: 0 24px 88px; display: flex; flex-direction: column; gap: 32px; }
+.enveloppe { padding: 0 16px 88px; }
+.bloc { max-width: 1200px; margin: 0 auto; position: relative; overflow: hidden; border-radius: 40px; padding: 56px 48px; }
+.fond-mer { background: var(--mer); }
+.fond-tendre { background: var(--feuille-t); }
+.fond-sapin { background: var(--accent-d); color: var(--card); }
+.fond-sauge { background: var(--accent); color: var(--card); }
+.collines { position: absolute; left: 0; bottom: 0; display: block; width: 100%; }
+.collines .c1 { fill: var(--herbe); }
+.collines .c2 { fill: var(--feuille); }
+.devant { position: relative; }
+.titre { font: 600 clamp(32px, 4.5vw, 42px)/1.15 Fredoka, sans-serif; color: var(--accent-d); }
+.fond-sapin .titre { color: var(--card); }
+.chapeau { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.intro { font-size: 19px; line-height: 1.55; }
+.doux { color: var(--soft); }
+.centre { display: flex; justify-content: center; }
+.grille { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col, 260px)), 1fr)); }
+
+/* Captures de l'app dans un téléphone au cadre sombre. */
+.tel { width: 250px; border: 8px solid var(--ink); border-radius: 36px; overflow: hidden; background: var(--ink); flex: 0 0 auto;
+  box-shadow: 0 18px 40px var(--ombre); }
+.tel img { width: 100%; }
+.tel.plat { box-shadow: none; }
+.paire { display: flex; justify-content: center; align-items: flex-start; }
+.paire .tel:first-child { transform: rotate(-4deg) translateY(24px); margin-right: -26px; }
+.paire .tel:last-child { transform: rotate(3deg); }
+
+/* Bulles du compagnon (bordure pêche, comme dans l'app) et animaux dans un rond. */
+.bulle { position: relative; background: var(--card); border: 3px solid var(--second); border-radius: 26px; padding: 16px 22px;
+  font: 400 23px/1.35 Nunito, sans-serif; color: var(--ink); box-shadow: 0 6px 18px var(--ombre-l); margin: 0 0 0 22px; max-width: 440px; }
+.bulle::after { content: ''; position: absolute; left: 38px; bottom: -12px; width: 20px; height: 20px; background: var(--card);
+  border-right: 3px solid var(--second); border-bottom: 3px solid var(--second); transform: rotate(45deg); }
+.mot { background: var(--card); border: 2px solid var(--second); border-radius: 22px 22px 22px 6px; padding: 12px 16px;
+  font: 700 17px/1.35 Nunito, sans-serif; color: var(--ink); box-shadow: 0 6px 18px var(--ombre-l); }
+.mot.decale { margin-left: 40px; }
+.rond { width: var(--d, 130px); height: var(--d, 130px); border-radius: 50%; background: var(--card); display: flex;
+  align-items: center; justify-content: center; flex: 0 0 auto; }
+.rond.mer { background: var(--mer); }
+.num { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--card); font: 600 20px Fredoka, sans-serif;
+  display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+
+/* Haut de page. */
+.haut { padding: 8px 16px 0; margin-bottom: 0; }
+.haut .bloc { display: flex; flex-wrap: wrap; align-items: center; gap: 40px; }
+.haut-texte { flex: 1 1 420px; display: flex; flex-direction: column; gap: 22px; padding-bottom: 250px; }
+.haut h1 { font: 600 clamp(36px, 5vw, 50px)/1.12 Fredoka, sans-serif; color: var(--ink); max-width: 560px; }
+.appel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.appel p { font-weight: 700; font-size: 16px; }
+.tels { flex: 1 1 380px; display: flex; justify-content: center; align-items: center; }
+.tels .tel { box-shadow: none; }
+.tels .tel:first-child { width: 230px; transform: rotate(-4deg) translateY(16px); margin-right: -30px; }
+.tels .tel:last-child { transform: rotate(3deg); }
+.rang { position: absolute; left: 40px; bottom: 22px; display: flex; align-items: flex-end; gap: 24px; }
+.rang-bulle { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+
+/* Comment ça marche. */
+.comment { padding-top: 88px; gap: 48px; }
+.etapes { --col: 260px; gap: 48px 32px; }
+.etape { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.etape-titre { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.etape h3 { font: 600 23px/1.2 Fredoka, sans-serif; color: var(--accent-d); }
+.etape p { max-width: 300px; }
+
+/* Chaque jour, vos choix sont félicités. */
+.felicites { display: flex; flex-wrap: wrap; align-items: center; gap: 48px; }
+.felicites-texte { flex: 1 1 440px; display: flex; flex-direction: column; gap: 18px; }
+.felicites-texte .intro { line-height: 1.6; }
+.compte { font: 600 26px/1.3 Fredoka, sans-serif; color: var(--accent-d); }
+.chat-rond { --d: 140px; }
+.chat-rang { display: flex; align-items: flex-end; gap: 14px; margin-top: 8px; }
+.mots { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.felicites-images { flex: 1 1 420px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.felicites-images .tel { width: 230px; }
+.felicites-images .tel:first-child { width: 220px; }
+.legende { font: 600 19px/1.35 Fredoka, sans-serif; text-align: center; }
+
+/* Collection. */
+.vitrine { background: var(--mer); border-radius: 28px; overflow: hidden; height: 440px; display: flex; flex-direction: column;
+  align-items: center; gap: 18px; padding: 26px 16px 0; }
+.vitrine p { font: 600 22px/1.25 Fredoka, sans-serif; color: var(--accent-d); text-align: center; }
+.vitrine .tel { width: 220px; box-shadow: none; }
+
+/* Tölli, c'est pour qui ? */
+.partie-bloc { display: flex; flex-direction: column; gap: 32px; }
+.profils { --col: 240px; gap: 20px; }
+.profil { background: var(--card); color: var(--ink); border-radius: 28px; padding: 26px; display: flex; flex-direction: column; gap: 10px; }
+.profil h3 { margin-top: 4px; font: 600 23px/1.2 Fredoka, sans-serif; color: var(--accent-d); }
+.profil p { line-height: 1.5; }
+.profil b { font-weight: 700; }
+
+/* Pourquoi on s'y attache. */
+.raisons { --col: 420px; gap: 28px 48px; }
+.raison { display: flex; gap: 16px; align-items: flex-start; }
+.pousses { flex: 0 0 auto; width: 32px; height: 32px; margin-top: 2px; background: var(--feuille);
+  -webkit-mask: url(/images/pousses.svg) center / contain no-repeat; mask: url(/images/pousses.svg) center / contain no-repeat; }
+.raison div { display: flex; flex-direction: column; gap: 6px; }
+.raison h3 { font-size: 22px; }
+
+/* Veganuary. */
+.vegan { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding-bottom: 200px; }
+.vegan-avant { font: 600 24px Fredoka, sans-serif; }
+.vegan-mot { margin-top: -8px; font: 700 clamp(52px, 8vw, 76px)/1 Fredoka, sans-serif; color: var(--accent-d); }
+.vegan h2 { margin-top: 8px; font: 600 clamp(26px, 3.5vw, 34px)/1.25 Fredoka, sans-serif; max-width: 760px; }
+.vegan .intro { max-width: 640px; font-weight: 700; line-height: 1.5; }
+.rang2 { position: absolute; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; align-items: flex-end; gap: 36px; }
+
+/* Vos questions. */
+.questions { flex-direction: row; flex-wrap: wrap; gap: 48px; }
+.questions-tete { flex: 1 1 300px; display: flex; flex-direction: column; gap: 24px; }
+.questions-tete .rang-mot { display: flex; align-items: flex-end; gap: 10px; }
+.questions-tete .mot { margin-bottom: 90px; }
+.questions-liste { flex: 2 1 520px; display: flex; flex-direction: column; gap: 16px; }
+.carte { background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 24px 28px; }
+.question { display: flex; align-items: center; gap: 20px; }
+.question > div:first-child { flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; }
+.question h3 { font: 600 21px/1.3 Fredoka, sans-serif; color: var(--accent-d); }
+.pastille { flex: 0 0 auto; width: 96px; height: 96px; border-radius: 50%; background: var(--honey); color: var(--ink); display: flex;
+  flex-direction: column; align-items: center; justify-content: center; font: 700 14px Nunito, sans-serif; }
+.pastille b { font: 700 34px/1 Fredoka, sans-serif; }
+
+/* Installer. */
+.installer .grille { --col: 280px; }
+.installer .intro { line-height: 1.5; }
+.installer .carte { border-radius: 28px; padding: 32px; display: flex; flex-direction: column; gap: 18px; }
+.installer h3 { font-size: 24px; color: var(--accent-d); }
+.gestes { padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; font-weight: 700; }
+.gestes li { display: flex; gap: 14px; align-items: center; }
+
+/* Bientôt sur les stores ; dernier appel. */
+.bientot { padding-bottom: 64px; }
+.bientot .bloc { padding: 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 32px; }
+.bientot-texte { flex: 1 1 360px; display: flex; flex-direction: column; gap: 10px; }
+.bientot h2 { font: 600 clamp(28px, 4vw, 36px)/1.2 Fredoka, sans-serif; }
+.bientot p { font-size: 18px; line-height: 1.5; }
+.fin { align-items: center; gap: 20px; text-align: center; }
+.fin .rang-mot { display: flex; align-items: flex-end; gap: 10px; }
+.fin .mot { margin-bottom: 80px; }
+
+/* Petites pages (Mentions légales, Vie privée). */
+.texte { max-width: 760px; margin: 0 auto; padding: 56px 24px 88px; display: flex; flex-direction: column; gap: 20px; }
+.texte h2 { font-size: 24px; color: var(--accent-d); margin-top: 16px; }
+.texte ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.texte address { font-style: normal; }
+.choix { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.choix .btn { box-shadow: none; font-size: 20px; }
+.choix [hidden] { display: none; }
+
+/* Pied de page (fond sapin, collines). */
+.pied { position: relative; overflow: hidden; background: var(--accent-d); color: var(--card); padding: 48px 24px 140px; }
+.pied .collines .c1 { fill: var(--accent); }
+.pied-in { position: relative; max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 32px; }
+.pied-in > div { display: flex; flex-direction: column; gap: 10px; }
+.signature { font: 600 18px Fredoka, sans-serif; }
+.pied-liens { font-size: 16px; font-weight: 700; gap: 0 !important; }
+.pied-liens a { color: var(--card); display: inline-flex; align-items: center; min-height: 48px; }
+.pied-in > p { font-size: 16px; line-height: 1.5; max-width: 360px; font-weight: 700; }
+
+/* Téléphone (maquette : 390 px ; lisible dès 360 px). */
+@media (max-width: 700px) {
+  .bloc { padding: 36px 20px; }
+  .entete-in { flex-wrap: nowrap; }
+  .menu { gap: 8px; flex-wrap: nowrap; }
+  .menu .lien, .logo-grand, .vache { display: none; }
+  .menu-btn { display: inline-flex; padding: 10px 14px; }
+  .haut-texte { padding-bottom: 0; }
+  .tels { transform: scale(.62); transform-origin: center top; margin-bottom: -200px; }
+  .rang { position: relative; left: auto; bottom: auto; flex: 1 1 100%; justify-content: center; margin-top: -16px; }
+  .bulle { font-size: 16px; padding: 12px 14px; }
+  .vegan { padding-bottom: 190px; }
+  .rang2 { transform: scale(.6); transform-origin: center bottom; }
+  .question.q30 { flex-direction: column; align-items: flex-start; }
+  .etapes .tel { width: 180px; }
+  .paire { transform: scale(.68); transform-origin: center top; margin-bottom: -150px; }
+  .chat-rang { flex-direction: column; align-items: flex-start; }
+  .chat-rond { --d: 104px; }
+  .chat-rond svg { width: 90px; height: 74px; }
+  .bientot .bloc { padding: 36px 20px; }
+}
+/* Petits téléphones (360 px) : l'en-tête garde le logo, « Menu » et « Essayer » sur une seule ligne. */
+@media (max-width: 380px) {
+  .entete-in { padding: 10px 12px; gap: 8px; }
+  .menu-btn { padding: 10px 12px; }
+  .btn-petit { padding: 10px 18px; }
+}

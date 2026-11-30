@@ -523,7 +523,7 @@ const RETOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.21';
+const VERSION = '0.22';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 const SANS_COMPTE = 'Sans compte, sans e-mail';
@@ -539,7 +539,7 @@ const AVIS = {
   soirs: [7, 14],
   titre: 'Votre avis',
   phrase: 'Votre avis compte : un petit questionnaire ?',
-  note: 'Facultatif, une minute. Vos repas restent sur votre téléphone.',
+  note: 'Facultatif, une minute. Vos enregistrements restent sur votre téléphone.',
   repondre: 'Répondre',
   plusTard: 'Plus tard'
 };
@@ -556,7 +556,7 @@ const MESURES = {
 // MESURES, la visite en premier), par qui, et le choix de ne plus être compté.
 const VIE_PRIVEE = {
   titre: 'Vie privée',
-  phrase: 'Vos repas restent sur votre téléphone. Nous comptons seulement les visites, sans savoir qui vous êtes.',
+  phrase: 'Vos enregistrements restent sur votre téléphone. Nous comptons seulement les visites, sans savoir qui vous êtes.',
   compte: 'Ce qui est compté',
   moments: [
     "Quand vous ouvrez l'app",
