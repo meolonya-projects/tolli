@@ -44,7 +44,6 @@ h1,h2,h3,h4{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.
 .bars .lab{min-height:calc(var(--t-s) * 1.5 + 10px);margin-bottom:4px}.lab>*{white-space:nowrap}.lab span:last-child{color:var(--soft);text-align:right}
 .bar{height:16px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .6s}
 .histo{margin:0 0 12px;padding:8px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:var(--t-s);text-align:center;color:var(--soft)}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.actions .btn small{display:block;font:600 var(--t-s) Nunito;opacity:.85}
 .btn{min-height:52px;border:0;border-radius:18px;font:700 var(--t-m) Fredoka,sans-serif;cursor:pointer;background:var(--accent);color:var(--on-accent);box-shadow:0 4px 0 var(--accent-d);padding:6px 10px}
 .btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 0 var(--line)}
 .btn:active{transform:translateY(2px);box-shadow:none}
@@ -147,20 +146,47 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .heart{position:absolute;width:18px;height:18px;pointer-events:none;animation:floatUp 1.2s ease-out forwards}
 @keyframes floatUp{to{transform:translateY(-70px) scale(1.3);opacity:0}}
 .hint{text-align:center;font-size:var(--t-s);color:var(--soft);margin:2px 0 10px!important}
-.meta{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 10px}
 .pill{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:var(--t-s);font-weight:700}.pill.gold{background:var(--honey-t);border-color:var(--honey);color:var(--ink)}
 /* Humeur (retour du 25/11) : une progression, pas des boutons : 4 petits cœurs et le nom de l'humeur, sur une ligne. */
 .page .humeur{display:flex;align-items:center;justify-content:center;gap:4px;margin:0 0 var(--bloc);color:var(--ink);font:600 var(--t-l) Fredoka,sans-serif}
 .humeur svg{width:22px;height:22px;flex:none}.humeur b{margin-left:8px;font-weight:600}
-/* « Son histoire » : le reste de la fiche, replié ; un toucher sur la ligne l'ouvre. */
-.histoire{margin-top:var(--bloc);border-top:1px solid var(--line)}
-.histoire summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer;list-style:none;font:600 var(--t-m) Fredoka,sans-serif;color:var(--ink)}
-.histoire summary::-webkit-details-marker{display:none}
-.histoire summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--soft);border-bottom:2.5px solid var(--soft);transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .2s}
-.histoire[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
-.histoire summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.histoire .meta{margin-top:4px}
-.jr{list-style:none;padding:0;margin:4px 0 0;font-size:var(--t-s)}.jr li{padding:6px 0;border-bottom:1px solid var(--line)}.jr b{color:var(--soft);font-weight:700;margin-right:6px}
+/* Fiche d'un animal (fiche 23, maquettes validées le 2/12) : des cartes .card aux mêmes bords. L'animal sur son pré (ciel
+   et herbe, ou lagon et sable), ses cœurs et son humeur dessous, Nourrir (sauge plein, le picto de sa nourriture) et
+   Caresser (clair, bordé de rose) ; sa robe et ses trois cartes teintées ; ses amis sur leur pré ; son journal en frise. */
+.card.fa{padding:0;overflow:hidden;box-shadow:0 3px 12px rgba(59,54,45,.06)}.card.fa:first-child{margin-top:4px}
+.fa-pre{display:block;background:linear-gradient(#DDF5EC 0 62%,#BFE6B6 62%)}.fa-pre.mer{background:linear-gradient(#CDEFEA 0 70%,#F1E2B4 70%)}
+.fa-pre .portrait{height:200px;background:none}.fa-pre .portrait svg{width:255px;height:200px}
+.fa-pied{padding:12px 12px 14px;border-top:1px solid var(--line);text-align:center}
+.page .fa-pied .humeur{display:block;margin:0}.fa-pied .humeur span{display:flex;justify-content:center;gap:6px}.fa-pied .humeur svg{width:24px;height:24px}
+.fa-pied .humeur b{display:block;margin:4px 0 0;color:var(--accent-d);font:600 var(--t-l) Fredoka,sans-serif}
+.fa-pied .hint{margin:2px 0 0!important}
+.fa-gestes{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.fa-past{flex:1;max-width:150px;display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px 6px 6px;border-radius:999px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);font:600 var(--t-m) Fredoka,sans-serif;text-align:left;cursor:pointer;box-shadow:0 4px 10px rgba(44,106,58,.25)}
+.fa-past i{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--card)}.fa-past i svg{width:24px;height:24px}
+.fa-past span{line-height:1.15}.fa-past small{display:block;font:700 12px Nunito,sans-serif;white-space:nowrap}
+.fa-past.caresser{background:var(--card);color:#B23A52;border-color:#FFC2CA;box-shadow:0 3px 8px rgba(59,54,45,.10)}.fa-past.caresser i{background:#FFE3E7}.fa-past.caresser i svg{width:20px;height:20px}
+.fa-past:disabled{background:var(--line);border-color:var(--line);color:var(--soft);box-shadow:none;cursor:default}
+.fa-robe{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 60px;border-bottom:1px solid var(--line);font:600 var(--t-m) Fredoka,sans-serif}
+.fa-robe>svg{width:18px;height:18px;flex:none}
+.fa-race{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:48px;height:48px;display:grid;place-items:center;border:0;background:none;padding:0;cursor:pointer}.fa-race svg{width:38px;height:38px}
+.fa-tuiles{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 10px 12px}
+.fa-tuile{display:block;min-height:48px;padding:10px 0 12px;border:0;border-radius:16px;text-align:center;font:inherit;color:var(--ink)}
+.fa-car{background:#E3F5EF;cursor:pointer}.fa-ado{background:#FFE8EC}.fa-lib{background:#FDF1D3}
+.fa-tuile .lb{display:flex;align-items:center;justify-content:center;gap:4px;line-height:18px;font-size:var(--t-xs);font-weight:700;color:var(--soft)}.fa-tuile .lb svg{width:18px;height:18px;flex:none}
+.fa-tuile .pic{display:grid;place-items:center;width:44px;height:44px;margin:6px auto;border-radius:50%;background:rgba(255,253,249,.85)}.fa-tuile .pic svg{width:28px;height:28px}
+.fa-tuile .vl{display:block;margin-top:2px;font:600 15px/1.2 Fredoka,sans-serif}.fa-lib .vl{white-space:nowrap}
+.fa-bulle{position:absolute;left:12px;right:12px;top:calc(100% - 4px);z-index:5;margin:0!important;padding:10px 14px;border-radius:16px;background:var(--card);border:2px solid var(--second);color:var(--ink)!important;font-size:var(--t-s);line-height:1.35;box-shadow:0 8px 22px rgba(59,54,45,.18)}
+.fa-bulle::before{content:"";position:absolute;left:calc(var(--pointe, 50%) - 8px);top:-9px;width:16px;height:16px;box-sizing:border-box;background:var(--card);border-left:2px solid var(--second);border-top:2px solid var(--second);transform:rotate(45deg)}
+.fa:has(.fa-bulle:not([hidden])){overflow:visible}
+.fa-an{display:flex;justify-content:center;margin:-2px 0 12px!important}.fa-an .pill{font-size:var(--t-s);padding:5px 14px}
+.page h4.fa-titre{display:flex;align-items:center;gap:8px;margin:var(--bloc) 0 8px;font-size:var(--t-l)}.fa-titre svg{width:18px;height:18px}
+.fa-amis{display:flex;justify-content:center;gap:10px;padding:14px 12px;flex-wrap:wrap}
+.fa-ami{flex:0 0 calc((100% - 20px) / 3);padding:0;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}
+.fa-ami .fa-pre{aspect-ratio:1;border-radius:18px;border:1px solid var(--line);overflow:hidden;display:grid;place-items:center}.fa-ami svg{width:86%;margin-top:12%}
+.fa-ami b{display:block;margin-top:6px;font:600 var(--t-s) Fredoka,sans-serif;overflow-wrap:anywhere}
+.page .fa-vide{margin:0;padding:14px 16px}
+.fa~.lieuchoix{margin-top:var(--bloc)}
+.jr{list-style:none;margin:0;padding:12px 16px 4px}.jr li{position:relative;padding:0 0 14px 22px}.jr li::before{content:"";position:absolute;left:4px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--second)}.jr li::after{content:"";position:absolute;left:8px;top:18px;bottom:2px;width:2px;background:var(--line)}.jr li:last-child::after{display:none}.jr time{display:block;font-size:var(--t-xs);font-weight:700;color:var(--soft)}.page .jr p{margin:1px 0 0;font-size:var(--t-m);color:var(--ink);line-height:1.35}
 .postcard{background:#fffdf8;padding:12px 12px 16px;border-radius:10px;box-shadow:0 20px 50px -10px #0008;width:100%;transform:rotate(-1.5deg);margin:10px 0 18px}
 .postcard .pic{aspect-ratio:6/5;border-radius:6px;overflow:hidden;background:var(--card)}
 .postcard .pic svg{width:100%;height:100%;display:block}
@@ -214,6 +240,18 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 /* ===== écran du monde (fiche 04) ===== */
 /* Sur le monde, la barre du haut se pose sur la carte : la roue crantée seule, en haut à droite (fiche 17). */
 .haut{display:none}
+.topbar.enseigne{position:relative;z-index:6;pointer-events:none}.topbar.enseigne button{pointer-events:auto}
+.topbar.enseigne h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.page.enseigne{margin-top:calc(-60px - env(safe-area-inset-top,0px))}
+/* Nom de l'animal (fiche 23, maquette I4 du 2/12) : panneau en bois suspendu au haut de l'écran par deux cordes, son
+   centre à 66 px du haut, sous le niveau de Fermer. */
+.fa-enseigne{position:relative;width:max-content;max-width:calc(100% - 64px);margin:calc(40px + env(safe-area-inset-top,0px)) auto 12px;padding:3px 22px 6px;border-radius:12px;border:2px solid #7A4A24;background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 9px,rgba(90,52,22,.18) 9px 10px),linear-gradient(#B27843,#93602F);box-shadow:0 4px 10px rgba(59,54,45,.2);text-align:center}
+.page .fa-enseigne h2{margin:0;white-space:nowrap;overflow:hidden;font:600 28px/1.1 Fredoka,sans-serif;color:#FFF6E6;text-shadow:0 2px 0 #6B3F1E}
+.fa-enseigne::before,.fa-enseigne::after{content:"";position:absolute;top:4px;width:6px;height:6px;border-radius:50%;background:#5E3818;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.fa-enseigne::before{left:3px}.fa-enseigne::after{right:3px}
+.fa-enseigne .cordes{position:absolute;left:0;right:0;bottom:100%;height:200px;pointer-events:none}
+.fa-enseigne .cordes i{position:absolute;bottom:-2px;width:2px;height:100%;background:repeating-linear-gradient(180deg,#8A6440 0 4px,#6E4D2E 4px 6px)}
+.fa-enseigne .cordes i:first-child{left:6px}.fa-enseigne .cordes i:last-child{right:6px}
 .topbar.world{position:absolute;left:0;right:0;top:0;z-index:3;pointer-events:none;display:block;padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
 .topbar.world>.slot,.topbar.world>.mid{display:none}
 .topbar.world .haut{display:flex;justify-content:flex-end;gap:8px}.haut .nav{width:48px;height:48px}
@@ -368,7 +406,7 @@ g.hl{filter:drop-shadow(0 0 3px var(--honey)) drop-shadow(0 0 7px var(--honey));
 .lieu-l b{display:block;font:600 var(--t-m)/1.25 Fredoka,sans-serif}.lieu-l small{color:var(--soft)}
 .lieu-l[aria-current=true],.lieu-l[aria-pressed=true]{border:2px solid var(--second);background:var(--second-t)}
 /* Fiche d'un animal : « Changer de lieu » sous les gestes, puis la liste des lieux (fiche 18). */
-#lieuBtn.wide{margin-top:12px}.actions~.lieux{margin-top:10px}
+
 /* Sous-onglets (fiche 18) : une catégorie dans la catégorie, sous les onglets, répartis sur la largeur ; du texte, un trait sous celui qui est
    choisi ; zones à toucher de 48 px. */
 .sous{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;border-bottom:1px solid var(--line);margin:-2px 0 12px}

@@ -1365,6 +1365,41 @@ const MYSTERY =
 // grand : l'écran d'une nouvelle arrivée (fiche 18) : l'animal deux fois plus grand, cadré au plus près de la cage.
 const ceremony = (t, trap, free, mystery, grand) =>
   `<div class="gift"><svg class="lib${free ? ' free' : ''}${mystery ? ' hide' : ''}${grand ? ' grand' : ''}" id="lib" viewBox="${grand ? '-32 -50 64 56' : '-40 -60 80 66'}"><g>${fireworks()}</g><g class="ani">${ART[t]()}</g>${mystery ? MYSTERY : ''}${trap}</svg></div>`;
+// Pictos de la fiche d'un animal (fiche 23) : un par caractère (clé : TRAITS[].n), un par nourriture (clé de FOOD), et
+// ceux de la fiche (libération, robe, fiche de la race, information). Dessinés sur -12 -12 24 24, couleurs propres.
+const PICTO = {
+  caractere: {
+    gourmandise: '<path d="M-9-1H9A9 9 0 0 1-9-1Z" fill="#F2A57C"/><path d="M-9-1H9" stroke="#D9825A" stroke-width="1.6" stroke-linecap="round"/><path d="M-3-4C-5-6-1-7-3-10M3-4C1-6 5-7 3-10" fill="none" stroke="#B9A58A" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="0" cy="8.6" rx="5" ry="1.2" fill="#D9825A"/>',
+    'curiosité': '<circle cx="-2" cy="-2" r="6.5" fill="#DDF5EC" stroke="#3D8C7A" stroke-width="2.4"/><circle cx="-4" cy="-4" r="1.8" fill="#fff"/><path d="M3 3 9 9" stroke="#3D8C7A" stroke-width="3.4" stroke-linecap="round"/>',
+    'grande sieste': '<path d="M2-9A8.5 8.5 0 1 0 9 3 6.8 6.8 0 0 1 2-9Z" fill="#F6BC34"/><path d="M4-9H8L4-5H8" fill="none" stroke="#7A86C2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    aventure: '<path d="M-11 9-3-4 2 3 5-1 11 9Z" fill="#5FB866"/><path d="M-3-4-5.4 0H-.6Z" fill="#fff"/><path d="M5-1V-10" stroke="#6B6152" stroke-width="1.5" stroke-linecap="round"/><path d="M5-10 10-8.2 5-6.4Z" fill="#F2A57C"/>',
+    'câlins': '<path d="M-2 9C-8 5-10 2-10-1-10-4-8-6-6-6-4.5-6-3-5-2-3.6-1-5 .5-6 2-6 4-6 6-4 6-1 6 2 4 5-2 9Z" fill="#ff7a8a"/><path d="M5 5C2 3 1 1.5 1 0 1-1.5 2-2.6 3.2-2.6 4-2.6 4.6-2.1 5-1.4 5.4-2.1 6-2.6 6.8-2.6 8-2.6 9-1.5 9 0 9 1.5 8 3 5 5Z" fill="#F2A57C" stroke="#FFFDF9" stroke-width="1.4"/>',
+    'rêverie': '<path d="M-7 6A4.5 4.5 0 0 1-7.6-2.9 5.8 5.8 0 0 1 3.4-4.4 4.6 4.6 0 0 1 7.6 6Z" fill="#BFEFE1" stroke="#7FC8B4" stroke-width="1.4"/><path d="M5-11 6.2-8 9.4-7.8 7-5.8 7.8-2.7 5-4.4 2.2-2.7 3-5.8.6-7.8 3.8-8Z" fill="#F6BC34"/>',
+    farces: '<path d="M-9 9-3-6 6 3Z" fill="#F2A57C"/><path d="M-6.5 2.5 1-1.4M-7.8 6 3.6 1" stroke="#FFFDF9" stroke-width="1.4"/><circle cx="4" cy="-8" r="1.6" fill="#5FB866"/><circle cx="9" cy="-4" r="1.6" fill="#ff7a8a"/><circle cx="8.5" cy="-10" r="1.3" fill="#F6BC34"/><path d="M1-3C2-6 4-4 5-7" fill="none" stroke="#7A86C2" stroke-width="1.4" stroke-linecap="round"/>'
+  },
+  nourriture: {
+    graines: '<path d="M0 11V-6" stroke="#C49A4E" stroke-width="1.8" stroke-linecap="round"/><g fill="#E8C27A" stroke="#C49A4E" stroke-width="1"><ellipse cx="-3" cy="-6" rx="2.2" ry="3.4" transform="rotate(-25 -3 -6)"/><ellipse cx="3" cy="-6" rx="2.2" ry="3.4" transform="rotate(25 3 -6)"/><ellipse cx="-3" cy="-1" rx="2.2" ry="3.4" transform="rotate(-25 -3 -1)"/><ellipse cx="3" cy="-1" rx="2.2" ry="3.4" transform="rotate(25 3 -1)"/><ellipse cx="-3" cy="4" rx="2.2" ry="3.4" transform="rotate(-25 -3 4)"/><ellipse cx="3" cy="4" rx="2.2" ry="3.4" transform="rotate(25 3 4)"/><ellipse cx="0" cy="-10" rx="2" ry="3"/></g>',
+    pommes: '<path d="M0-4C-3-7-10-6-10 1-10 7-5 10-2.5 9.4-1 9-1 9 0 9 1 9 1 9 2.5 9.4 5 10 10 7 10 1 10-6 3-7 0-4Z" fill="#ff6b5e"/><path d="M0-4C0-7 .5-8.5 2-10" stroke="#8A6A4A" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M1.5-7.5C4-10.5 8-9.5 8.5-8.5 6-6 3-6.5 1.5-7.5Z" fill="#5FB866"/><ellipse cx="-5" cy="-1" rx="1.6" ry="2.6" fill="#fff" opacity=".45"/>',
+    trefle: '<g transform="translate(0 1.6) scale(.92)"><g fill="#5FB866"><circle cx="-4" cy="-3" r="4"/><circle cx="4" cy="-3" r="4"/><circle cx="0" cy="-8.5" r="4"/><circle cx="0" cy="-4.6" r="3.2"/></g><path d="M0-3C0 0 .5 3 2.5 6" stroke="#3E8E47" stroke-width="2" stroke-linecap="round" fill="none"/></g>',
+    foin: '<circle cx="0" cy="1" r="9.5" fill="#E6CF72" stroke="#C9AE4C" stroke-width="1.3"/><path d="M0 1m-6.5 0a6.5 6.5 0 1 1 6.5 6.5M0 1m-3.5 0a3.5 3.5 0 1 1 3.5 3.5" fill="none" stroke="#B5853A" stroke-width="1.5" stroke-linecap="round"/><path d="M-6-8.5-4-6.5M7-7 5-5.5M9.3 3 7 2.6" stroke="#C9AE4C" stroke-width="1.3" stroke-linecap="round"/>',
+    carottes: '<path d="M-6-3 6-3 0 11Z" fill="#ff9a3c" stroke-linejoin="round" stroke="#ff9a3c" stroke-width="2"/><path d="M-3 1H0M-1.5 5H1" stroke="#E07B22" stroke-width="1.3" stroke-linecap="round"/><path d="M0-3C-1-7-4-9-5-10M0-3C0-7 0-9 0-11M0-3C1-7 4-9 5-10" stroke="#5FB866" stroke-width="2.2" stroke-linecap="round" fill="none"/>',
+    baies: '<g fill="#b05ad9"><circle cx="-4" cy="2" r="4"/><circle cx="4" cy="2" r="4"/><circle cx="0" cy="7" r="4"/></g><g fill="#fff" opacity=".45"><circle cx="-5" cy="0.8" r="1.1"/><circle cx="3" cy="0.8" r="1.1"/></g><path d="M0-2C-1-6-5-8-8-8-6-5-3-3 0-2Z" fill="#5FB866"/><path d="M0-2C1-6 4-9 7-9" stroke="#3E8E47" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
+    pollen: '<g fill="#FFFDF9" stroke="#F2A57C" stroke-width="1.2"><circle cx="0" cy="-6" r="4"/><circle cx="5.7" cy="-1.8" r="4"/><circle cx="3.5" cy="4.9" r="4"/><circle cx="-3.5" cy="4.9" r="4"/><circle cx="-5.7" cy="-1.8" r="4"/></g><circle r="3.6" fill="#ffd34d"/>',
+    flocons: '<g fill="#ffad5c" stroke="#E08A36" stroke-width="1.1"><path d="M-9-2C-8-6-3-6-2-3-3 1-8 1-9-2Z"/><path d="M1-7C3-10 8-9 8-5 6-2 2-3 1-7Z"/><path d="M-3 4C-1 1 4 2 4 6 2 9-2 9-3 4Z"/></g>',
+    microalgues: '<path d="M0-10C4-4 8 0 8 4A8 8 0 0 1-8 4C-8 0-4-4 0-10Z" fill="#DDF5EC" stroke="#7fd8c9" stroke-width="1.4"/><g fill="#5FB866"><circle cx="-3.2" cy="2" r="1.8"/><circle cx="2.6" cy="0" r="1.5"/><circle cx="1" cy="5.6" r="1.9"/><circle cx="4.2" cy="4.4" r="1.2"/><circle cx="-1" cy="-2.6" r="1.2"/></g>',
+    spiruline: '<path d="M-9 4C-9-4 1-6 1 0S-5 4-5 0" fill="none" stroke="#2F8C7A" stroke-width="3" stroke-linecap="round"/><path d="M-1 8C6 9 10 3 8-2S1-4 2 1" fill="none" stroke="#3fa66b" stroke-width="3" stroke-linecap="round"/>',
+    laitue: '<path d="M0 10C-6 8-10 3-9-3-7-1-6-6-3-5-3-9 1-11 2-7 4-10 8-8 7-4 10-3 10 3 6 6 4 9 2 10 0 10Z" fill="#7BCB6E" stroke="#4FA35A" stroke-width="1.3" stroke-linejoin="round"/><path d="M0 10C0 4 1-1 2-6M0 5-4 0M1 2 5-1" fill="none" stroke="#4FA35A" stroke-width="1.2" stroke-linecap="round"/>',
+    algues: '<g transform="scale(.86)"><path d="M-4 11C-8 6 0 3-4-2-6-5-3-8-4-11" stroke="#3fa66b" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M3 11C7 6-1 3 3-1 5-4 2-7 4-10" stroke="#5FB866" stroke-width="3" fill="none" stroke-linecap="round"/></g>'
+  },
+  autres: {
+    pousse: '<path d="M0 8.5V-1" stroke="#B9861A" stroke-width="2.2" stroke-linecap="round"/><path d="M0-1C-1.5-5.5-5-7.5-8.6-7-8.8-3.2-5.4-.6 0-1Z" fill="#B9861A"/><path d="M0-1C1.5-5.5 5-7.5 8.6-7 8.8-3.2 5.4-.6 0-1Z" fill="#B9861A"/>',
+    pelage: '<g fill="#C79A3A"><ellipse cx="-2.8" cy="-1.5" rx="4" ry="3.3"/><ellipse cx="4.2" cy="3.4" rx="2.8" ry="2.3"/><circle cx="3.8" cy="-4.6" r="1.7"/><circle cx="-5" cy="5" r="1.4"/></g>',
+    coeur: '<path d="M0 7.2C-6.2 2.8-8.2-.4-8.2-3.3-8.2-6-6.2-7.8-4.1-7.8-2.5-7.8-1-6.8 0-5.3 1-6.8 2.5-7.8 4.1-7.8 6.2-7.8 8.2-6 8.2-3.3 8.2-.4 6.2 2.8 0 7.2Z" fill="#ff7a8a"/>',
+    livre: '<g stroke="#2C6A3A" stroke-width="1.8" stroke-linejoin="round"><path d="M0-6C-3-8.5-7-8.5-10-7V8C-7 6.5-3 6.5 0 9 3 6.5 7 6.5 10 8V-7C7-8.5 3-8.5 0-6Z" fill="#E3F1E3"/><path d="M0-6V9" fill="none"/></g>',
+    info: '<circle r="10" fill="#FFFDF9" stroke="#C9BFB0" stroke-width="1.4"/><circle cy="-4.4" r="1.6" fill="#6B6152"/><rect x="-1.3" y="-1.6" width="2.6" height="7.4" rx="1.3" fill="#6B6152"/>'
+  }
+};
+const picto = (groupe, k) => `<svg viewBox="-12 -12 24 24" aria-hidden="true">${PICTO[groupe][k] || ''}</svg>`;
 const HEART_PATH = 'M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z';
 // Humeur d'un animal (fiche épurée, retour du 25/11) : un petit cœur plein (étape atteinte) ou vide.
 const coeurHumeur = plein =>

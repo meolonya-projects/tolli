@@ -125,16 +125,16 @@ const SPEC = {
   brebis: { n: 'Brebis', w: 'ferme', fe: 1, food: 'foin', mv: 'walk', re: 'ruminant' },
   saumon: { n: 'Saumon', w: 'lagon', food: 'flocons', mv: 'swim', re: 'poisson' },
   thon: { n: 'Thon', w: 'lagon', food: 'flocons', mv: 'swim', re: 'poisson' },
-  sardine: { n: 'Sardine', w: 'lagon', fe: 1, food: 'plancton', mv: 'swim', re: 'poisson' },
-  maquereau: { n: 'Maquereau', w: 'lagon', food: 'plancton', mv: 'swim', re: 'poisson' },
+  sardine: { n: 'Sardine', w: 'lagon', fe: 1, food: 'spiruline', mv: 'swim', re: 'poisson' },
+  maquereau: { n: 'Maquereau', w: 'lagon', food: 'spiruline', mv: 'swim', re: 'poisson' },
   cabillaud: { n: 'Cabillaud', w: 'lagon', food: 'flocons', mv: 'swim', re: 'poisson' },
   colin: { n: 'Colin', w: 'lagon', food: 'flocons', mv: 'swim', re: 'poisson' },
   sole: { n: 'Sole', w: 'lagon', fe: 1, food: 'flocons', mv: 'floor', re: 'poisson' },
   truite: { n: 'Truite', w: 'lagon', fe: 1, food: 'flocons', mv: 'swim', re: 'poisson' },
-  crevette: { n: 'Crevette', w: 'lagon', fe: 1, food: 'plancton', mv: 'floor', re: 'crustace' },
+  crevette: { n: 'Crevette', w: 'lagon', fe: 1, food: 'laitue', mv: 'floor', re: 'crustace' },
   crabe: { n: 'Crabe', w: 'lagon', food: 'algues', mv: 'floor', re: 'crustace' },
-  moule: { n: 'Moule', w: 'lagon', fe: 1, food: 'plancton', mv: 'still', re: 'coquillage' },
-  huitre: { n: 'Huître', w: 'lagon', fe: 1, food: 'plancton', mv: 'still', re: 'coquillage' },
+  moule: { n: 'Moule', w: 'lagon', fe: 1, food: 'microalgues', mv: 'still', re: 'coquillage' },
+  huitre: { n: 'Huître', w: 'lagon', fe: 1, food: 'microalgues', mv: 'still', re: 'coquillage' },
   poulpe: { n: 'Poulpe', w: 'lagon', food: 'flocons', mv: 'swim', re: 'poulpe' },
   lapin: { n: 'Lapin', w: 'ferme', food: 'carottes', mv: 'walk', re: 'lapin' },
   // vis : visiteur (jamais « sauvage » dans les textes, fiche 14), jamais vendu ; vient comme surprise du soir et reste jusqu'au lendemain (fiche 04).
@@ -142,8 +142,8 @@ const SPEC = {
   oiseau: { n: 'Oiseau', w: 'ferme', food: 'graines', mv: 'fly', vis: 1 },
   abeille: { n: 'Abeille', w: 'ferme', fe: 1, food: 'pollen', mv: 'fly', vis: 1 },
   tortue: { n: 'Tortue de mer', w: 'lagon', fe: 1, food: 'algues', mv: 'swim', vis: 1 },
-  hippo: { n: 'Hippocampe', w: 'lagon', food: 'plancton', mv: 'swim', vis: 1 },
-  etoile: { n: 'Étoile de mer', w: 'lagon', fe: 1, food: 'plancton', mv: 'still', vis: 1 }
+  hippo: { n: 'Hippocampe', w: 'lagon', food: 'microalgues', mv: 'swim', vis: 1 },
+  etoile: { n: 'Étoile de mer', w: 'lagon', fe: 1, food: 'laitue', mv: 'still', vis: 1 }
 };
 // Équivalents réels (docs/sources.md) : kg mangés par animal. Sous-catégorie absente = pas de chiffre réel.
 // Viande : carcasse × part vendue quand connue (porc 95,5 kg × 86 %, bovin 308 × 66 %, ovin 20 × 76 %).
@@ -187,17 +187,20 @@ const YEAR = {
   chevre: [1027 / 365, "jour de lait d'une chèvre", "jours de lait d'une chèvre"],
   brebis: [301 / 365, "jour de lait d'une brebis", "jours de lait d'une brebis"]
 };
+// Nourritures : [nom, prix en pièces] ; leur picto est dans dessin.js (PICTO.nourriture), boutique et fiche d'un animal.
 const FOOD = {
-  graines: ['graines', 3, '#e8c27a'],
-  pommes: ['pommes', 4, '#ff6b5e'],
-  trefle: ['trèfle', 4, '#6fbf63'],
-  foin: ['foin', 4, '#e6cf72'],
-  carottes: ['carottes', 4, '#ff9a3c'],
-  baies: ['baies', 5, '#b05ad9'],
-  pollen: ['pollen', 3, '#ffd34d'],
-  flocons: ['flocons', 3, '#ffad5c'],
-  plancton: ['plancton', 3, '#7fd8c9'],
-  algues: ['algues', 4, '#3fa66b']
+  graines: ['graines', 3],
+  pommes: ['pommes', 4],
+  trefle: ['trèfle', 4],
+  foin: ['foin', 4],
+  carottes: ['carottes', 4],
+  baies: ['baies', 5],
+  pollen: ['pollen', 3],
+  flocons: ['flocons', 3],
+  microalgues: ['micro-algues', 3],
+  spiruline: ['spiruline', 3],
+  laitue: ['laitue de mer', 4],
+  algues: ['algues', 4]
 };
 const FIRST = {
   graines: 'ses premières graines',
@@ -208,7 +211,9 @@ const FIRST = {
   baies: 'ses premières baies',
   pollen: 'son premier pollen',
   flocons: 'ses premiers flocons',
-  plancton: 'son premier plancton',
+  microalgues: 'ses premières micro-algues',
+  spiruline: 'sa première spiruline',
+  laitue: 'sa première laitue de mer',
   algues: 'ses premières algues'
 };
 const DECOR = {
@@ -238,14 +243,15 @@ const DECOR = {
 // de lui à l'arrivée, duree : combien de secondes (sinon CALME.signe) ; pose (dessins de la fiche 14) : dort (couché, yeux
 // au repos), sourit (rêverie), geste (gourmandise : il broute, picore, grignote…), bond (farces). Rythme, en multiples de CALME : rythme.pause (chaque pause), rythme.pas (chaque
 // flânerie), vit (vitesse), pause (en plus, quand il a suivi son caractère : il s'attarde).
+// info : ce que fait ce caractère, dans la bulle de la carte « Caractère » de sa fiche (fiche 23, textes du 2/12).
 const TRAITS = [
-  { n: 'gourmandise', but: 'plante', signe: 'miam', pose: 'geste', pause: 2 },
-  { n: 'curiosité', but: 'decor', signe: '?', rythme: { pause: 0.7, pas: 1.2 } },
-  { n: 'grande sieste', but: 'reste', signe: 'zzz', duree: [10, 15], pose: 'dort', pause: 1.5, rythme: { pause: 1.8 } },
-  { n: 'aventure', but: 'bord', vit: 1.7, rythme: { pause: 0.45, pas: 2 } },
-  { n: 'câlins', but: 'ami', signe: 'coeur', pause: 2.5 },
-  { n: 'rêverie', but: 'reste', signe: 'etoile', duree: [6, 9], pose: 'sourit', pause: 1.5, rythme: { pause: 1.6 } },
-  { n: 'farces', but: 'voisin', pose: 'bond', rythme: { pause: 0.7, pas: 1.2 } }
+  { n: 'gourmandise', info: 'Va grignoter près des plantes, miam !', but: 'plante', signe: 'miam', pose: 'geste', pause: 2 },
+  { n: 'curiosité', info: 'Va voir chaque décor de près.', but: 'decor', signe: '?', rythme: { pause: 0.7, pas: 1.2 } },
+  { n: 'grande sieste', info: 'Fait de longues siestes, zzz…', but: 'reste', signe: 'zzz', duree: [10, 15], pose: 'dort', pause: 1.5, rythme: { pause: 1.8 } },
+  { n: 'aventure', info: 'Trotte jusqu’aux bords du sanctuaire.', but: 'bord', vit: 1.7, rythme: { pause: 0.45, pas: 2 } },
+  { n: 'câlins', info: 'Rejoint ses amis pour un câlin.', but: 'ami', signe: 'coeur', pause: 2.5 },
+  { n: 'rêverie', info: 'Rêvasse en souriant aux étoiles.', but: 'reste', signe: 'etoile', duree: [6, 9], pose: 'sourit', pause: 1.5, rythme: { pause: 1.6 } },
+  { n: 'farces', info: 'Fait des bonds près de ses voisins.', but: 'voisin', pose: 'bond', rythme: { pause: 0.7, pas: 1.2 } }
 ];
 // Part des promenades où l'animal suit son caractère (les autres : une flânerie ou vers un ami) : de temps en temps.
 const TRAIT_P = 0.3;
@@ -523,7 +529,7 @@ const RETOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.22';
+const VERSION = '0.23';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 const SANS_COMPTE = 'Sans compte, sans e-mail';
@@ -765,7 +771,7 @@ const REACTIONS = {
   },
   coquillage: {
     caresse: [["{n} s'entrouvre tout doucement", 'penche'], ['Une petite bulle de joie pour {n}', 'eclat'], ['{n} frémit de bonheur', 'fretille']],
-    repas: [['{n} savoure son plancton avec soin', 'penche'], ['{n} fait des bulles gourmandes', 'eclat'], ['Miam ! {n} se régale en silence', 'fretille']],
+    repas: [['{n} savoure son repas avec soin', 'penche'], ['{n} fait des bulles gourmandes', 'eclat'], ['Miam ! {n} se régale en silence', 'fretille']],
     rare: ['{n} brille comme une perle !', 'eclat']
   },
   poulpe: {
@@ -1581,7 +1587,6 @@ const LIEU = {
 const ARRIVEE = 'Libération et arrivée';
 const NOUVEAU_FOYER = 'Nouveau foyer';
 // Fiche d'un animal (fiche 18) : bouton qui ouvre la liste des sanctuaires où il peut aller vivre.
-const CHANGER_LIEU = 'Changer de lieu';
 const LIEU_NOMS = {
   ferme: [
     'Le Pré Doux',
@@ -1674,10 +1679,22 @@ const LIEUX_TITRE = 'Vos sanctuaires';
 // Fiche du compagnon (fiche 09) : la mission du soir, tant qu'elle n'est pas faite.
 const MISSION_SOIR = 'Mission du soir';
 // Fiche d'un animal (retour du 25/11) : le reste (caractère, amis, journal…) replié derrière ce titre.
-const HISTOIRE = 'Son histoire';
 // Fiche d'un animal (fiche 20) : sous « Caresser » après le câlin du jour (pas dans un sanctuaire complet, où les câlins
 // sont sans limite) ; sous « Nourrir », grisé, quand tous ses cœurs sont remplis.
-const SOINS = { calinRecu: 'Câlin du jour reçu ♥', pleins: 'Tous ses cœurs sont remplis.' };
+const SOINS = { calinRecu: 'Câlin reçu ♥', pleins: 'Cœurs remplis' };
+// Fiche d'un animal (fiche 23, maquettes validées le 2/12) : ses trois cartes, ses amis, son journal.
+const FICHE = {
+  frotter: 'Frottez du doigt pour caresser',
+  caractere: 'Caractère',
+  adore: 'Adore',
+  liberation: 'Libération',
+  adoption: 'Adoption',
+  compagnon: 'Rencontre',
+  race: 'Sa race',
+  amis: 'Amis',
+  sansAmi: "Pas encore d'ami.",
+  journal: 'Journal'
+};
 // Soutien (fiche 09) : page d'attente, son contenu fera l'objet d'une fiche à part.
 const SOUTIEN = { titre: 'Soutien', attente: "Bientôt ici : nos partenaires, des mots doux et les raisons de s'engager." };
 // Un sanctuaire qui a tous ses habitants (fiche 18), dans la liste des lieux et dans Statistiques.

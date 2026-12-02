@@ -987,19 +987,21 @@ function reaction(s, a, geste) {
   }
   return { t: t.replace('{n}', a.name), anim, rare };
 }
-// Caresse : un câlin par jour donne un cœur (fiche 20) ; false si l'animal a déjà eu le sien, sinon sa réaction. Dans un
-// sanctuaire complet, câlins sans limite pour le plaisir : une réaction à chaque fois, sans effet sur les cœurs.
+// Caresse : des câlins à l'infini, une réaction à chaque fois (décision du 2/12) ; seul le premier du jour donne un cœur
+// (fiche 20 ; jamais dans un sanctuaire complet). Rend la réaction, avec premier = true pour le premier câlin du jour.
 // t : l'heure du téléphone (Date.now() par défaut).
 function petAnimal(s, a, t) {
-  const j = aujourdhui(s, t);
-  if (a.lastPet === j && actif(s, a)) return false;
-  a.lastPet = j;
-  if (gagneCoeur(s, a, t)) revoirMission(s, t);
+  const j = aujourdhui(s, t),
+    premier = !(a.lastPet === j && actif(s, a));
+  if (premier) {
+    a.lastPet = j;
+    if (gagneCoeur(s, a, t)) revoirMission(s, t);
+  }
   if (!a.flags.pet) {
     a.flags.pet = 1;
     note(s, a, 'Premier câlin');
   }
-  return reaction(s, a, 'caresse');
+  return Object.assign(reaction(s, a, 'caresse'), { premier });
 }
 // Nourrir : une portion du stock (f) pour un cœur (fiche 20) ; false si le stock est vide ou s'il n'y a plus rien à
 // remplir (aucune portion perdue), sinon sa réaction.

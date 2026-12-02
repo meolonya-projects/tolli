@@ -33,7 +33,7 @@ function boutiqueHtml(k) {
         const f = FOOD[k];
         return objet(
           `data-f="${k}" ${S.coins < f[1] ? 'disabled' : ''}`,
-          `<svg viewBox="-12 -12 24 24" style="width:40px;height:40px"><circle r="9" fill="${f[2]}"/><circle cx="-3" cy="-3" r="2.5" fill="#fff" opacity=".45"/></svg>`,
+          picto('nourriture', k).replace('<svg ', '<svg style="width:40px;height:40px" '),
           cap(f[0]),
           `${coinI}${f[1]} · stock ${S.food[k] || 0}`
         );

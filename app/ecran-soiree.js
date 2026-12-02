@@ -338,7 +338,7 @@ function decouverte(k) {
 // L'écran du nom, juste après la libération (règles §3) ; puis la soirée reprend.
 // « Son foyer : » (fiche 18) puis le lieu, comme dans la liste des lieux (petite image, nom, habitants), d'office le lieu
 // en cours de son monde, et sur sa carte, à droite, « Changer » s'il y a d'autres lieux pour l'accueillir (accueille,
-// regles.js) : la liste (listeLieux) prend la place de la carte ; un toucher choisit et la referme.
+// regles.js) : blocFoyer, commun avec la fiche d'un animal.
 function namePage(k) {
   const w = SPEC[k].w,
     L = accueille(S, w);
@@ -350,21 +350,14 @@ function namePage(k) {
       cls: 'aere',
       must: true,
       html: () =>
-        `<div class="gift grand"><svg viewBox="-24 -34 52 42">${ART[k]()}</svg></div>${nameField(k)}<div class="lieuchoix"><p class="foyer">${SAC.lieu}</p><div class="lieu-l" id="foyerL"><span class="contenu" id="foyerC">${lieuContenu(z)}</span>${
-          L.length > 1 ? `<button class="btn alt" id="lieuBtn" aria-expanded="false">${SAC.changer}</button>` : ''
-        }</div>${L.length > 1 ? listeLieux(z, L) : ''}</div>`,
+        `<div class="gift grand"><svg viewBox="-24 -34 52 42">${ART[k]()}</svg></div>${nameField(k)}${blocFoyer(z, L)}`,
       foot: () => `<button class="btn wide" id="wel">Suivant</button>`,
       bind: () => {
         bindName();
-        if (L.length > 1)
-          bindListeLieux(
-            'lieuBtn',
-            i => {
-              z = i;
-              $('foyerC').innerHTML = lieuContenu(z);
-            },
-            'foyerL'
-          );
+        bindFoyer(i => {
+          z = i;
+          $('foyerC').innerHTML = lieuContenu(z);
+        });
         $('wel').onclick = () => {
           const name = takeName();
           if (!name) return;

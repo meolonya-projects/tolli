@@ -154,6 +154,10 @@ function chrome() {
   $('page').hidden = !on;
   if (!on) $('pgFoot').hidden = true;
   $('bar').classList.toggle('world', !on);
+  // Enseigne (fiche 23) : la page passe sous la barre du haut, qui ne garde que Retour et Fermer ; le titre reste lu.
+  const ens = on && !!p.enseigne;
+  $('bar').classList.toggle('enseigne', ens);
+  $('page').classList.toggle('enseigne', ens);
   $('dock').classList.toggle('world', !on);
   $('tabbar').hidden = on && !sec;
   const cur = on ? sec && pages[0].sec : 'monde';

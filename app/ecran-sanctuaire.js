@@ -45,6 +45,18 @@ function bindListeLieux(id, choisi, cache) {
       })
   );
 }
+// « Son foyer : » (fiche 18 ; écran du nom et fiche d'un animal, fiche 23) : le lieu z comme dans la liste des lieux
+// (petite image, nom, habitants) et, à droite sur sa carte, « Changer » s'il y a d'autres lieux possibles dans L ; la
+// liste prend alors la place de la carte, un toucher choisit (choisi(i), bindFoyer).
+const blocFoyer = (z, L) => {
+  const autres = L.some(i => i !== z);
+  return `<div class="lieuchoix"><p class="foyer">${SAC.lieu}</p><div class="lieu-l" id="foyerL"><span class="contenu" id="foyerC">${lieuContenu(z)}</span>${
+    autres ? `<button class="btn alt" id="lieuBtn" aria-expanded="false">${SAC.changer}</button>` : ''
+  }</div>${autres ? listeLieux(z, L) : ''}</div>`;
+};
+function bindFoyer(choisi) {
+  if ($('lieuBtn')) bindListeLieux('lieuBtn', choisi, 'foyerL');
+}
 // Les lieux du monde w (fiche 18), sanctuaires compris, ouverte depuis la bascule : un moment à part. Un toucher affiche le
 // lieu sur la carte, avec tout ce qu'a le lieu en cours (voirLieu, monde.js).
 function lieux(w) {

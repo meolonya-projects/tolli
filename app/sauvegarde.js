@@ -51,6 +51,11 @@ function upgrade(o, t) {
     a.soins = Math.max(0, moodIx(a.mood == null ? 20 : a.mood) - amitie(a));
     a.soinsT = heureJeu(s, t);
   });
+  // Nourritures de la mer (fiche 23, 2/12) : le plancton devient les micro-algues, le stock suit (rien n'est perdu).
+  if (estObjet(s.food) && 'plancton' in s.food) {
+    s.food.microalgues = (+s.food.microalgues || 0) + (+s.food.plancton || 0);
+    delete s.food.plancton;
+  }
   return s;
 }
 // Fiche 06 (v7) : les « jours de jeu » (s.days) deviennent des dates. Le dernier soir enregistré = aujourd'hui (si la
