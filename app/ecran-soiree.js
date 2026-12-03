@@ -123,7 +123,7 @@ function soireeSuite() {
   const e = soireeEtape(S);
   if (!e) return;
   pages.length = 0;
-  page(e.t === 'animal' ? decouverte(e.k) : e.t === 'lagon' ? lagonParty() : jaugesPage());
+  page(e.t === 'animal' ? decouverte(arrivee(e)) : e.t === 'lagon' ? lagonParty() : jaugesPage());
 }
 // Soirée en cours (app rouverte, ou page du jour fermée après le rattrapage d'hier) : elle reprend où elle en était.
 function soireeReprend() {
@@ -232,7 +232,7 @@ function reussitePage() {
     must: true,
     html: () => `<div class="seq">${say(merci)}</div>${
       L.length
-        ? `<div class="sauves">${L.map(a => `<div class="sauve seq"><svg viewBox="-24 -34 52 42">${ART[a.k]()}</svg><b>${esc(a.name)}</b></div>`).join('')}</div>`
+        ? `<div class="sauves">${L.map(a => `<div class="sauve seq"><svg viewBox="-24 -34 52 42">${artOf(arrivee(a))}</svg><b>${esc(a.name)}</b></div>`).join('')}</div>`
         : ''
     }<ul class="gains">${Object.entries(R.pieces)
       .filter(([k, n]) => n && k !== 'sanct')
@@ -306,16 +306,17 @@ const aide = () =>
   page({ title: 'Comment ça marche', html: () => `<ul class="aide">${AIDE.map(t => `<li>${phrases(t)}</li>`).join('')}</ul>` });
 // Découverte : cage « ? » (filet pour un animal marin), « Libérer », révélation, puis l'écran du nom.
 // « Animations rapides » (Réglages → Test) : la découverte s'ouvre déjà révélée, un toucher sur « Suivant » suffit.
-function decouverte(k) {
-  const sp = SPEC[k],
+// a : l'arrivée, lue comme un animal (arrivee, regles.js : espèce, membre et robe tirés).
+function decouverte(a) {
+  const sp = SPEC[a.t],
     sea = sp.w === 'lagon',
     vu = !!S.rapide;
   return {
     title: 'Une nouvelle arrivée',
     cls: 'aere',
     must: true,
-    html: () => `<div id="before"${vu ? ' style="visibility:hidden"' : ''}><h3>Vous avez sauvé un animal !</h3><p>Libérez-le pour l'accueillir.</p></div>${ceremony(k, sea ? net() : cage(), vu, !vu, true)}
- <p class="later congrats${vu ? ' on' : ''}" id="after">C'est ${nomMembre(k)} !</p>`,
+    html: () => `<div id="before"${vu ? ' style="visibility:hidden"' : ''}><h3>Vous avez sauvé un animal !</h3><p>Libérez-le pour l'accueillir.</p></div>${ceremony(a, sea ? net() : cage(), vu, !vu, true)}
+ <p class="later congrats${vu ? ' on' : ''}" id="after">C'est ${nomMembre(a)} !</p>`,
     foot: () =>
       `<button class="btn wide" id="free"${vu ? ' hidden' : ''}>Libérer</button><button class="btn wide" id="next"${vu ? '' : ' hidden'}>Suivant</button>`,
     bind: () => {
@@ -331,7 +332,7 @@ function decouverte(k) {
           reducedMotion() ? 100 : 2100
         );
       };
-      $('next').onclick = () => namePage(k);
+      $('next').onclick = () => namePage(a);
     }
   };
 }
@@ -339,8 +340,8 @@ function decouverte(k) {
 // « Son foyer : » (fiche 18) puis le lieu, comme dans la liste des lieux (petite image, nom, habitants), d'office le lieu
 // en cours de son monde, et sur sa carte, à droite, « Changer » s'il y a d'autres lieux pour l'accueillir (accueille,
 // regles.js) : blocFoyer, commun avec la fiche d'un animal.
-function namePage(k) {
-  const w = SPEC[k].w,
+function namePage(a) {
+  const w = SPEC[a.t].w,
     L = accueille(S, w);
   let z = S.zone[w];
   proposeLieu(S, z);
@@ -350,7 +351,7 @@ function namePage(k) {
       cls: 'aere',
       must: true,
       html: () =>
-        `<div class="gift grand"><svg viewBox="-24 -34 52 42">${ART[k]()}</svg></div>${nameField(k)}${blocFoyer(z, L)}`,
+        `<div class="gift grand"><svg viewBox="-24 -34 52 42">${artOf(a)}</svg></div>${nameField(a.t)}${blocFoyer(z, L)}`,
       foot: () => `<button class="btn wide" id="wel">Suivant</button>`,
       bind: () => {
         bindName();
@@ -391,7 +392,7 @@ function lagonParty() {
     title: LIEU.mer,
     cls: 'aere',
     must: true,
-    html: () => `${ceremony('saumon', '', true)}<p class="congrats">${LAGON_OPEN}</p>`,
+    html: () => `${ceremony({ t: 'saumon' }, '', true)}<p class="congrats">${LAGON_OPEN}</p>`,
     foot: () => `<button class="btn wide" id="fete">Découvrir</button>`,
     bind: () =>
       ($('fete').onclick = () =>

@@ -120,8 +120,16 @@ const hasSea = animals => animals.some(a => !a.comp && SPEC[a.t] && SPEC[a.t].w 
 // part = part de journée évitée (1 = un soir entier ; n = n soirs).
 const estDay = (c, part) => Object.fromEntries(c.subs.map(b => [b.k, ((FAVG[c.k] * b.w) / 7) * part]));
 const catOf = k => CATS.find(c => c.k === k);
-// Catégorie d'une espèce (anciennes sauvegardes : animaux en attente sans catégorie).
-const catDe = t => (CATS.find(c => c.subs.some(b => b.sp.includes(t))) || CATS[0]).k;
+// Catégorie d'une espèce (anciennes sauvegardes : animaux en attente sans catégorie ; album) : celle de sa première ligne
+// courante (le canard reste un carné, même avec la ligne rare « Œufs de cane ou d'oie »).
+const catDe = t =>
+  (
+    CATS.find(c => lignesCourantes(c).some(b => b.sp.includes(t))) ||
+    CATS.find(c => c.subs.some(b => b.sp.includes(t))) ||
+    CATS[0]
+  ).k;
+// Les lignes courantes d'une catégorie (sans les « Plus rares », montrées avec le nouvel écran des habitudes, partie B).
+const lignesCourantes = c => c.subs.filter(b => !b.rare);
 const unitOf = k => catOf(k).unit;
 // Monde des animaux d'une catégorie (celui de sa première espèce).
 const mondeCat = k => SPEC[catOf(k).subs[0].sp[0]].w;
@@ -146,7 +154,18 @@ const fRef = (s, k) => Math.min(WEEK, Math.max(catTotal(k, s.base), FAVG[k]));
 // Sous-catégories qui peuvent donner un animal : celles de l'habitude, sinon (catégorie déjà abandonnée) celles du
 // repère (habitudes moyennes en France).
 const pool = (s, c) =>
-  stillEats(s, c.k) ? c.subs.filter(b => s.base[b.k] > 0).map(b => [b, s.base[b.k]]) : c.subs.map(b => [b, b.w]);
+  stillEats(s, c.k)
+    ? c.subs.filter(b => s.base[b.k] > 0).map(b => [b, s.base[b.k]])
+    : c.subs.filter(b => b.w > 0).map(b => [b, b.w]);
+// Ligne d'où vient l'animal d'une jauge pleine (specs/01) : tirée selon les parts évitées (L : [[ligne, poids]]) parmi
+// les lignes dont une espèce est sortie (COLLECTION) ; sinon parmi les autres lignes déclarées sorties de la catégorie
+// (P), sinon parmi celles du repère des habitudes moyennes en France. Une ligne pas encore sortie remplit la jauge
+// comme les autres ; son espèce entre d'elle-même dans le tirage à sa sortie.
+const sortieL = ([b, w]) => w > 0 && b.sp.some(especeSortie);
+const ligneTiree = (c, L, P) => {
+  const choix = [L, P, c.subs.map(b => [b, b.w])].map(x => x.filter(sortieL)).find(x => x.length);
+  return weighted(choix);
+};
 const comp = s => s.animals.find(a => a.comp);
 /* ================= zones (fiche 05) ================= */
 // s.zones : toutes les zones ouvertes, dans l'ordre ; s.zone[monde] : l'indice de la zone en cours de chaque monde.
@@ -248,8 +267,8 @@ function presqueSanctuaire(s, w) {
 // Boutons de test : la zone en cours du monde w reçoit des animaux (espèces de ses habitudes) jusqu'à n habitants.
 function remplirLieu(s, w, n) {
   const i = s.zone[w],
-    ks = CATS.flatMap(c => pool(s, c).flatMap(([b]) => b.sp)).filter(k => SPEC[k].w === w),
-    l = ks.length ? ks : Object.keys(SPEC).filter(k => SPEC[k].w === w && !SPEC[k].vis && !SPEC[k].comp);
+    ks = CATS.flatMap(c => pool(s, c).flatMap(([b]) => b.sp)).filter(k => especeSortie(k) && SPEC[k].w === w),
+    l = ks.length ? ks : Object.keys(MEMBRES).filter(k => especeSortie(k) && SPEC[k].w === w);
   while (peuple(s, i) < n) {
     const k = pickOne(l),
       [x, y] = spot(SPEC[k].mv, w);
@@ -418,7 +437,8 @@ function nextPal(n) {
 }
 const shownOf = (s, k) => Math.max(0, Math.min(effortOf(s, k), s.shown[k] || 0));
 /* ================= tamagotchi ================= */
-// a.robe : facultatif (indice dans ROBES, data.js ; absent : la robe par défaut, fiche 14), rien à créer ni à migrer.
+// a.m, a.robe : facultatifs (membre dessiné, MEMBRES, et indice dans ROBES, data.js, tirés à l'arrivée ; absents : le
+// membre et la robe par défaut de son espèce, pour un animal arrivé avant la collection), rien à créer ni à migrer.
 function mk(s, a) {
   if (a.day == null) a.day = aujourdhui(s);
   if (a.trait == null) a.trait = TRAITS.indexOf(pickOne(TRAITS));
@@ -569,7 +589,7 @@ function day(s, meals, veille, t) {
     for (const b of c.subs) {
       const v = ((s.base[b.k] || 0) / 7) * part;
       avoidedToday[b.k] = v;
-      s.tot[b.k] += v;
+      s.tot[b.k] = (s.tot[b.k] || 0) + v;
     }
     {
       const e = estDay(c, part);
@@ -579,17 +599,17 @@ function day(s, meals, veille, t) {
       tw = P.reduce((a, [, w]) => a + w, 0);
     s.acc[c.k] = Math.max(DEBT, s.acc[c.k] + part - (WEEK - fRef(s, c.k)) / WEEK);
     s.shown[c.k] = Math.max(s.shown[c.k] || 0, s.acc[c.k]);
-    if (m && tw) P.forEach(([b, w]) => (s.since[b.k] += (w / tw) * part));
-    const PP = P;
+    if (m && tw) P.forEach(([b, w]) => (s.since[b.k] = (s.since[b.k] || 0) + (w / tw) * part));
     while (s.acc[c.k] >= effortOf(s, c.k) - 1e-6) {
       const U = effortOf(s, c.k);
       s.acc[c.k] -= U;
       s.shown[c.k] = Math.max(s.acc[c.k], s.shown[c.k] - U, 0);
-      const avoided = PP.filter(([b]) => s.since[b.k] > 0),
-        pl = avoided.length ? avoided : PP,
+      const avoided = P.filter(([b]) => s.since[b.k] > 0),
+        pl = avoided.length ? avoided : P,
         sw = pl.reduce((a, [b]) => a + s.since[b.k], 0);
-      const pick = weighted(pl.map(([b]) => [b, s.since[b.k]]));
-      arrivals.push({ k: pickOne(pick.sp), c: c.k });
+      const pick = ligneTiree(c, pl.map(([b]) => [b, s.since[b.k]]), P);
+      const k = pickOne(pick.sp.filter(especeSortie));
+      arrivals.push({ k, c: c.k, ...tirage(s, k, ((s.soiree && s.soiree.ani) || []).concat(arrivals).map(arrivee)) });
       pl.forEach(([b]) => (s.since[b.k] = sw > U ? s.since[b.k] * (1 - U / sw) : 0));
       if (mondeCat(c.k) === 'ferme') {
         s.arrivees = (s.arrivees || []).filter(d => d > j - RALENTI.fenetre).concat(j);
@@ -692,7 +712,7 @@ function soireeEtapes(s) {
   for (const c of CATS) {
     let de = R.de[c.k];
     for (const x of R.ani.filter(x => x.c === c.k)) {
-      E.push({ t: 'jauge', c: c.k, de, a: 100 }, { t: 'animal', k: x.k });
+      E.push({ t: 'jauge', c: c.k, de, a: 100 }, { t: 'animal', k: x.k, m: x.m, robe: x.robe });
       const w = SPEC[x.k].w;
       if (!mer && w === 'lagon') E.push({ t: 'lagon' });
       mer = mer || w === 'lagon';
@@ -717,11 +737,11 @@ const soireeAvance = s => s.soiree.i++;
 // pour l'écran de réussite. S'il complète le lieu en cours, c'est sa fête : les animaux suivants vont dans le nouveau
 // lieu (arriveeDans).
 function soireeLibere(s, name, z) {
-  const k = soireeEtape(s).k;
-  freeAnimal(s, k, name, z);
+  const e = soireeEtape(s);
+  freeAnimal(s, e.k, name, z, e);
   arriveeDans(s, s.animals[s.animals.length - 1].z);
   s.soiree.pieces.libre += COINS.libre;
-  s.soiree.libres.push({ k, name });
+  s.soiree.libres.push({ k: e.k, m: e.m, robe: e.robe, name });
   soireeAvance(s);
 }
 // Pièces gagnées pendant la soirée (le détail de l'écran de réussite, additionné).
@@ -989,6 +1009,16 @@ function setTotal(s, k, v) {
   split(s);
 }
 const setSub = (s, id, v) => (s.base[id] = Math.max(0, Math.min(21, v)));
+// Consommations rares (specs/01 ; FREQUENCES_RARES, data.js) : une fréquence [x, 'mois' | 'an'] en portions par semaine ;
+// les crans du compteur (0, les fréquences de la plus rare à la plus courante, puis 1, 2, 3… jusqu'à max) ; le cran
+// suivant (sens +1) ou précédent (−1) d'une valeur ; la fréquence rare d'une valeur (null : une valeur par semaine).
+const parSemaine = ([x, par]) => x * PAR_SEMAINE[par];
+const crans = max => [0, ...FREQUENCES_RARES.map(parSemaine).reverse(), ...Array.from({ length: max }, (_, i) => i + 1)];
+const cranSuivant = (v, sens, max = 21) => {
+  const C = crans(max);
+  return sens > 0 ? (C.find(x => x > v + 1e-9) ?? C[C.length - 1]) : (C.filter(x => x < v - 1e-9).pop() ?? 0);
+};
+const frequenceRare = v => FREQUENCES_RARES.find(f => Math.abs(parSemaine(f) - v) < 1e-9) || null;
 // Caresse : un câlin compté par jour ; false si l'animal a déjà eu le sien.
 // Réaction à une caresse ou à un repas (fiche 13) : une des 3 de son groupe (REACTIONS, data.js), ou, rarement, la rare,
 // notée dans son journal la première fois. { t: texte avec le nom, anim, rare }.
@@ -1068,26 +1098,95 @@ const sacContenu = (s, w = s.world, premier = s.zone[w]) => ({
     .filter(l => l.decors.length && s.zones[l.i].w === w)
     .sort((a, b) => (b.i === premier) - (a.i === premier))
 });
-// Libérer un animal découvert (espèce k) : il rejoint son monde, qu'on va voir ; true s'il ouvre le lagon. Il vit dans
-// le lieu z s'il peut l'accueillir (essai du sac, accueille), sinon dans le lieu en cours de son monde.
-function freeAnimal(s, k, name, z) {
+// Libérer un animal découvert (espèce k ; tire : son membre m et sa robe, tirés à son arrivée, facultatifs) : il rejoint
+// son monde, qu'on va voir ; true s'il ouvre le lagon. Il vit dans le lieu z s'il peut l'accueillir (essai du sac,
+// accueille), sinon dans le lieu en cours de son monde.
+function freeAnimal(s, k, name, z, tire = {}) {
   const sp = SPEC[k];
   const [x, y] = spot(sp.mv, sp.w);
   if (!accueille(s, sp.w).includes(z)) z = s.zone[sp.w];
-  s.animals.push(mk(s, { id: s.id++, t: k, name, x, y, day: aujourdhui(s), saved: true, z }));
+  const a = { id: s.id++, t: k, name, x, y, day: aujourdhui(s), saved: true, z };
+  if (tire.m) Object.assign(a, { m: tire.m, robe: tire.robe });
+  s.animals.push(mk(s, a));
   s.coins += COINS.libre;
   const opens = sp.w === 'lagon' && !s.lagon;
   if (opens) s.lagon = true;
   if (s.world !== sp.w) s.world = sp.w;
   return opens;
 }
+/* ================= collection (fiche 01, temps 2) ================= */
+// Ce qui est sorti (COLLECTION, data.js) : une espèce est sortie dès qu'une de ses robes l'est.
+const robesSorties = e => COLLECTION.filter(r => r.e === e && r.sortie);
+const especeSortie = e => robesSorties(e).length > 0;
+// Les robes dessinées d'une espèce (ROBES, data.js) : celles de sa famille de dessin, celle de son premier membre si
+// l'espèce n'a pas le même nom (colin → merlu). a.robe est un indice dans cette liste.
+const robesDe = e => ROBES[e] || ROBES[MEMBRES[e][0]];
+const indiceRobe = r => robesDe(r.e).findIndex(x => x.n === r.n);
+// Membre dessiné d'un animal (ou d'une arrivée { t, m }) : m, tiré à l'arrivée ; sinon, pour un animal arrivé avant la
+// collection, le membre par défaut de son espèce (ALIAS) ou l'espèce elle-même (« veau », « brebis »).
+const membreDe = a => a.m || ALIAS[a.t] || a.t;
+// Espèce d'un animal dans la collection : celle dont il est membre (un ancien veau est de la famille de la vache).
+const especeDe = a => Object.keys(MEMBRES).find(e => MEMBRES[e].includes(membreDe(a))) || a.t;
+// Les vignettes de l'album, dans l'ordre des numéros (numéro = rang + 1) : chaque robe avec tous ses membres.
+const VIGNETTES = COLLECTION.flatMap(r => MEMBRES[r.e].map(m => ({ r, m })));
+// Numéro de la vignette d'un animal (son espèce, son membre, sa robe ; robe par défaut sans a.robe), ou null s'il n'en a
+// pas (compagnon, ancienne adoption d'une espèce hors de la collection).
+const vignetteDe = a => {
+  const e = especeDe(a),
+    R = MEMBRES[e] && robesDe(e)[a.robe || 0],
+    i = R ? VIGNETTES.findIndex(v => v.r.e === e && v.r.n === R.n && v.m === membreDe(a)) : -1;
+  return i < 0 ? null : i + 1;
+};
+// Une arrivée de la soirée ({ k, m, robe }) lue comme un animal ({ t, m, robe }) : même dessin, même vignette.
+const arrivee = x => ({ t: x.k, m: x.m, robe: x.robe });
+// Jour d'inscription : l'arrivée du compagnon, choisi à l'accueil (sinon aujourd'hui). Jour d'une date 'AAAA-MM-JJ'
+// (même numérotation qu'aujourdhui).
+const inscription = s => (s.animals.find(isComp) || { day: aujourdhui(s) }).day;
+const jourDate = d => Math.round(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5);
+// Une robe déjà trouvée : un animal accueilli, ou une arrivée qui attend son nom (deja : [{ t, m, robe }]), la porte.
+const trouvee = (s, r, deja) =>
+  s.animals.concat(deja).some(a => especeDe(a) === r.e && (robesDe(r.e)[a.robe || 0] || {}).n === r.n);
+// Tirage d'une arrivée de l'espèce e (specs/01, « Rareté et tirage ») : son membre au hasard, à chances égales ; sa robe
+// par la garantie légendaire, sinon la garantie rare, sinon le coup de pouce d'une robe sortie après l'inscription et
+// jamais trouvée (une chance sur quatre chacune), sinon le niveau (NIVEAUX) puis une robe sortie de ce niveau au hasard,
+// cases déjà remplies comprises (la courante si le niveau n'a encore aucune robe sortie). Rien ne dépend de ce qui a été
+// mangé. Compteurs des garanties : s.garanties (facultatif ; { rare : arrivées de suite sans rare ni légendaire, leg :
+// { espèce : animaux sans légendaire depuis la sortie de sa légendaire } }). Rend { m, robe } (robe : indice, robesDe).
+function tirage(s, e, deja = []) {
+  const R = robesSorties(e),
+    du = niv => R.filter(r => r.niv === niv),
+    G = Object.assign({ rare: 0, leg: {} }, s.garanties),
+    leg = du('l').length > 0,
+    pouce = R.filter(r => typeof r.sortie === 'string' && jourDate(r.sortie) > inscription(s) && !trouvee(s, r, deja));
+  let robe =
+    leg && (G.leg[e] || 0) >= GARANTIE.legendaire
+      ? pickOne(du('l'))
+      : G.rare >= GARANTIE.rare && du('r').length
+        ? pickOne(du('r'))
+        : pouce.find(() => Math.random() < GARANTIE.pouce);
+  if (!robe) {
+    const niv = weighted(Object.entries(NIVEAUX));
+    robe = pickOne([du(niv), du('c'), R].find(x => x.length));
+  }
+  G.rare = 'rl'.includes(robe.niv) ? 0 : G.rare + 1;
+  if (leg) G.leg = Object.assign({}, G.leg, { [e]: robe.niv === 'l' ? 0 : (G.leg[e] || 0) + 1 });
+  s.garanties = G;
+  return { m: pickOne(MEMBRES[e]), robe: indiceRobe(robe) };
+}
 /* ================= album (Animaux) ================= */
 // Album (fiche 05) : une seule liste, dans l'ordre des catégories, des espèces qu'on peut obtenir (sous-catégories du
 // tirage, pool) et de celles déjà sauvées, chacune une fois ; pour chacune, ses animaux sauvés (aucun : à découvrir).
+// Un animal y est rangé avec sa famille (un ancien veau avec les vaches, especeDe).
 const album = s => {
   const sauves = s.animals.filter(a => a.saved),
-    ks = new Set(CATS.flatMap(c => pool(s, c).flatMap(([b]) => b.sp).concat(sauves.filter(a => catDe(a.t) === c.k).map(a => a.t))));
-  return [...ks].map(k => ({ k, animaux: sauves.filter(a => a.t === k) }));
+    ks = new Set(
+      CATS.flatMap(c =>
+        pool(s, c)
+          .flatMap(([b]) => b.sp.filter(especeSortie))
+          .concat(sauves.filter(a => catDe(especeDe(a)) === c.k).map(especeDe))
+      )
+    );
+  return [...ks].map(k => ({ k, animaux: sauves.filter(a => especeDe(a) === k) }));
 };
 /* ================= stats ================= */
 function imp(o) {

@@ -137,7 +137,7 @@ function bindSteps(p) {
         const id = b.dataset.s,
           d = +b.dataset.d,
           s = SUBS[id];
-        if (s && catOf(s.cat).subs.length > 1 && S.mode[s.cat] === 'd') setSub(S, id, S.base[id] + d);
+        if (s && lignesCourantes(catOf(s.cat)).length > 1 && S.mode[s.cat] === 'd') setSub(S, id, S.base[id] + d);
         else setTotal(S, id, S.total[id] + d);
         redraw(p);
       })
@@ -157,7 +157,7 @@ function habitsPage(draft) {
        : S.mode[c.k] === 'd'
          ? `<div class="step"><span>Détaillé<br><small class="soft">${c.u}</small></span><span class="tot">total ${fmt(catTotal(c.k, S.base), 1)}</span></div><button class="link" data-det="${c.k}">Détail</button> · <button class="link" data-simple="${c.k}">Total simple</button>`
          : stepper(c.k, S.total[c.k], 'Combien ?', c.u) +
-           (c.subs.length > 1 ? `<button class="link" data-det="${c.k}">Détailler</button>` : '')
+           (lignesCourantes(c).length > 1 ? `<button class="link" data-det="${c.k}">Détailler</button>` : '')
    }</div>`;
       }).join('')}`,
     foot: () => `<button class="btn wide" id="go">Suivant</button>`,
@@ -216,7 +216,7 @@ function habitDetail(k) {
     title: c.l,
     close: false,
     html: () =>
-      `<p>Combien par semaine ?</p><div class="sub">${c.subs.map(b => stepper(b.k, S.base[b.k], b.l)).join('')}</div><p class="tot">Total : ${fmt(catTotal(k, S.base), 1)} ${c.uu} par semaine</p>`,
+      `<p>Combien par semaine ?</p><div class="sub">${lignesCourantes(c).map(b => stepper(b.k, S.base[b.k], b.l)).join('')}</div><p class="tot">Total : ${fmt(catTotal(k, S.base), 1)} ${c.uu} par semaine</p>`,
     foot: () => `<button class="btn wide" id="detOk">C'est noté</button>`,
     bind: () => {
       bindSteps(p);

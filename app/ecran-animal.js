@@ -60,7 +60,7 @@ function info(id) {
         m = coeurs(S, a) - 1,
         plein = comble(S, a),
         calin = actif(S, a) && a.lastPet === aujourdhui(S),
-        robe = robeDe(a.t, a.robe),
+        robe = robeAnimal(a),
         friends = a.friends.map(i => S.animals.find(x => x.id == i)).filter(Boolean),
         mer = x => SPEC[x.t].w === 'lagon' || (isComp(x) && scaphandre(S)),
         tuile = (cls, lb, pic, v, bouton) =>
@@ -109,7 +109,7 @@ function info(id) {
       };
       // Un ami touché : sa fiche, par-dessus (« Retour » ramène ici).
       document.querySelectorAll('#pgBody [data-ami]').forEach(b => (b.onclick = () => info(+b.dataset.ami)));
-      if ($('raceB')) $('raceB').onclick = () => page({ title: FICHE.race, html: () => `<h3>${nomRobe(a)}</h3><p>${esc(robeDe(a.t, a.robe).d)}</p>` });
+      if ($('raceB')) $('raceB').onclick = () => page({ title: FICHE.race, html: () => `<h3>${nomRobe(a)}</h3><p>${esc(robeAnimal(a).d)}</p>` });
       let dist = 0,
         lx = null,
         ly = null,

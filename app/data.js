@@ -17,6 +17,11 @@ const KG = {
   fromage: [23.88, 5605, 88]
 };
 // Ordre des catégories, partout (jauges, bilan, stats, soirée) : œufs, laitiers, viande, poisson (règles §2).
+// subs : les lignes de l'inscription (specs/01) ; sp : les espèces où mène la ligne (une espèce sortie de la ligne, au
+// hasard ; une espèce pas encore sortie, COLLECTION, y entre d'elle-même à sa sortie) ; w : part de la ligne dans un
+// total simple (repère des habitudes moyennes en France compris) ; f : chiffres réels (KG ; null = pas de source, pas de
+// chiffre) ; rare : ligne « Plus rares » (toutes les espèces du catalogue), sans part dans un total simple, montrée avec
+// le nouvel écran des habitudes (fiche 01, partie B).
 const CATS = [
   {
     k: 'oeufs',
@@ -30,7 +35,12 @@ const CATS = [
     u: 'œufs par semaine',
     uu: 'œufs',
     def: 6,
-    subs: [{ k: 'oeufs', l: 'Œufs', kg: 0.06, f: 'oeuf', sp: ['poule'], w: 1 }]
+    subs: [
+      { k: 'oeufs', l: 'Œufs', kg: 0.06, f: 'oeuf', sp: ['poule'], w: 1 },
+      { k: 'oeufcaille', l: 'Œufs de caille', kg: 0.06, f: null, sp: ['caille'], w: 0, rare: 1 },
+      { k: 'oeufcane', l: 'Œufs de cane ou d\'oie', kg: 0.06, f: null, sp: ['canard', 'oie'], w: 0, rare: 1 },
+      { k: 'oeufautruche', l: 'Œufs d\'autruche', kg: 0.06, f: null, sp: ['autruche'], w: 0, rare: 1 }
+    ]
   },
   {
     k: 'laitiers',
@@ -55,7 +65,8 @@ const CATS = [
       },
       { k: 'fromvache', l: 'Fromage de vache', kg: 0.03, f: 'fromage', sp: ['vache'], w: 0.45, milk: 0.27 },
       { k: 'chevre', l: 'Lait et fromage de chèvre', kg: 0.03, f: 'fromage', sp: ['chevre'], w: 0.1, milk: 0.12 },
-      { k: 'brebis', l: 'Lait et fromage de brebis', kg: 0.03, f: 'fromage', sp: ['brebis'], w: 0.05 }
+      { k: 'brebis', l: 'Lait et fromage de brebis', kg: 0.03, f: 'fromage', sp: ['mouton'], w: 0.05 },
+      { k: 'bufflonne', l: 'Lait et fromage de bufflonne', kg: 0.03, f: null, sp: ['buffle'], w: 0, rare: 1 }
     ]
   },
   {
@@ -75,9 +86,18 @@ const CATS = [
       { k: 'canard', l: 'Canard, foie gras', kg: 0.12, f: 'volaille', sp: ['canard'], w: 0.04 },
       { k: 'porc', l: 'Porc, jambon, charcuterie', kg: 0.12, f: 'porc', sp: ['cochon'], w: 0.28 },
       { k: 'boeuf', l: 'Bœuf', kg: 0.12, f: 'boeuf', sp: ['vache'], w: 0.15 },
-      { k: 'veau', l: 'Veau', kg: 0.12, f: 'boeuf', sp: ['veau'], w: 0.02 },
-      { k: 'agneau', l: 'Agneau', kg: 0.12, f: 'agneau', sp: ['agneau'], w: 0.02 },
-      { k: 'mouton', l: 'Mouton', kg: 0.12, f: 'agneau', sp: ['mouton'], w: 0.01 }
+      { k: 'veau', l: 'Veau', kg: 0.12, f: 'boeuf', sp: ['vache'], w: 0.02 },
+      { k: 'agneau', l: 'Agneau', kg: 0.12, f: 'agneau', sp: ['mouton'], w: 0.02 },
+      { k: 'mouton', l: 'Mouton', kg: 0.12, f: 'agneau', sp: ['mouton'], w: 0.01 },
+      { k: 'lapin', l: 'Lapin', kg: 0.12, f: null, sp: ['lapin'], w: 0, rare: 1 },
+      { k: 'petitevolaille', l: 'Caille, pintade, pigeon', kg: 0.12, f: null, sp: ['caille', 'pintade', 'pigeon'], w: 0, rare: 1 },
+      { k: 'oie', l: 'Oie', kg: 0.12, f: null, sp: ['oie'], w: 0, rare: 1 },
+      { k: 'chevreau', l: 'Chevreau', kg: 0.12, f: null, sp: ['chevre'], w: 0, rare: 1 },
+      { k: 'cheval', l: 'Cheval, âne', kg: 0.12, f: null, sp: ['cheval', 'ane'], w: 0, rare: 1 },
+      { k: 'gibierplume', l: 'Gibier à plume (faisan, perdrix)', kg: 0.12, f: null, sp: ['faisan', 'perdrix'], w: 0, rare: 1 },
+      { k: 'gibierpoil', l: 'Gibier à poil (cerf, daim, chevreuil, sanglier, lièvre, renne)', kg: 0.12, f: null, sp: ['cerf', 'daim', 'chevreuil', 'sanglier', 'lievre', 'renne'], w: 0, rare: 1 },
+      { k: 'grenouilles', l: 'Grenouilles, escargots', kg: 0.12, f: null, sp: ['grenouille', 'escargot'], w: 0, rare: 1 },
+      { k: 'autruche', l: 'Autruche', kg: 0.12, f: null, sp: ['autruche'], w: 0, rare: 1 }
     ]
   },
   {
@@ -99,7 +119,19 @@ const CATS = [
       { k: 'truite', l: 'Truite', kg: 0.12, f: 'poisson', sp: ['truite'], w: 0.05 },
       { k: 'crevettes', l: 'Crevettes', kg: 0.12, f: 'crevette', sp: ['crevette'], w: 0.08 },
       { k: 'coquillages', l: 'Moules, huîtres', kg: 0.12, f: 'coquillage', sp: ['moule', 'huitre'], w: 0.04 },
-      { k: 'crabe', l: 'Crabe, poulpe, calamar', kg: 0.12, f: 'peche', sp: ['crabe', 'poulpe'], w: 0.03 }
+      { k: 'crabe', l: 'Crabe, poulpe, calamar', kg: 0.12, f: 'peche', sp: ['crabe', 'poulpe', 'calamar'], w: 0.03 },
+      { k: 'hareng', l: 'Hareng, anchois', kg: 0.12, f: null, sp: ['hareng', 'anchois'], w: 0, rare: 1 },
+      { k: 'lieu', l: 'Lieu, merlan, églefin', kg: 0.12, f: null, sp: ['lieu', 'merlan', 'eglefin'], w: 0, rare: 1 },
+      { k: 'bar', l: 'Bar, dorade', kg: 0.12, f: null, sp: ['bar', 'dorade'], w: 0, rare: 1 },
+      { k: 'lotte', l: 'Lotte, raie, rouget, turbot', kg: 0.12, f: null, sp: ['lotte', 'raie', 'rouget', 'turbot'], w: 0, rare: 1 },
+      { k: 'panga', l: 'Panga, tilapia', kg: 0.12, f: null, sp: ['panga', 'tilapia'], w: 0, rare: 1 },
+      { k: 'carpe', l: 'Carpe', kg: 0.12, f: null, sp: ['carpe'], w: 0, rare: 1 },
+      { k: 'caviar', l: 'Caviar, œufs de poisson', kg: 0.12, f: null, sp: ['esturgeon'], w: 0, rare: 1 },
+      { k: 'homard', l: 'Homard, langouste, langoustine', kg: 0.12, f: null, sp: ['homard', 'langouste', 'langoustine'], w: 0, rare: 1 },
+      { k: 'ecrevisses', l: 'Écrevisses', kg: 0.12, f: null, sp: ['ecrevisse'], w: 0, rare: 1 },
+      { k: 'stjacques', l: 'Saint-Jacques, coques, palourdes, bulots', kg: 0.12, f: null, sp: ['stjacques', 'coque', 'palourde', 'bulot'], w: 0, rare: 1 },
+      { k: 'oursins', l: 'Oursins', kg: 0.12, f: null, sp: ['oursin'], w: 0, rare: 1 },
+      { k: 'seiche', l: 'Seiche', kg: 0.12, f: null, sp: ['seiche'], w: 0, rare: 1 }
     ]
   }
 ];
@@ -118,6 +150,8 @@ const SPEC = {
   canard: { n: 'Canard', w: 'ferme', food: 'graines', mv: 'walk', re: 'volaille' },
   cochon: { n: 'Cochon', w: 'ferme', food: 'pommes', mv: 'walk', re: 'cochon' },
   vache: { n: 'Vache', w: 'ferme', fe: 1, food: 'trefle', mv: 'walk', re: 'ruminant' },
+  // Veau, agneau, brebis : espèces d'avant la collection, devenues des membres de leur famille (vache, mouton ; MEMBRES) ;
+  // gardées pour les animaux déjà accueillis (et une soirée en cours), qui ne changent jamais. Aucune ligne n'y mène plus.
   veau: { n: 'Veau', w: 'ferme', food: 'trefle', mv: 'walk', re: 'ruminant' },
   agneau: { n: 'Agneau', w: 'ferme', food: 'foin', mv: 'walk', re: 'ruminant' },
   mouton: { n: 'Mouton', w: 'ferme', food: 'foin', mv: 'walk', re: 'ruminant' },
@@ -428,9 +462,13 @@ const MOODS = ['sérénité', 'bonne humeur', 'joie', 'grand bonheur'];
 // dernier cœur gagné ou perdu.
 const COEURS = { perte: 6 };
 
+// Espèces du jeu dont le nom n'est pas celui d'un membre dessiné (dessin.js, FAMILLES) : leur membre par défaut. Le
+// cochon est la truie, le mouton le bélier ; l'espèce « Colin » du jeu est le merlu, le colin du commerce (décision du
+// 26/11 ; le lieu noir est l'espèce Lieu).
+const ALIAS = { cochon: 'truie', mouton: 'belier', colin: 'merlu' };
 // Nom de chaque membre dessiné (dessin.js, FAMILLES), avec son article : le nom affiché est celui du membre dessiné
 // (« C'est une truie ! » ; fiche de l'animal : « Truie · Large White », avec le nom de la robe). Le tirage du membre :
-// fiche 01, temps 2 (une espèce du jeu dessine aujourd'hui un seul membre : ALIAS, dessin.js).
+// fiche 01, temps 2 (une espèce du jeu dessine aujourd'hui un seul membre : ALIAS).
 const NOM_MEMBRE = {
   coq: 'un coq', poule: 'une poule', poussin: 'un poussin', cailleM: 'une caille mâle', caille: 'une caille', cailleteau: 'un cailleteau',
   dindon: 'un dindon', dinde: 'une dinde', dindonneau: 'un dindonneau', canard: 'un canard', cane: 'une cane', caneton: 'un caneton',
@@ -464,6 +502,11 @@ const NOM_MEMBRE = {
 // Crédits pour 1 animal : CATS[].unit (1,5 = 3 repas ; poisson et fruits de mer : 1 = 2 repas).
 // Repère : habitudes moyennes en France, portions par semaine (plafond 14).
 const FAVG = { oeufs: 4.4, viande: 9.3, poisson: 2.5, laitiers: 14 };
+// Consommations rares (specs/01) : sous « 1 par semaine », le compteur continue en fréquences par mois, puis par an
+// (x par mois = x × 12 ÷ 52 par semaine ; x par an = x ÷ 52) ; « 0 » seulement après la dernière. Tout se calcule en
+// portions par semaine.
+const PAR_SEMAINE = { mois: 12 / 52, an: 1 / 52 };
+const FREQUENCES_RARES = [[3, 'mois'], [2, 'mois'], [1, 'mois'], [5, 'an'], [3, 'an'], [1, 'an']];
 const MEALS = 2,
   WEEK = 14,
   DEBT = -3; // dette plafonnée
@@ -638,6 +681,78 @@ const ROBES = {
   chat: [{ n: 'Roux tigré', b: '#f4a85e', l: '#c4783a', sp: '#d9823a', pat: 'tigre', head: 'tigre', head2: 'masque', pat2: 'plastron', sp2: '#fffaf3', ear: '#f4a85e', chaussette: '#fffaf3' }],
   chien: [{ n: 'Fauve', b: '#e3b17f', l: '#a8744a', ear: '#a86c3c', sp2: '#fffaf3', pat: 'plastron', head: 'masque', chaussette: '#fffaf3' }]
 };
+/* ================= collection (fiche 01, temps 2 ; specs/01) ================= */
+// Membres de chaque espèce de la collection, dans l'ordre de ses vignettes : femelle, mâle, petit ; adulte, bébé en mer
+// (clés des dessins, FAMILLES dans dessin.js ; leur nom : NOM_MEMBRE). Une espèce = une famille : le veau est un membre
+// de la famille de la vache, l'agneau et la brebis de celle du mouton. Chaque arrivée reçoit un membre au hasard, à
+// chances égales ; un animal garde son membre pour toujours.
+const MEMBRES = {
+  poule: ['poule', 'coq', 'poussin'],
+  vache: ['vache', 'taureau', 'veau'],
+  cochon: ['truie', 'verrat', 'porcelet'],
+  saumon: ['saumon', 'alevinSaumon'],
+  dinde: ['dinde', 'dindon', 'dindonneau'],
+  canard: ['cane', 'canard', 'caneton'],
+  mouton: ['brebis', 'belier', 'agneau'],
+  chevre: ['chevre', 'bouc', 'chevreau'],
+  thon: ['thon', 'alevinThon'],
+  sardine: ['sardine', 'alevinSardine'],
+  maquereau: ['maquereau', 'alevinMaquereau'],
+  cabillaud: ['cabillaud', 'alevinCabillaud'],
+  colin: ['merlu', 'alevinMerlu'],
+  sole: ['sole', 'alevinSole'],
+  truite: ['truite', 'alevinTruite'],
+  crevette: ['crevette', 'crevetteP'],
+  crabe: ['crabe', 'crabeP'],
+  moule: ['moule', 'mouleP'],
+  huitre: ['huitre', 'huitreP'],
+  poulpe: ['poulpe', 'poulpeP']
+};
+// Niveaux des robes et leurs chances (specs/01, « Rareté et tirage ») : courante, peu courante, rare, légendaire.
+const NIVEAUX = { c: 0.6, p: 0.27, r: 0.1, l: 0.03 };
+// Garanties discrètes, jamais annoncées : après 24 arrivées de suite sans robe rare ni légendaire, la suivante est rare ;
+// après 29 animaux d'une espèce sans légendaire (compteur lancé à la sortie de sa légendaire), le 30e l'est. Coup de
+// pouce : une robe sortie après l'inscription et jamais trouvée a une chance sur quatre à chaque arrivée de son espèce.
+const GARANTIE = { rare: 24, legendaire: 29, pouce: 0.25 };
+// La collection : ses robes dans l'ordre des numéros de l'album, chacune avec tous ses membres (MEMBRES), numéros qui se
+// suivent. e : espèce ; n : nom de la robe dans ROBES (famille de dessin de l'espèce) ; niv : niveau (NIVEAUX) ;
+// sortie : true = au lancement, 'AAAA-MM-JJ' = sortie plus tard (coup de pouce pour qui s'est inscrit avant), false =
+// déclarée, pas encore sortie (pas encore dessinée : les légendaires arrivent avec la partie B). Une sortie s'ajoute
+// toujours à la fin : on ne renumérote jamais, on ne retire rien. Contenu du lancement : 20 espèces, 80 vignettes.
+const COLLECTION = [
+  { e: 'poule', n: 'Rousse', niv: 'c', sortie: true },
+  { e: 'poule', n: 'Gauloise dorée', niv: 'p', sortie: true },
+  { e: 'poule', n: 'Soie', niv: 'r', sortie: true },
+  { e: 'poule', n: 'Myrtille', niv: 'l', sortie: false },
+  { e: 'vache', n: 'Holstein', niv: 'c', sortie: true },
+  { e: 'vache', n: 'Aubrac', niv: 'p', sortie: true },
+  { e: 'vache', n: 'Highland', niv: 'r', sortie: true },
+  { e: 'vache', n: 'Pastel', niv: 'l', sortie: false },
+  { e: 'cochon', n: 'Large White', niv: 'c', sortie: true },
+  { e: 'cochon', n: 'Duroc', niv: 'p', sortie: true },
+  { e: 'cochon', n: 'Cul noir', niv: 'r', sortie: true },
+  { e: 'cochon', n: 'Fleuri', niv: 'l', sortie: false },
+  { e: 'saumon', n: 'Atlantique', niv: 'c', sortie: true },
+  { e: 'saumon', n: 'Rose', niv: 'p', sortie: true },
+  { e: 'saumon', n: 'Rouge', niv: 'r', sortie: true },
+  { e: 'saumon', n: 'Nacré', niv: 'l', sortie: false },
+  { e: 'dinde', n: 'Blanche', niv: 'c', sortie: true },
+  { e: 'canard', n: 'Pékin (blanc)', niv: 'c', sortie: true },
+  { e: 'mouton', n: 'Lacaune', niv: 'c', sortie: true },
+  { e: 'chevre', n: 'Alpine', niv: 'c', sortie: true },
+  { e: 'thon', n: 'Listao', niv: 'c', sortie: true },
+  { e: 'sardine', n: 'Européenne', niv: 'c', sortie: true },
+  { e: 'maquereau', n: 'Commun', niv: 'c', sortie: true },
+  { e: 'cabillaud', n: 'Atlantique', niv: 'c', sortie: true },
+  { e: 'colin', n: 'Européen', niv: 'c', sortie: true },
+  { e: 'sole', n: 'Commune', niv: 'c', sortie: true },
+  { e: 'truite', n: 'Arc-en-ciel', niv: 'c', sortie: true },
+  { e: 'crevette', n: 'Rose', niv: 'c', sortie: true },
+  { e: 'crabe', n: 'Tourteau', niv: 'c', sortie: true },
+  { e: 'moule', n: 'Bleue', niv: 'c', sortie: true },
+  { e: 'huitre', n: 'Creuse', niv: 'c', sortie: true },
+  { e: 'poulpe', n: 'Commun', niv: 'c', sortie: true }
+];
 const COMP_HI = [
   'Bonsoir ! Quel plaisir de vous voir.',
   'Vous voilà ! Tout le monde vous attendait.',
@@ -657,7 +772,7 @@ const RETOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.25';
+const VERSION = '0.26';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 const SANS_COMPTE = 'Sans compte, sans e-mail';

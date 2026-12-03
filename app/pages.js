@@ -11,15 +11,14 @@ const reducedMotion = () => document.documentElement.classList.contains('calme')
 const gain = n => `<span class="gainc"><span class="coin"></span>+${n}</span>`;
 // Article de l'espèce : le nom de l'espèce garde son genre (« une vache »).
 const un = t => (SPEC[t].fe ? 'une' : 'un');
-// Nom du membre dessiné pour l'espèce t (ALIAS, dessin.js), avec son article : « une truie » (NOM_MEMBRE, data.js ; « un
+// Nom du membre dessiné d'un animal (membreDe, regles.js), avec son article : « une truie » (NOM_MEMBRE, data.js ; « un
 // alevin » pour le bébé d'un poisson). Sans article, avec une majuscule : « Truie ».
-function nomMembre(t, seul) {
-  const m = ALIAS[t] || t,
-    n = NOM_MEMBRE[m] || (/^alevin/.test(m) ? 'un alevin' : `${un(t)} ${SPEC[t].n.toLowerCase()}`);
+function nomMembre(a, seul) {
+  const n = NOM_MEMBRE[membreDe(a)] || 'un alevin';
   return seul ? n.replace(/^une? /, '').replace(/^./, c => c.toUpperCase()) : n;
 }
 // Ce qu'est un animal de la partie, sur sa fiche : son membre et le nom de sa robe dans le catalogue (« Truie · Large White »).
-const nomRobe = a => `${nomMembre(a.t, 1)} · ${robeDe(a.t, a.robe).n}`;
+const nomRobe = a => `${nomMembre(a, 1)} · ${robeAnimal(a).n}`;
 // Une ligne de barre (bilan) : icône, ce qui remplit la barre (« Œufs évités » : CATS[].jt) avec à sa droite la place de
 // « Un animal arrive ! » (plein, ecran-soiree.js), puis dessous la barre qui avance de « from » à « to » (%).
 function barRow(c, from, to) {

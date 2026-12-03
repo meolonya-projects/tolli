@@ -1048,15 +1048,13 @@ const FAMILLES = {
   chat: famille(COCHON, { corps: [15, 9.5], patte: 8, lw: 4.8, pied: 'patte', oreilles: 'pointues', oreille: 0.85, museau: 'chat', moustaches: 1, meche: 'poil', queue: 'chat', hr: 14, mascotte: 1, geste: 'renifle', jouet: 'pelote' }, { chat: {} }),
   chien: famille(COCHON, { corps: [16, 10], patte: 9, lw: 5.2, pied: 'patte', oreilles: 'tombantes', museau: 'chien', meche: 'poil', queue: 'chien', hr: 14.5, mascotte: 1, geste: 'renifle', jouet: 'balle' }, { chien: {} })
 };
-// Anciens noms d'espèces de la maquette (SPEC, data.js) vers leur dessin : le cochon est la truie, le mouton le bélier.
-// L'espèce « Colin » du jeu est le merlu, le colin du commerce (décision du 26/11 ; le lieu noir est l'espèce Lieu).
-const ALIAS = { cochon: 'truie', mouton: 'belier', colin: 'merlu' };
 // Poses : de tous (debout, couche, sourit, geste : celui de l'espèce) ; des mascottes en plus.
 const POSES = ['debout', 'couche', 'sourit', 'geste'];
 const POSES_MASCOTTE = ['assis', 'boule', 'etire', 'joue', 'saute', 'beau'];
 // Où trouver chaque dessin : membre → [famille, réglages du membre].
 const MEMBRE = {};
 Object.entries(FAMILLES).forEach(([f, F]) => Object.entries(F.membres).forEach(([m, M]) => (MEMBRE[m] = [f, M])));
+// Les espèces du jeu dont le nom n'est pas celui d'un membre (ALIAS, data.js) dessinent leur membre par défaut.
 Object.entries(ALIAS).forEach(([a, m]) => (MEMBRE[a] = MEMBRE[m]));
 // Robe d'un membre : la robe i de sa famille (la première par défaut), avec les retouches du mâle ou du petit.
 function robeDe(t, i) {
@@ -1353,7 +1351,9 @@ Object.keys(MEMBRE).forEach(t => (ART[t] = (pose, robe, o) => animalSVG(t, pose,
 // Cadre du compagnon dans sa bulle (fiche 24) : le même pour le chat et le chien, assis, avec ou sans scaphandre, et la
 // place d'un chapeau au-dessus de la tête (vêtements, fiche 15) ; bas du dessin sur le bas du cadre.
 const CADRE_BULLE = '-18.5 -31.5 34 34';
-const artOf = (a, pose, o = {}) => animalSVG(a.t, pose, a.robe, Object.assign({ casque: isComp(a) && scaphandre(S) }, o));
+const artOf = (a, pose, o = {}) => animalSVG(membreDe(a), pose, a.robe, Object.assign({ casque: isComp(a) && scaphandre(S) }, o));
+// La robe d'un animal (couleurs, nom du catalogue), avec les retouches de son membre.
+const robeAnimal = a => robeDe(membreDe(a), a.robe);
 // Icône d'une jauge : l'animal qui représente la catégorie (CATS.jg, data.js).
 const gaugeIcon = c => ART[c.jg]();
 const catIcon = c => ART[c.ico || c.subs[0].sp[0]]();
@@ -1396,13 +1396,14 @@ function net() {
   }
   return `<g class="cage"><path d="M-24-40q24-10 48 0" stroke="#a89470" stroke-width="2" fill="none"/>${m}${[-20, -7, 7, 20].map(x => `<circle cx="${x}" cy="-41" r="2.6" fill="#ff9a3c"/>`).join('')}</g><g class="chain"><g class="lock"><circle cx="0" cy="-20" r="3.2" fill="none" stroke="#a89470" stroke-width="2"/></g></g>`;
 }
-// Cérémonie : feu d'artifice autour d'un animal (cage ou filet en option ; free = déjà libre).
+// Cérémonie : feu d'artifice autour d'un animal a (une arrivée de la soirée : arrivee, regles.js ; cage ou filet en option ;
+// free = déjà libre).
 // mystery : l'animal reste caché derrière une silhouette « ? » jusqu'à la libération.
 const MYSTERY =
   '<g class="mys"><ellipse cx="0" cy="-13" rx="13" ry="11" fill="#6f6670" opacity=".5"/><circle cx="0" cy="-31" r="6.5" fill="#6f6670"/><text x="0" y="-27.3" text-anchor="middle" font-size="10" font-weight="700" fill="#fffaf4">?</text></g>';
 // grand : l'écran d'une nouvelle arrivée (fiche 18) : l'animal deux fois plus grand, cadré au plus près de la cage.
-const ceremony = (t, trap, free, mystery, grand) =>
-  `<div class="gift"><svg class="lib${free ? ' free' : ''}${mystery ? ' hide' : ''}${grand ? ' grand' : ''}" id="lib" viewBox="${grand ? '-32 -50 64 56' : '-40 -60 80 66'}"><g>${fireworks()}</g><g class="ani">${ART[t]()}</g>${mystery ? MYSTERY : ''}${trap}</svg></div>`;
+const ceremony = (a, trap, free, mystery, grand) =>
+  `<div class="gift"><svg class="lib${free ? ' free' : ''}${mystery ? ' hide' : ''}${grand ? ' grand' : ''}" id="lib" viewBox="${grand ? '-32 -50 64 56' : '-40 -60 80 66'}"><g>${fireworks()}</g><g class="ani">${artOf(a)}</g>${mystery ? MYSTERY : ''}${trap}</svg></div>`;
 // Pictos de la fiche d'un animal (fiche 23) : un par caractère (clé : TRAITS[].n), un par nourriture (clé de FOOD), et
 // ceux de la fiche (libération, robe, fiche de la race, information). Dessinés sur -12 -12 24 24, couleurs propres.
 const PICTO = {
