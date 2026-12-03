@@ -187,20 +187,20 @@ const YEAR = {
   chevre: [1027 / 365, "jour de lait d'une chèvre", "jours de lait d'une chèvre"],
   brebis: [301 / 365, "jour de lait d'une brebis", "jours de lait d'une brebis"]
 };
-// Nourritures : [nom, prix en pièces] ; leur picto est dans dessin.js (PICTO.nourriture), boutique et fiche d'un animal.
+// Nourritures : leur nom (prix : PRIX_FRIANDISE) ; leur picto est dans dessin.js (PICTO.nourriture), boutique et fiche d'un animal.
 const FOOD = {
-  graines: ['graines', 3],
-  pommes: ['pommes', 4],
-  trefle: ['trèfle', 4],
-  foin: ['foin', 4],
-  carottes: ['carottes', 4],
-  baies: ['baies', 5],
-  pollen: ['pollen', 3],
-  flocons: ['flocons', 3],
-  microalgues: ['micro-algues', 3],
-  spiruline: ['spiruline', 3],
-  laitue: ['laitue de mer', 4],
-  algues: ['algues', 4]
+  graines: 'graines',
+  pommes: 'pommes',
+  trefle: 'trèfle',
+  foin: 'foin',
+  carottes: 'carottes',
+  baies: 'baies',
+  pollen: 'pollen',
+  flocons: 'flocons',
+  microalgues: 'micro-algues',
+  spiruline: 'spiruline',
+  laitue: 'laitue de mer',
+  algues: 'algues'
 };
 const FIRST = {
   graines: 'ses premières graines',
@@ -216,25 +216,153 @@ const FIRST = {
   laitue: 'sa première laitue de mer',
   algues: 'ses premières algues'
 };
+// Prix des décors selon leur taille, le même pour chaque couleur, et d'une friandise (fiche 22), en pièces.
+const PRIX_TAILLE = { petit: 12, moyen: 25, grand: 45 };
+const PRIX_FRIANDISE = 2;
+// Décors de la Boutique : [type, nom, taille, rayon] ; la taille donne le prix (PRIX_TAILLE) ; leurs couleurs : COULEURS_DECOR ;
+// leur rayon : RAYONS.
 const DECOR = {
   ferme: [
-    ['fleurs', 'Fleurs', 15],
-    ['clot', 'Clôture', 10],
-    ['champi', 'Champignons', 12],
-    ['buisson', 'Buisson', 20],
-    ['banc', 'Banc', 25],
-    ['arbre', 'Arbre', 35],
-    ['mare', 'Mare', 40]
+    ['fleurs', 'Fleurs', 'petit', 'plantes'],
+    ['clot', 'Clôture', 'moyen', 'constructions'],
+    ['champi', 'Champignons', 'petit', 'plantes'],
+    ['buisson', 'Buisson', 'moyen', 'plantes'],
+    ['banc', 'Banc', 'moyen', 'douillet'],
+    ['arbre', 'Arbre', 'grand', 'plantes'],
+    ['mare', 'Mare', 'grand', 'eau']
   ],
   lagon: [
-    ['algue', 'Algue', 12],
-    ['coquille', 'Coquillage', 10],
-    ['rocher', 'Rocher', 15],
-    ['corail', 'Corail', 25],
-    ['ancre', 'Ancre', 30],
-    ['coffre', 'Coffre au trésor', 45]
+    ['algue', 'Algue', 'petit', 'algues'],
+    ['coquille', 'Coquillage', 'petit', 'sable'],
+    ['rocher', 'Rocher', 'moyen', 'sable'],
+    ['corail', 'Corail', 'moyen', 'algues'],
+    ['ancre', 'Ancre', 'moyen', 'tresors'],
+    ['coffre', 'Coffre au trésor', 'moyen', 'tresors']
   ]
 };
+// Rayons de la Boutique (fiche 22), par monde, dans leur ordre : le filtre « Tous les rayons » et les titres de la liste ne
+// montrent que ceux qui ont des objets (les rayons Jeux et Noël attendent les objets de la partie B).
+const RAYONS = {
+  ferme: [
+    ['plantes', 'Plantes'],
+    ['eau', 'Eau et pierres'],
+    ['douillet', 'Coin douillet'],
+    ['constructions', 'Constructions'],
+    ['jeux', 'Jeux et jardin'],
+    ['noel', 'Noël']
+  ],
+  lagon: [
+    ['algues', 'Algues et coraux'],
+    ['sable', 'Sable et rochers'],
+    ['tresors', 'Trésors']
+  ]
+};
+// Couleurs des décors de la Boutique (fiche 22), comme les robes des animaux : un seul dessin par décor (ART, dessin.js),
+// ses teintes ici. Dans l'ordre : les 3 couleurs de base (la première est celle d'un décor dont la sauvegarde ne dit rien :
+// champ facultatif c, indice dans cette liste ; ordre gardé), puis les 2 couleurs « Plus » (plus, cachées tant que
+// l'offre n'existe pas : OFFRE_PLUS), puis une couleur de kit (kit, vendue seulement pendant son kit : KITS). n : son nom
+// (Mon sac) ; v : la couleur de sa pastille (Boutique) ; les autres champs : les couleurs des parties du dessin, et ses
+// détails en plus (fleurs, mousse, guirlande…). Teintes de la charte « Potager doux », version F (docs/charte/).
+const COULEURS_DECOR = {
+  fleurs: [
+    { n: 'roses', v: '#ff8fa3', p: ['#ff8fa3', '#ffb8c6', '#f2a57c', '#ffd6e0'], coeur: '#f6bc34', tige: '#5fae55' },
+    { n: 'jaunes', v: '#f6bc34', p: ['#f6bc34', '#ffd34d', '#ffe58a', '#fffdf9'], coeur: '#e0892a', tige: '#5fae55' },
+    { n: 'blanches', v: '#fffdf9', p: ['#fffdf9', '#ffffff', '#f6f3ee', '#ffeef2'], coeur: '#f6bc34', tige: '#5fae55' },
+    { n: 'lavande', v: '#b59cff', p: ['#b59cff', '#cbb8ff', '#9b86e8', '#e3d8ff'], coeur: '#f6bc34', tige: '#5fae55', plus: 1 },
+    { n: 'arc-en-ciel', v: '#7ab8e8', p: ['#ff7a6b', '#ffd34d', '#7ab8e8', '#b59cff'], coeur: '#f6bc34', tige: '#5fae55', plus: 1 }
+  ],
+  clot: [
+    { n: 'bois naturel', v: '#d9ad7c', barre: '#c99a6a', piquet: '#e2b887' },
+    { n: 'blanche', v: '#fffdf9', barre: '#e8e2d8', piquet: '#fffdf9' },
+    { n: 'sauge', v: '#4f9a5f', barre: '#2c6a3a', piquet: '#4f9a5f' },
+    { n: 'lavande', v: '#b9a6e6', barre: '#a592d8', piquet: '#cfc2f0', plus: 1 },
+    { n: 'fleurie', v: '#ff8fa3', barre: '#c99a6a', piquet: '#e2b887', fleurs: '#ff8fa3', plus: 1 },
+    { n: 'de Noël', v: '#e0564f', barre: '#e8e2d8', piquet: '#fffdf9', guirlande: '#e0564f', kit: 'noel' }
+  ],
+  champi: [
+    { n: 'rouges à pois', v: '#ff6b5e', pied: '#fff4e6', chapeau: '#ff6b5e', pois: '#fff' },
+    { n: 'bruns', v: '#a8703f', pied: '#f3e2c6', chapeau: '#a8703f', pois: '#c99a6a' },
+    { n: 'crème', v: '#f3e2c6', pied: '#fffdf9', chapeau: '#f3dcb8', pois: '#e2c79c' },
+    { n: 'bleus lumineux', v: '#7ab8e8', pied: '#eaf6ff', chapeau: '#7ab8e8', pois: '#dff3ff', lueur: '#bfefe1', plus: 1 },
+    { n: 'dorés', v: '#f6bc34', pied: '#fff4e6', chapeau: '#f6bc34', pois: '#ffe58a', plus: 1 }
+  ],
+  buisson: [
+    { n: 'vert', v: '#64925b', f: '#77a56b', f2: '#527f4b', f3: '#64925b', fleur: '#e7b99b' },
+    { n: 'fleuri rose', v: '#ff8fa3', f: '#77a56b', f2: '#527f4b', f3: '#64925b', fleur: '#ff8fa3', fleuri: 1 },
+    { n: 'fleuri blanc', v: '#fffdf9', f: '#77a56b', f2: '#527f4b', f3: '#64925b', fleur: '#fffdf9', fleuri: 1 },
+    { n: 'fleuri lavande', v: '#b59cff', f: '#77a56b', f2: '#527f4b', f3: '#64925b', fleur: '#b59cff', fleuri: 1, plus: 1 },
+    { n: 'baies dorées', v: '#f6bc34', f: '#77a56b', f2: '#527f4b', f3: '#64925b', fleur: '#f6bc34', fleuri: 1, plus: 1 }
+  ],
+  banc: [
+    { n: 'bois naturel', v: '#c4875a', assise: '#c4875a', dossier: '#d6996a', pied: '#9a6a45' },
+    { n: 'sauge', v: '#6fae7c', assise: '#5c9a6a', dossier: '#6fae7c', pied: '#2c6a3a' },
+    { n: 'blanc', v: '#fffdf9', assise: '#f3ece0', dossier: '#fffdf9', pied: '#b8ad9c' },
+    { n: 'pêche pastel', v: '#f2a57c', assise: '#e8946a', dossier: '#f2a57c', pied: '#b8714c', plus: 1 },
+    { n: 'miel doré', v: '#f6bc34', assise: '#e0a52a', dossier: '#f6bc34', pied: '#a8781f', plus: 1 },
+    { n: 'de Noël', v: '#e0564f', assise: '#c9443e', dossier: '#e0564f', pied: '#8a3530', coussin: '#e0564f', kit: 'noel' }
+  ],
+  arbre: [
+    { n: 'vert', v: '#5f9157', tronc: '#8a6a4a', f: '#5f9157', f2: '#4f7f49', f3: '#6e9f63', reflet: '#93bd86' },
+    { n: "roux d'automne", v: '#e0894a', tronc: '#8a6a4a', f: '#e0894a', f2: '#c96f35', f3: '#eba25e', reflet: '#f6c27a' },
+    { n: 'fleuri rose', v: '#ffb8c6', tronc: '#8a6a4a', f: '#5f9157', f2: '#4f7f49', f3: '#6e9f63', reflet: '#93bd86', fleurs: '#ffb8c6' },
+    { n: 'doré', v: '#f6bc34', tronc: '#8a6a4a', f: '#f6bc34', f2: '#e0a52a', f3: '#f8cf6a', reflet: '#ffe58a', plus: 1 },
+    { n: 'givré', v: '#cfe9ef', tronc: '#8a7a6a', f: '#cfe9ef', f2: '#b5d9e3', f3: '#e2f3f6', reflet: '#ffffff', plus: 1 }
+  ],
+  mare: [
+    { n: 'bleue', v: '#6dbfe0', bord: '#8fd0e8', eau: '#6dbfe0', feuille: '#7cc46a' },
+    { n: 'aux nénuphars', v: '#ff8fa3', bord: '#8fd0e8', eau: '#6dbfe0', feuille: '#7cc46a', nenuphars: '#ff8fa3' },
+    { n: 'aux joncs', v: '#5fae55', bord: '#8fd0e8', eau: '#6dbfe0', feuille: '#7cc46a', joncs: '#5fae55' },
+    { n: 'rose lagon', v: '#f2a5b8', bord: '#f6c9d4', eau: '#f2a5b8', feuille: '#7cc46a', plus: 1 },
+    { n: 'étoilée', v: '#5a6fb8', bord: '#8fa0d8', eau: '#5a6fb8', feuille: '#7cc46a', etoiles: '#ffe58a', plus: 1 }
+  ],
+  algue: [
+    { n: 'verte', v: '#3fa66b', c: '#3fa66b' },
+    { n: 'brune', v: '#9a7a3f', c: '#9a7a3f' },
+    { n: 'rouge', v: '#d9534a', c: '#d9534a' },
+    { n: 'violette', v: '#9b6fd0', c: '#9b6fd0', plus: 1 },
+    { n: 'lumineuse', v: '#4fd8b8', c: '#4fd8b8', lueur: '#bfefe1', plus: 1 }
+  ],
+  coquille: [
+    { n: 'crème', v: '#fbeedd', fond: '#fbeedd', strie: '#e3cdb0' },
+    { n: 'rose', v: '#ffd6c2', fond: '#ffd6c2', strie: '#f0b39a' },
+    { n: 'ocre', v: '#e8b56a', fond: '#e8b56a', strie: '#c99145' },
+    { n: 'nacré', v: '#ece4f4', fond: '#ece4f4', strie: '#c9bfe0', plus: 1 },
+    { n: 'bleu irisé', v: '#bfe3f2', fond: '#bfe3f2', strie: '#8fc3dc', plus: 1 }
+  ],
+  rocher: [
+    { n: 'gris', v: '#8e98a3', pierre: '#8e98a3', reflet: '#b3bcc5' },
+    { n: 'ocre', v: '#c99a62', pierre: '#c99a62', reflet: '#e0b884' },
+    { n: 'moussu', v: '#7cc46a', pierre: '#8e98a3', reflet: '#b3bcc5', mousse: '#7cc46a' },
+    { n: 'quartz rose', v: '#e8b4c0', pierre: '#e8b4c0', reflet: '#f6d3dc', plus: 1 },
+    { n: 'scintillant', v: '#ffe58a', pierre: '#8e98a3', reflet: '#b3bcc5', paillettes: '#ffe58a', plus: 1 }
+  ],
+  corail: [
+    { n: 'rose', v: '#ff8fa3', c: '#ff8fa3' },
+    { n: 'orange', v: '#ff9a5c', c: '#ff9a5c' },
+    { n: 'jaune', v: '#f6bc34', c: '#f6bc34' },
+    { n: 'violet', v: '#a77be0', c: '#a77be0', plus: 1 },
+    { n: 'lumineux', v: '#4fd8c8', c: '#4fd8c8', lueur: '#bfefe1', plus: 1 }
+  ],
+  ancre: [
+    { n: 'grise', v: '#6f7a85', c: '#6f7a85' },
+    { n: 'bleu marine', v: '#3f5a8a', c: '#3f5a8a' },
+    { n: 'sauge', v: '#348446', c: '#348446' },
+    { n: 'dorée', v: '#d9a52a', c: '#d9a52a', plus: 1 },
+    { n: 'nacrée', v: '#d8d0e8', c: '#d8d0e8', plus: 1 }
+  ],
+  coffre: [
+    { n: 'bois', v: '#a8703f', bois: '#a8703f', couvercle: '#c4874f', metal: '#7a5236', eclat: '#c99a6a' },
+    { n: 'bois et laiton', v: '#e0b84a', bois: '#a8703f', couvercle: '#c4874f', metal: '#e0b84a', eclat: '#ffe58a' },
+    { n: 'peint bleu', v: '#4f7fb8', bois: '#4f7fb8', couvercle: '#6a98cc', metal: '#e0b84a', eclat: '#ffe58a' },
+    { n: 'doré', v: '#f6bc34', bois: '#e0a52a', couvercle: '#f6cf5a', metal: '#fff1b0', eclat: '#fffdf9', plus: 1 },
+    { n: 'nacré', v: '#e8e0f0', bois: '#ddd3ea', couvercle: '#f2ecf8', metal: '#bfb3d8', eclat: '#fffdf9', plus: 1 }
+  ]
+};
+// Offre « Plus » (plus tard) : tant qu'elle n'existe pas, ses couleurs ne sont jamais montrées.
+const OFFRE_PLUS = false;
+// Kits à thème : { nom: { du: 'MM-JJ', au: 'MM-JJ' } }, dates incluses ; leurs couleurs ne sont vendues que pendant le
+// kit (partie B : Noël du 9/12 au 6/1). Vide pour l'instant.
+const KITS = {};
 // Caractère et humeur : des noms, rien ne s'accorde au genre (règles §1 et §7). Ordre gardé (sauvegarde : indice du
 // caractère).
 // Fiche 13 : chaque caractère se voit sur la carte (envie(), regles.js ; dessin dans monde.js) et change tout le rythme
@@ -529,7 +657,7 @@ const RETOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.23';
+const VERSION = '0.24';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 const SANS_COMPTE = 'Sans compte, sans e-mail';
@@ -1638,6 +1766,27 @@ const TAILLE_CARTE = {
   hippo: 0.85,
   etoile: 0.8
 };
+// Décors sur la carte (fiche 22) : le même agrandissement que les animaux (CARTE_ECH), puis la taille juste de chacun
+// (1 par défaut) : petit ≈ 20 points de haut (le dos d'une poule), moyen ≈ 30 (un mouton ; buisson et banc ≈ 38), grand
+// 50 à 70 (plus haut qu'une vache ; l'arbre ≈ 70) ; la mare ≈ 75 de large. Seul le dessin change : les décors posés gardent leur place.
+const TAILLE_DECOR = {
+  fleurs: 1,
+  champi: 0.95,
+  clot: 1.7,
+  buisson: 1.2,
+  banc: 1.25,
+  arbre: 1.1,
+  mare: 0.8,
+  pommier: 1.1,
+  nichoir: 0.8,
+  tournesol: 0.8,
+  algue: 0.42,
+  coquille: 0.95,
+  rocher: 1.3,
+  corail: 0.8,
+  ancre: 0.8,
+  coffre: 0.87
+};
 const ROAM = 220; // essai fiche 18 : horizon plus bas, pré plus profond (100 avant)
 // Marge des côtés de la carte où l'on se promène (retour du 25/11) : la moitié du plus large animal (la dinde, 27) et
 // sa bulle « … » restent dans la largeur visible (0 à 360) ; le nom, plus large, est retenu au bord à l'affichage.
@@ -1744,6 +1893,16 @@ const SAC = {
   // Lieu d'arrivée, sur l'écran du nom (décidé le 27/11) : « Son foyer : » puis le lieu comme dans la liste des lieux.
   lieu: 'Son foyer :',
   changer: 'Changer'
+};
+// Objets (fiche 22) : textes de la Boutique, de la page d'un objet et du panneau de nourriture.
+const OBJETS = {
+  enStock: 'en stock',
+  acheter: 'Acheter',
+  rayon: 'Rayon',
+  tous: 'Tous les rayons',
+  aide: 'Touchez le lieu pour y placer l’objet',
+  pour: (f, n) => `${f} pour ${n}`,
+  fermer: 'Fermer'
 };
 // Vêtements du compagnon : ils n'existent pas encore (fiche 15) ; exemples d'essai, seulement pour montrer leur place dans
 // le sac (dessins : VET_ART, dessin.js).

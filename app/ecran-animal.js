@@ -71,9 +71,9 @@ function info(id) {
       return `<div class="fa-enseigne" aria-hidden="true"><span class="cordes"><i></i><i></i></span><h2>${esc(a.name)}</h2></div>
  <section class="card fa"><div class="fa-pre${mer(a) ? ' mer' : ''}"><div class="portrait" id="por"><svg viewBox="-24 -34 52 42">${artOf(a)}</svg></div></div>
  <div class="fa-pied"><div class="humeur" role="img" aria-label="Humeur : ${cap(MOODS[m])}"><span>${MOODS.map((_, i) => coeurHumeur(i <= m)).join('')}</span><b>${cap(MOODS[m])}</b></div><p class="hint">${FICHE.frotter}</p>
- <div class="fa-gestes"><button type="button" class="fa-past" id="feedB"${plein ? ' disabled' : ''}><i>${picto('nourriture', f)}</i><span>Nourrir<small>${plein ? SOINS.pleins : `${cap(FOOD[f][0])} : ${stock}`}</small></span></button><button type="button" class="fa-past caresser" id="petB"><i>${picto('autres', 'coeur')}</i><span>Caresser${calin ? `<small>${SOINS.calinRecu}</small>` : ''}</span></button></div></div></section>
+ <div class="fa-gestes"><button type="button" class="fa-past" id="feedB"${plein ? ' disabled' : ''}><i>${picto('nourriture', f)}</i><span>Nourrir<small>${plein ? SOINS.pleins : `${cap(FOOD[f])} : ${stock}`}</small></span></button><button type="button" class="fa-past caresser" id="petB"><i>${picto('autres', 'coeur')}</i><span>Caresser${calin ? `<small>${SOINS.calinRecu}</small>` : ''}</span></button></div></div></section>
  <section class="card fa"><div class="fa-robe">${picto('autres', 'pelage')}<span>${nomRobe(a)}</span>${robe.d ? `<button type="button" class="fa-race" id="raceB" aria-label="${FICHE.race}">${picto('autres', 'livre')}</button>` : ''}</div>
- <div class="fa-tuiles">${tuile('fa-car', `${FICHE.caractere}${picto('autres', 'info')}`, picto('caractere', TRAITS[a.trait].n), cap(TRAITS[a.trait].n), 'id="carB" aria-expanded="false" aria-controls="carInfo"')}${tuile('fa-ado', FICHE.adore, picto('nourriture', f), cap(FOOD[f][0]))}${tuile('fa-lib', isComp(a) ? FICHE.compagnon : a.saved ? FICHE.liberation : FICHE.adoption, picto('autres', 'pousse'), dateChiffres(a.day))}<p class="fa-bulle" id="carInfo" hidden>${TRAITS[a.trait].info}</p></div>
+ <div class="fa-tuiles">${tuile('fa-car', `${FICHE.caractere}${picto('autres', 'info')}`, picto('caractere', TRAITS[a.trait].n), cap(TRAITS[a.trait].n), 'id="carB" aria-expanded="false" aria-controls="carInfo"')}${tuile('fa-ado', FICHE.adore, picto('nourriture', f), cap(FOOD[f]))}${tuile('fa-lib', isComp(a) ? FICHE.compagnon : a.saved ? FICHE.liberation : FICHE.adoption, picto('autres', 'pousse'), dateChiffres(a.day))}<p class="fa-bulle" id="carInfo" hidden>${TRAITS[a.trait].info}</p></div>
  ${y >= 1 ? `<p class="fa-an"><span class="pill gold">${y} an${y > 1 ? 's' : ''} de liberté</span></p>` : ''}</section>
  ${isComp(a) && missionDue() ? `<section class="mission"><h4>${MISSION_SOIR}</h4><p>${esc(S.mission.txt)} ${gain(COINS.mission)}</p></section>` : ''}${isComp(a) || a.z == null ? '' : blocFoyer(a.z, lieuxPour(S, a))}
  <h4 class="fa-titre">${picto('autres', 'coeur')}${FICHE.amis}</h4><section class="card fa">${
@@ -151,11 +151,11 @@ function info(id) {
           } else redraw(p);
         });
       // Nourrir : un plaisir, jamais une obligation ; grisé quand tous ses cœurs sont remplis (sanctuaire complet compris,
-      // fiche 20), la boutique s'ouvre quand le stock est vide.
+      // fiche 20) ; stock vide : le panneau de sa seule nourriture, par-dessus la fiche (fiche 22).
       $('feedB').onclick = () => {
         if (comble(S, a)) return;
         const re = feedAnimal(S, a, f);
-        if (!re) return shop('boutique', 'food');
+        if (!re) return panneauNourriture(f, a.name, () => redraw(p));
         save();
         missionDone('feed', a.id);
         const r = box.getBoundingClientRect();

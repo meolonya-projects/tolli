@@ -36,10 +36,10 @@ function bindListeLieux(id, choisi, cache) {
     if (on) $('lieux').scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   };
   $(id).onclick = () => ouvre($('lieux').hidden);
-  $$('#lieux [data-lieu]').forEach(
+  $('lieux').querySelectorAll('[data-lieu]').forEach(
     b =>
       (b.onclick = () => {
-        $$('#lieux [data-lieu]').forEach(c => c.setAttribute('aria-pressed', c === b));
+        $('lieux').querySelectorAll('[data-lieu]').forEach(c => c.setAttribute('aria-pressed', c === b));
         ouvre(false);
         choisi(+b.dataset.lieu);
       })

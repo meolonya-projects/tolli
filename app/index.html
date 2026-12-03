@@ -23,13 +23,13 @@
 <header class="topbar" id="bar">
   <div class="slot"><button class="nav" id="pgBack" aria-label="Retour" hidden><svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   <div class="mid"><h1 id="pgTitle">Tölli</h1></div>
+  <span id="bourse" hidden></span>
   <div class="slot"><button class="nav" id="pgClose" aria-label="Fermer" hidden><svg width="20" height="20" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
   <div class="haut" id="haut"><button class="nav rond" id="statsBtn" aria-label="Statistiques"></button><button class="nav rond" id="gear" aria-label="Réglages"></button></div>
 </header>
 <!-- Le monde : la carte occupe tout l'écran. -->
 <main class="stage" id="world">
   <svg id="map" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice" aria-label="Votre monde"></svg>
-  <div class="place" id="place">Touchez le monde pour placer</div>
 </main>
 <!-- Une seule page visible à la fois (composant « page » de pages.js). -->
 <main class="scroll page" id="page" hidden><div class="wrap" id="pgBody"></div></main>

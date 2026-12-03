@@ -278,7 +278,6 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .calme .mbulle>g{animation:none}
 .nuage path,.nuage circle{fill:var(--card);stroke:var(--soft);stroke-width:.8}.nuage .nc path{fill:#ff7a8a;stroke:none}
 .nuage>g{animation:flotte 2.6s ease-in-out infinite}.calme .nuage>g{animation:none}
-.place{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 152px);transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 14px;font-size:var(--t-s);display:none;white-space:nowrap}.place.on{display:block}
 /* Menu du bas : « Ma journée » au centre, gros bouton qui scintille tant que la soirée n'est pas enregistrée. */
 .tabbar{flex:none;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;width:100%;max-width:560px;margin:0 auto;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(env(safe-area-inset-bottom,0px) + 4px);position:relative;z-index:2}
 .tabbar button{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;color:var(--soft);font:700 var(--t-xs) Nunito,sans-serif;cursor:pointer;padding:6px 0 4px;min-height:52px}
@@ -389,11 +388,7 @@ g.hl{filter:drop-shadow(0 0 3px var(--honey)) drop-shadow(0 0 7px var(--honey));
 .re-eclat{animation:re-eclat .7s ease}@keyframes re-eclat{40%{transform:scale(1.12);filter:brightness(1.15)}}
 .calme .portrait svg{animation:none!important}
 .note.viv{margin:14px 0 0}.seg.viv button{font-size:var(--t-xs);padding:8px 2px;white-space:nowrap}
-/* Fiche 18 : geste d'une carte du sac en pastille ; lieu d'arrivée sur l'écran du nom. */
-.geste{display:inline-block;margin-top:4px;padding:3px 12px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:600 var(--t-xs)/1.3 Fredoka,sans-serif}
-/* Mon sac (fiche 18, partie 3) : un décor posé, un peu grisé (carte et image plus pâles), « Ranger » clair bordé sauge. */
-.item.pose{background:transparent}.item.pose svg{opacity:.5;filter:grayscale(.5)}.item.pose b{color:var(--soft)}
-.geste.alt{background:var(--card);color:var(--accent-d);box-shadow:inset 0 0 0 1.5px var(--accent)}
+/* Fiche 18 : lieu d'arrivée sur l'écran du nom. */
 .lieuchoix{display:grid;gap:10px}.page p.foyer{margin:0;color:var(--ink);font-weight:700;text-align:center}
 /* Le lieu choisi, puis « Changer » à droite sur sa carte (retour du 28/11). */
 .lieu-l .contenu{display:contents}.lieu-l>.btn{margin-left:auto;flex:none;min-height:48px;padding:6px 14px;cursor:pointer}#foyerL{cursor:default}
@@ -407,12 +402,63 @@ g.hl{filter:drop-shadow(0 0 3px var(--honey)) drop-shadow(0 0 7px var(--honey));
 .lieu-l[aria-current=true],.lieu-l[aria-pressed=true]{border:2px solid var(--second);background:var(--second-t)}
 /* Fiche d'un animal : « Changer de lieu » sous les gestes, puis la liste des lieux (fiche 18). */
 
-/* Sous-onglets (fiche 18) : une catégorie dans la catégorie, sous les onglets, répartis sur la largeur ; du texte, un trait sous celui qui est
-   choisi ; zones à toucher de 48 px. */
-.sous{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;border-bottom:1px solid var(--line);margin:-2px 0 12px}
-.sous button{min-height:48px;min-width:48px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;padding:0 2px;color:var(--soft);font:700 var(--t-xs)/1.2 Nunito,sans-serif;cursor:pointer}
-.sous button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}.sous button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 /* « Comment allez-vous l'appeler ? » sur une seule ligne, même à 360 px (fiche 18). */
 .page .nomq h3{font-size:min(var(--t-l),5.5vw);white-space:nowrap}
 /* Nouvelle arrivée (fiche 18) : l'animal deux fois plus grand (découverte et « Bienvenue ! »), dans la largeur de l'écran. */
 .lib.grand{width:min(100%,330px);height:auto;aspect-ratio:64/56}.gift.grand svg{width:min(100%,300px);height:auto;aspect-ratio:52/42}
+/* Objets (fiche 22). Titre d'une section du menu (Objets, Animaux, Soutien) plus grand ; les pièces en pastille en haut à
+   droite (pages.js : bourse), sous Fermer sur une page à panneau. */
+.topbar{position:relative}.topbar.section .mid h1{font-size:32px;letter-spacing:.3px}
+.bourse-p{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px 0 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);font:600 var(--t-s) Fredoka,sans-serif;color:var(--ink);white-space:nowrap}
+.topbar>.bourse-p{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px)}.topbar.enseigne>.bourse-p{top:calc(env(safe-area-inset-top,0px) + 62px)}
+/* Boutique et Mon sac en marque-pages, posés sur la feuille blanche qui porte tout le reste : le choisi blanc, un trait
+   sauge en haut, il se fond dans la feuille ; l'autre couleur papier. */
+.marque-pages{display:flex;gap:8px;margin:10px 0 0;padding:0 4px;align-items:flex-end}
+.marque-pages button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:18px 18px 0 0;background:#ECE5D9;color:var(--soft);border:1px solid var(--line);border-bottom:0;font:600 var(--t-m) Fredoka,sans-serif;cursor:pointer}
+.marque-pages button[aria-selected=true]{min-height:60px;background:var(--card);color:var(--accent-d);box-shadow:inset 0 4px 0 var(--accent),0 2px 0 var(--card);z-index:2;margin-bottom:-1px}
+.feuille{position:relative;margin:0 -18px;padding:14px 18px 28px;background:var(--card);border-top:1px solid var(--line);min-height:70vh}
+/* Catégories en pastilles, chacune avec son picto ; la choisie bordée de sauge sur fond clair. */
+.cats{display:flex;gap:6px;margin:2px 0 0}
+.cats button{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:4px 10px 4px 6px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 var(--t-s) Fredoka,sans-serif;cursor:pointer}
+.cats .pi{display:grid;place-items:center;width:24px;height:24px;flex:none}.cats .pi svg{width:100%;height:100%}
+.cats button[aria-selected=true]{border:2px solid var(--accent);background:#E3F1E3}
+/* Le nombre d'objets, et le filtre des rayons (petit texte sauge). */
+.m3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 0;color:var(--soft);font:600 var(--t-s) Nunito,sans-serif}
+.filtre-p .lu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.filtre-p select{min-height:48px;border:0;background:none;color:var(--accent-d);font:600 var(--t-s) Fredoka,sans-serif;padding:0 26px 0 8px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#2C6A3A 50%),linear-gradient(135deg,#2C6A3A 50%,transparent 50%);background-position:calc(100% - 13px) 21px,calc(100% - 8px) 21px;background-size:5px 5px;background-repeat:no-repeat;text-align:right}
+.rayon-t{margin:18px 0 0}.m3+.rayon-t{margin-top:6px}
+/* Cartes encadrées, trois par ligne : l'objet sur son petit pré, son nom, son prix (ou un bouton : prix d'une friandise,
+   Poser, Ranger) ; ✓ s'il est à vous, « ×3 » pour un stock. Un décor posé est plus pâle. */
+.fa-amis.objets{justify-content:flex-start;gap:10px;row-gap:12px;padding:10px 0 0}
+.fa-amis.objets>.fa-ami.obj{position:relative;flex:0 0 calc((100% - 20px)/3);padding:6px 6px 8px;border:1.5px solid var(--line);border-radius:18px;background:var(--card);display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.fa-ami.obj .fa-pre{width:100%;aspect-ratio:1;border-radius:12px;border:0;overflow:hidden;display:grid;place-items:center}
+.fa-ami.obj svg{width:78%;height:78%;margin:0}.fa-ami.obj b{margin:4px 0 6px;font-size:14px;overflow-wrap:normal}.fa-ami.obj b small{display:block;font:500 var(--t-xs) Nunito,sans-serif;color:var(--soft)}
+.fa-ami.obj .prix{display:inline-flex;gap:4px;align-items:center;margin-top:auto;font:600 var(--t-s) Fredoka,sans-serif;color:var(--soft)}
+
+.stock{position:absolute;top:10px;right:10px;min-width:28px;height:24px;padding:0 7px;border-radius:999px;background:var(--card);border:1.5px solid var(--accent);color:var(--accent-d);font:700 13px/21px Fredoka,sans-serif;font-style:normal}
+.acheter-p,.geste-p{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:auto;width:100%;min-height:48px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font:600 var(--t-m) Fredoka,sans-serif;cursor:pointer}
+.geste-p{font-size:var(--t-s)}.geste-p.alt{background:var(--card);color:var(--accent-d);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.acheter-p[disabled]{background:var(--line);color:var(--soft);cursor:not-allowed}
+.fa-ami.obj.pose .fa-pre{opacity:.6}.fa-ami.obj.pose b{color:var(--soft)}
+/* Page d'un objet : ses couleurs, puis tout le lieu sur la hauteur qui reste ; en bas, le lieu choisi (sa liste se déroule
+   vers le haut, juste au-dessus) et le prix. */
+.couleurs{display:flex;align-items:flex-start;justify-content:center;gap:14px;margin:10px 0 0}
+.coul{position:relative;flex:0 1 100px;min-width:0;border:0;background:none;padding:0;color:var(--ink);text-align:center;cursor:pointer}
+.coul .fa-pre{width:84px;height:68px;margin:0 auto;border-radius:16px;border:1px solid var(--line);overflow:hidden;display:grid;place-items:center}.coul svg{width:80%;height:80%}
+.coul b{display:block;font:600 var(--t-s)/1.15 Fredoka,sans-serif;margin-top:4px}.coul[aria-pressed=true] .fa-pre{box-shadow:0 0 0 3px var(--accent);border-color:var(--accent)}
+
+.apercu{margin:10px 0 0;border-radius:18px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.apercu svg{display:block;width:100%;height:auto;cursor:pointer;touch-action:pan-y}.apercu #objPose{cursor:grab;touch-action:none}
+.pied-obj{position:relative;display:flex;gap:10px;align-items:stretch}
+.pied-obj .lieux{position:absolute;left:0;bottom:calc(100% + 8px);width:calc(100% - 126px);display:flex;flex-direction:column;gap:6px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 20px rgba(59,54,45,.18);z-index:5}
+.pied-obj .lieux[hidden]{display:none}.pied-obj .lieu-l{min-height:56px;padding:4px;gap:8px;border-radius:14px}.pied-obj .lieu-l .pic{width:56px;height:46px}
+.pied-obj .lieu-l b{font-size:var(--t-s)}.pied-obj .lieu-l small{font-size:var(--t-xs)}
+.lieu-mini{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:18px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 var(--t-s) Fredoka,sans-serif;text-align:left;cursor:pointer}
+.lieu-mini:disabled{opacity:1;cursor:default}.lieu-mini .pic{flex:0 0 56px;height:46px;border-radius:12px;overflow:hidden}.lieu-mini .pic svg{width:100%;height:100%;display:block}
+.lieu-mini b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lieu-mini .chev{flex:0 0 10px;height:10px;border:solid var(--soft);border-width:0 2.5px 2.5px 0;transform:rotate(-135deg) translate(-2px,-2px)}.lieu-mini[aria-expanded=true] .chev{transform:rotate(45deg)}
+.prix-btn{flex:0 0 116px;margin:0;display:flex;align-items:center;justify-content:center;gap:8px}.prix-btn b{font:700 var(--t-l) Fredoka,sans-serif}
+/* Nourrir depuis la fiche d'un animal, stock vide : un panneau par-dessus la fiche, sa seule nourriture. */
+.panneau{position:fixed;inset:0;z-index:60}.panneau .voile{position:absolute;inset:0;background:rgba(59,54,45,.35)}
+.feuille-bas{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--bg);border-radius:24px 24px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 24px rgba(59,54,45,.18)}
+.feuille-bas .tete{display:flex;align-items:center;justify-content:space-between;gap:10px}.feuille-bas h3{margin:0;font:600 var(--t-l) Fredoka,sans-serif}
+.feuille-bas .fa-amis.objets{justify-content:center}.feuille-bas .fa-amis.objets>.fa-ami.obj{flex:0 0 46%}.feuille-bas #fermeN{margin-top:14px}

@@ -757,7 +757,7 @@ function newMission(s, t) {
     const b = pickOne(friandise);
     opts.push({ t: 'feed', id: b.id, txt: missionTxt('feed', b) });
   }
-  const cheap = Math.min(...DECOR[s.world].map(d => d[2]));
+  const cheap = Math.min(...DECOR[s.world].map(d => prixDecor(d[0])));
   if (s.tresors.length || s.coins >= cheap) opts.push({ t: 'decor', txt: missionTxt('decor') });
   s.mission = opts.length ? Object.assign(pickOne(opts), { day: aujourdhui(s), done: false }) : null;
 }
@@ -949,10 +949,25 @@ function souvenirVeille(s, j = aujourdhui(s)) {
 
 // Chaque décor appartient à un seul monde : ceux du lagon (DECOR.lagon et cadeaux des zones marines) y vont, tous les
 // autres à la ferme.
+// Un décor de la Boutique (DECOR, data.js) : [type, nom, taille] ; undefined pour un autre décor (paliers, cadeaux).
+const decorBoutique = t => DECOR.ferme.concat(DECOR.lagon).find(d => d[0] === t);
+// Prix d'un décor de la Boutique, et d'une portion de nourriture (FOOD), en pièces.
+const prixDecor = t => PRIX_TAILLE[decorBoutique(t)[2]];
+const prixNourriture = () => PRIX_FRIANDISE;
+// Kit k ouvert le jour j (KITS, data.js : dates MM-JJ incluses ; une période peut passer le Nouvel An).
+const kitOuvert = (k, j) => {
+  const K = KITS[k],
+    md = new Date(j * 864e5).toISOString().slice(5, 10);
+  return !!K && (K.du <= K.au ? md >= K.du && md <= K.au : md >= K.du || md <= K.au);
+};
+// Couleurs d'un décor en vente le jour j (indices dans COULEURS_DECOR) : celles de base, les « Plus » si l'offre existe,
+// celle d'un kit pendant ce kit.
+const couleursEnVente = (t, j) =>
+  COULEURS_DECOR[t].map((c, i) => ((c.plus ? OFFRE_PLUS : !c.kit || kitOuvert(c.kit, j)) ? i : -1)).filter(i => i >= 0);
 const decorWorld = t => (DECOR.lagon.some(d => d[0] === t) || ZONES.lagon.some(z => z.cadeau === t) ? 'lagon' : 'ferme');
 // Un décor du catalogue (boutique, paliers, cadeaux des lieux) : tout autre décor est gardé hors du jeu (sauvegarde.js).
 const decorConnu = t =>
-  DECOR.ferme.concat(DECOR.lagon).some(d => d[0] === t) ||
+  !!decorBoutique(t) ||
   Object.prototype.hasOwnProperty.call(EXCL, t) ||
   ZONES.ferme.concat(ZONES.lagon).some(z => z.cadeau === t);
 /* ================= gestes : compagnon, habitudes, caresse, nourriture, décors, libération ================= */
@@ -1018,21 +1033,22 @@ function feedAnimal(s, a, f, t) {
 }
 // Acheter une portion de nourriture (FOOD[k]) ; false s'il manque des pièces.
 function buyFood(s, k) {
-  const f = FOOD[k];
-  if (s.coins < f[1]) return false;
-  s.coins -= f[1];
+  const p = prixNourriture(k);
+  if (s.coins < p) return false;
+  s.coins -= p;
   s.food[k] = (s.food[k] || 0) + 1;
   return true;
 }
-// Poser un décor au point x, y du lieu z (le lieu affiché ; par défaut le lieu en cours) : acheté (pl.p pièces), offert
-// (pl.tr : son rang dans les cadeaux) ou sorti du sac (pl.id : un décor rangé, essai du sac).
+// Poser un décor au point x, y du lieu z (le lieu affiché ; par défaut le lieu en cours) : acheté (pl.p pièces, dans la
+// couleur pl.c : champ facultatif c, absent pour la première), offert (pl.tr : son rang dans les cadeaux) ou sorti du sac
+// (pl.id : un décor rangé, essai du sac).
 function placeDecor(s, pl, x, y, z = s.zone[s.world]) {
   const o = { x: +x.toFixed(1), y: +y.toFixed(1), w: s.world, z },
     d = pl.id != null && s.decor.find(e => e.id === pl.id);
   if (d) return Object.assign(d, o);
   s.coins -= pl.p;
   if (pl.tr != null) s.tresors.splice(pl.tr, 1);
-  s.decor.push(Object.assign({ id: s.id++, t: pl.t }, o));
+  s.decor.push(Object.assign({ id: s.id++, t: pl.t }, pl.c ? { c: pl.c } : {}, o));
 }
 /* ================= sac (essai, fiche 18) ================= */
 // Ranger un décor posé : il quitte la carte (plus de lieu, d.z = null) et attend dans le sac.

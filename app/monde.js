@@ -96,14 +96,15 @@ const mondeVue = () => S.zones[zoneVue()].w;
 const voirLieu = i => (vue = i === S.zone[S.zones[i].w] ? null : i);
 // Qui est sur la carte du lieu affiché : ses animaux, et le compagnon (il suit partout).
 const surCarte = (a, zv) => isComp(a) || zoneDe(S, a) === zv;
-// Un animal dessiné à sa taille sur la carte (CARTE_ECH, TAILLE_CARTE), ses décors, le sol de sa zone.
-const corps = (a, w, pose, o) => `<g transform="scale(${CARTE_ECH * (TAILLE_CARTE[a.t] || 1)})">${artOf(a, pose, o)}</g>`;
+// Un animal (TAILLE_CARTE) ou un décor (TAILLE_DECOR) dessiné à sa taille sur la carte, agrandi comme tout (CARTE_ECH).
+const aTaille = (k, art) => `<g transform="scale(${CARTE_ECH * (k || 1)})">${art}</g>`;
+const corps = (a, w, pose, o) => aTaille(TAILLE_CARTE[a.t], artOf(a, pose, o));
 const decorSVG = zv =>
   S.decor
     .filter(d => d.z === zv)
     .map(
       d =>
-        `<g class="dec" data-id="${d.id}" transform="translate(${d.x} ${d.y})" style="cursor:grab">${decorArt(d.t)}</g>`
+        `<g class="dec" data-id="${d.id}" transform="translate(${d.x} ${d.y})" style="cursor:grab">${aTaille(TAILLE_DECOR[d.t], decorArt(d.t, d.c))}</g>`
     )
     .join('');
 const sol = (zv, h) => sat(S.zones[zv].w === 'ferme' ? groundFarm(zv, h) : groundSea(zv, h));
@@ -529,25 +530,20 @@ function tick(t) {
   rangeNoms(relire);
   requestAnimationFrame(tick);
 }
-// Décor en train d'être posé (mode « placer », depuis la boutique) : { t, p, n, tr }.
-let placing = null;
-const stopPlacing = () => {
-  placing = null;
-  $('place').classList.remove('on');
-};
-/* ================= carte : placer, déplacer, fiche ================= */
-const pt = e => {
-  const p = svg.createSVGPoint();
+/* ================= carte : déplacer un décor, fiche d'un animal ================= */
+// Le point touché, en coordonnées du dessin (la carte, ou l'aperçu de la page d'un objet : s).
+const pt = (e, s = svg) => {
+  const p = s.createSVGPoint();
   p.x = e.clientX;
   p.y = e.clientY;
-  return p.matrixTransform(svg.getScreenCTM().inverse());
+  return p.matrixTransform(s.getScreenCTM().inverse());
 };
 let drag = null,
   down = null;
 svg.addEventListener('pointerdown', e => {
   down = { x: e.clientX, y: e.clientY };
   const d = e.target.closest('.dec');
-  if (d && !placing) {
+  if (d) {
     drag = S.decor.find(x => x.id == d.dataset.id);
     drag.el = d;
     try {
@@ -571,21 +567,6 @@ svg.addEventListener('pointerup', e => {
     drag = null;
     save();
     if (moved) return;
-  }
-  const p = pt(e);
-  if (placing) {
-    if (!canPlace(S.world, p.x, p.y) || decorWorld(placing.t) !== S.world) {
-      toast('Placez-le dans votre monde');
-      return;
-    }
-    const s = placing;
-    stopPlacing();
-    placeDecor(S, s, p.x, p.y, zoneVue());
-    save();
-    render();
-    toast(`${s.n} : touchez et glissez pour le déplacer`);
-    missionDone('decor');
-    return;
   }
   const g = e.target.closest('#beings > g');
   if (g && !moved) {
@@ -615,7 +596,6 @@ function toucher(id) {
 /* ================= boutons ================= */
 const setWorld = w => {
   if (w === 'lagon' && !S.lagon) return;
-  if (placing) stopPlacing();
   S.world = w;
   vue = null;
   save();

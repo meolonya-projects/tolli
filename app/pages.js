@@ -116,7 +116,8 @@ function enchaine(p, etapes) {
 //         must:true (étape obligatoire : ni Retour ni Fermer), close:false (pas de Fermer, Retour seulement),
 //         sec:'animaux'|'shop'|'soutien' (une section du menu), sous:true (sous-page : dans une section, elle garde
 //         le menu ; dans un moment à part, elle reste en plein écran),
-//         cls (classe de la page : « aere » = --bloc entre les blocs d'une page courte, style.css)}.
+//         cls (classe de la page : « aere » = --bloc entre les blocs d'une page courte, style.css),
+//         bourse:true (les pièces en pastille en haut à droite : Objets, page d'un objet ; fiche 22)}.
 // Navigation (fiche 05, règles §7) : les sections gardent le menu du bas, sans Fermer ; leurs sous-pages aussi, avec
 // Retour. Les autres pages sont des moments à part, en plein écran (menu caché, Fermer ou bouton de validation).
 // Retour = page précédente ; Fermer = retour là où l'on était (la section, sinon le monde).
@@ -158,6 +159,9 @@ function chrome() {
   const ens = on && !!p.enseigne;
   $('bar').classList.toggle('enseigne', ens);
   $('page').classList.toggle('enseigne', ens);
+  // Titre d'une section du menu plus grand (fiche 22) ; les pièces en haut à droite si la page les montre.
+  $('bar').classList.toggle('section', on && sec && !!p.sec);
+  $('bourse').outerHTML = on && p.bourse ? bourseP('id="bourse"') : '<span id="bourse" hidden></span>';
   $('dock').classList.toggle('world', !on);
   $('tabbar').hidden = on && !sec;
   const cur = on ? sec && pages[0].sec : 'monde';
@@ -269,16 +273,21 @@ function takeName(self, lieu) {
   return name;
 }
 // Onglets d'une page (Objets) : [[clé, libellé]], l'onglet choisi ; toucher un onglet appelle f(clé).
-// a : le nom de la rangée d'onglets, quand une page en a deux l'une sous l'autre (essai du sac, variante B).
-// Sous-onglets (une catégorie dans la catégorie, sous les onglets : classe « sous ») : du texte, un trait sous celui qui est
-// choisi ; un seul style pour toute l'app.
+// a : le nom de la rangée d'onglets, quand une page en a deux l'une sous l'autre (Objets : marque-pages, catégories) ;
+// cls : leur style (seg par défaut ; marque-pages et cats dans Objets, fiche 22).
 const onglets = (l, k, a = 'tab', cls = 'seg') =>
   `<div class="${cls}" role="tablist">${l.map(([c, t]) => `<button role="tab" data-${a}="${c}" aria-selected="${c === k}">${t}</button>`).join('')}</div>`;
-const sousOnglets = (l, k, a = 'tab') => onglets(l, k, a, 'sous');
 const bindOnglets = (f, a = 'tab') => $$(`[data-${a}]`).forEach(b => (b.onclick = () => f(b.dataset[a])));
 const stepper = (id, v, lab, small, cls = '') =>
   `<div class="step ${cls}"><span>${lab}${small ? `<br><small style="color:var(--soft)">${small}</small>` : ''}</span><div class="ctl"><button data-s="${id}" data-d="-1" aria-label="moins">−</button><output id="o-${id}">${v}</output><button data-s="${id}" data-d="1" aria-label="plus">+</button></div></div>`;
 const $$ = sel => $('pgBody').querySelectorAll(sel);
+// Un dessin (dans un groupe) cadré sur sa silhouette, avec un peu d'air : petit ou grand, il remplit sa case (Objets).
+function cadrerDessin(svg, air = 0.12) {
+  const b = svg.firstElementChild.getBBox();
+  if (!b.width) return;
+  const m = Math.max(b.width, b.height) * air;
+  svg.setAttribute('viewBox', `${r2(b.x - m)} ${r2(b.y - m)} ${r2(b.width + 2 * m)} ${r2(b.height + 2 * m)}`);
+}
 /* ================= compagnon ================= */
 // Le compagnon parle : avatar, nom, phrase. Sans compagnon encore (accueil), la phrase seule.
 // big : le compagnon au-dessus, la bulle dessous (règle du jeu).

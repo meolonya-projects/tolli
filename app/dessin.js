@@ -1077,50 +1077,72 @@ function animalSVG(t, pose = 'debout', robe, o = {}) {
 }
 
 const ART = {
-  arbre: () =>
+  arbre: c =>
     sh(14) +
-    `<rect x="-2.5" y="-14" width="5" height="14" rx="2" fill="#8a6a4a"/><circle cx="0" cy="-24" r="12" fill="#77a36c"/><circle cx="-8" cy="-18" r="8" fill="#6a965f"/><circle cx="8" cy="-18" r="8" fill="#86b079"/><circle cx="-3" cy="-28" r="4" fill="#a8c99a" opacity=".7"/>`,
-  buisson: () =>
+    `<rect x="-2.5" y="-14" width="5" height="14" rx="2" fill="${c.tronc}"/><circle cx="0" cy="-24" r="12" fill="${c.f}"/><circle cx="-8" cy="-18" r="8" fill="${c.f2}"/><circle cx="8" cy="-18" r="8" fill="${c.f3}"/><circle cx="-3" cy="-28" r="4" fill="${c.reflet}" opacity=".7"/>` +
+    (c.fleurs ? semis([[-6, -27], [4, -31], [8, -22], [-10, -19], [1, -20], [-3, -34], [10, -15], [-6, -14]], 1.5, c.fleurs) : ''),
+  buisson: c =>
     sh(11) +
-    `<circle cx="-5" cy="-5" r="6" fill="#6a965f"/><circle cx="5" cy="-5" r="6" fill="#7aa66e"/><circle cx="0" cy="-9" r="6.5" fill="#8db57f"/><circle cx="3" cy="-8" r="1.3" fill="#e7b99b"/>`,
-  fleurs: () =>
+    `<circle cx="-5" cy="-5" r="6" fill="${c.f2}"/><circle cx="5" cy="-5" r="6" fill="${c.f3}"/><circle cx="0" cy="-9" r="6.5" fill="${c.f}"/>` +
+    semis(c.fleuri ? [[3, -8], [-4, -11], [-7, -4], [6, -3], [0, -4], [2, -13]] : [[3, -8]], 1.3, c.fleur),
+  fleurs: c =>
     [
-      [-6, 0, '#ff8fa3'],
-      [0, -3, '#ffd34d'],
-      [6, 0, '#b59cff'],
-      [-2, 3, '#fff']
+      [-6, 0],
+      [0, -3],
+      [6, 0],
+      [-2, 3]
     ]
       .map(
-        ([x, y, c]) =>
-          `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 5}" stroke="#5fae55" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c}"/><circle cx="${x}" cy="${y}" r="1" fill="#f5a623"/>`
+        ([x, y], i) =>
+          `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 5}" stroke="${c.tige}" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c.p[i]}"/><circle cx="${x}" cy="${y}" r="1" fill="${c.coeur}"/>`
       )
       .join(''),
-  champi: () =>
+  champi: c =>
     sh(6) +
-    `<rect x="-1.5" y="-6" width="3" height="6" rx="1.5" fill="#fff4e6"/><path d="M-6-6a6 5 0 0 1 12 0z" fill="#ff6b5e"/><circle cx="-2" cy="-8" r="1" fill="#fff"/><circle cx="2" cy="-9" r=".8" fill="#fff"/>`,
-  banc: () =>
+    (c.lueur ? `<circle cx="0" cy="-6" r="10" fill="${c.lueur}" opacity=".3"/>` : '') +
+    `<rect x="-1.5" y="-6" width="3" height="6" rx="1.5" fill="${c.pied}"/><path d="M-6-6a6 5 0 0 1 12 0z" fill="${c.chapeau}"/>` +
+    (c.pois ? `<circle cx="-2" cy="-8" r="1" fill="${c.pois}"/><circle cx="2" cy="-9" r=".8" fill="${c.pois}"/>` : ''),
+  banc: c =>
     sh(12) +
-    `<rect x="-11" y="-9" width="22" height="3" rx="1.5" fill="#c4875a"/><rect x="-11" y="-14" width="22" height="3" rx="1.5" fill="#d6996a"/><rect x="-9" y="-6" width="2" height="6" fill="#9a6a45"/><rect x="7" y="-6" width="2" height="6" fill="#9a6a45"/>`,
-  clot: () =>
-    `<rect x="-12" y="-8" width="24" height="2" fill="#e8d2b0"/><rect x="-12" y="-4" width="24" height="2" fill="#e8d2b0"/>` +
-    [-11, -3, 5].map(x => `<rect x="${x}" y="-11" width="3.5" height="11" rx="1.5" fill="#f3e2c6"/>`).join(''),
-  mare: () =>
-    `<ellipse cx="0" cy="0" rx="31" ry="16" fill="#8fd0e8"/><ellipse cx="0" cy="-1" rx="27" ry="12.5" fill="#6dbfe0"/><ellipse cx="-9" cy="-4" rx="7" ry="2" fill="#fff" opacity=".45"/><circle cx="14" cy="4" r="3" fill="#7cc46a"/>`,
+    `<rect x="-11" y="-9" width="22" height="3" rx="1.5" fill="${c.assise}"/><rect x="-11" y="-14" width="22" height="3" rx="1.5" fill="${c.dossier}"/><rect x="-9" y="-6" width="2" height="6" fill="${c.pied}"/><rect x="7" y="-6" width="2" height="6" fill="${c.pied}"/>` +
+    (c.coussin
+      ? `<rect x="-8" y="-11.5" width="9" height="3" rx="1.5" fill="#fffdf9"/><path d="M-6-11.5v3M-3.5-11.5v3M-1-11.5v3M-8-10h9" stroke="${c.coussin}" stroke-width="1"/>`
+      : ''),
+  clot: c =>
+    `<rect x="-12" y="-8" width="24" height="2" fill="${c.barre}"/><rect x="-12" y="-4" width="24" height="2" fill="${c.barre}"/>` +
+    [-11, -3, 5].map(x => `<rect x="${x}" y="-11" width="3.5" height="11" rx="1.5" fill="${c.piquet}"/>`).join('') +
+    (c.fleurs ? semis([[-9.3, -11], [-1.3, -11], [6.7, -11], [-5, -8.5], [3, -8.5]], 1.4, c.fleurs) : '') +
+    (c.guirlande
+      ? `<path d="M-12-9q4 4 8 0t8 0 8 0" stroke="#5fae55" stroke-width="1.4" fill="none"/>` + semis([[-8, -7.2], [0, -7.2], [8, -7.2]], 1.1, c.guirlande)
+      : ''),
+  mare: c =>
+    `<ellipse cx="0" cy="0" rx="31" ry="16" fill="${c.bord}"/><ellipse cx="0" cy="-1" rx="27" ry="12.5" fill="${c.eau}"/><ellipse cx="-9" cy="-4" rx="7" ry="2" fill="#fff" opacity=".45"/><circle cx="14" cy="4" r="3" fill="${c.feuille}"/>` +
+    (c.nenuphars
+      ? [[-14, 2], [6, -5], [16, -2]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4.5" ry="2.4" fill="${c.feuille}"/><circle cx="${x + 1}" cy="${y - 1}" r="1.5" fill="${c.nenuphars}"/>`).join('')
+      : '') +
+    (c.joncs
+      ? `<path d="M-24 2v-12M-21 3v-16M-18 3v-10M20 1v-13M23 2v-9" stroke="${c.joncs}" stroke-width="1.6" stroke-linecap="round"/><path d="M-21-13v-3M20-12v-3" stroke="#8a6a4a" stroke-width="2.6" stroke-linecap="round"/>`
+      : '') +
+    (c.etoiles ? semis([[-15, -3], [-4, 3], [8, -6], [17, 1], [2, -8]], 0.9, c.etoiles) : ''),
   touffe: () =>
     `<path d="M-4 0q1-6 2 0q1-7 2 0q1-6 2 0" stroke="#77a36c" stroke-width="1.5" fill="none" stroke-linecap="round"/>`,
-  algue: () =>
-    `<g transform="scale(1.5)"><path d="M-4 0q-4-8 0-14t0-14M2 0q4-7 0-12t0-11M6 0q-3-5 0-9" stroke="#3fa66b" stroke-width="3" fill="none" stroke-linecap="round"/></g>`,
-  corail: () =>
-    `<g transform="scale(1.4)"><path d="M0 0v-12M0-6l-6-6M-6-12v-5M0-9l6-5M6-14v-4M0-12l-2-6M3-4l5-2" stroke="#ff8fa3" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>`,
-  rocher: () =>
-    `<path d="M-14 0q-2-9 6-12 6-4 12 1 8 3 8 11z" fill="#8e98a3"/><path d="M-6-9q4-2 8 0" stroke="#b3bcc5" stroke-width="1.5" fill="none"/>`,
-  coquille: () =>
-    `<g transform="scale(1.7)"><path d="M-7 0q0-9 7-9t7 9z" fill="#ffd6c2"/><path d="M0-9v9M-4-7l2 7M4-7l-2 7" stroke="#f0b39a" stroke-width="1"/></g>`,
-  ancre: () =>
-    `<g stroke="#6f7a85" stroke-width="2.4" fill="none" stroke-linecap="round"><circle cx="0" cy="-22" r="3"/><path d="M0-19v18M-6-14h12M-10-6q2 6 10 6 8 0 10-6"/></g>`,
-  coffre: () =>
+  algue: c =>
+    (c.lueur ? `<ellipse cx="0" cy="-18" rx="11" ry="22" fill="${c.lueur}" opacity=".25"/>` : '') +
+    `<g transform="scale(1.5)"><path d="M-4 0q-4-8 0-14t0-14M2 0q4-7 0-12t0-11M6 0q-3-5 0-9" stroke="${c.c}" stroke-width="3" fill="none" stroke-linecap="round"/></g>`,
+  corail: c =>
+    (c.lueur ? `<ellipse cx="0" cy="-12" rx="14" ry="15" fill="${c.lueur}" opacity=".25"/>` : '') +
+    `<g transform="scale(1.4)"><path d="M0 0v-12M0-6l-6-6M-6-12v-5M0-9l6-5M6-14v-4M0-12l-2-6M3-4l5-2" stroke="${c.c}" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>`,
+  rocher: c =>
+    `<path d="M-14 0q-2-9 6-12 6-4 12 1 8 3 8 11z" fill="${c.pierre}"/><path d="M-6-9q4-2 8 0" stroke="${c.reflet}" stroke-width="1.5" fill="none"/>` +
+    (c.mousse ? `<path d="M-13-4q1-6 6-8 4-1 6 1-4 0-6 3-3 2-6 4z" fill="${c.mousse}"/><path d="M5-10q5 1 6 5-4-2-7-2z" fill="${c.mousse}"/>` : '') +
+    (c.paillettes ? semis([[-7, -6], [1, -9], [7, -4], [-2, -3]], 0.9, c.paillettes) : ''),
+  coquille: c =>
+    `<g transform="scale(1.7)"><path d="M-7 0q0-9 7-9t7 9z" fill="${c.fond}"/><path d="M0-9v9M-4-7l2 7M4-7l-2 7" stroke="${c.strie}" stroke-width="1"/></g>`,
+  ancre: c =>
+    `<g stroke="${c.c}" stroke-width="2.4" fill="none" stroke-linecap="round"><circle cx="0" cy="-22" r="3"/><path d="M0-19v18M-6-14h12M-10-6q2 6 10 6 8 0 10-6"/></g>`,
+  coffre: c =>
     sh(12) +
-    `<rect x="-12" y="-12" width="24" height="12" rx="2" fill="#a8703f"/><path d="M-12-12q12-9 24 0z" fill="#c4874f"/><rect x="-12" y="-13" width="24" height="2" fill="#e0b84a"/><rect x="-2" y="-11" width="4" height="5" rx="1" fill="#e0b84a"/><circle cx="7" cy="-15" r="1.4" fill="#ffe58a"/>`,
+    `<rect x="-12" y="-12" width="24" height="12" rx="2" fill="${c.bois}"/><path d="M-12-12q12-9 24 0z" fill="${c.couvercle}"/><rect x="-12" y="-13" width="24" height="2" fill="${c.metal}"/><rect x="-2" y="-11" width="4" height="5" rx="1" fill="${c.metal}"/><circle cx="7" cy="-15" r="1.4" fill="${c.eclat}"/>`,
   oeuf: () =>
     `<g transform="translate(0 -12)"><ellipse cx="0" cy="0" rx="8" ry="10.5" fill="#fff7e8" stroke="#e8d7bd" stroke-width="1.2"/><ellipse cx="-2.5" cy="-4" rx="2" ry="3" fill="#fff" opacity=".8"/></g>`,
   lanterne: () =>
@@ -1203,8 +1225,21 @@ const ART = {
 // Couleurs de la carte avivées par la charte (CARTE_SAT, data.js) : chaque couleur d'un dessin de la carte (sol, ciel,
 // collines, prairie, lagon, sable, décors, teinte de l'heure) passe par sat ; les animaux gardent leur robe.
 const sat = h => (CARTE_SAT === 1 ? h : h.replace(/#[0-9a-f]{6}\b/gi, c => sature(c, CARTE_SAT)));
-// Un décor dessiné aux couleurs de la charte (carte, boutique).
-const decorArt = t => sat(ART[t]());
+// Petits ronds d'une couleur aux points P (fleurs d'un arbre ou d'un buisson, lumières d'une guirlande, paillettes…).
+const semis = (P, r, c) => P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
+// Teinte c d'un décor (COULEURS_DECOR, data.js ; la première par défaut, comme une robe) ; un décor sans couleurs
+// (paliers, cadeaux des lieux) n'en a pas.
+const teinteDecor = (t, c) => {
+  const T = COULEURS_DECOR[t];
+  return T && (T[c || 0] || T[0]);
+};
+// Sans teinte donnée (soirée, bascule, fonds des lieux), un décor a sa première couleur.
+Object.keys(COULEURS_DECOR).forEach(t => {
+  const dessin = ART[t];
+  ART[t] = teinte => dessin(teinte || teinteDecor(t));
+});
+// Un décor dessiné dans sa couleur c (indice, la première par défaut), aux couleurs de la charte (carte, boutique, sac).
+const decorArt = (t, c) => sat(ART[t](teinteDecor(t, c)));
 // Ciel selon l'heure (SKY, data.js) : couleurs du haut et du bas, mélangées entre deux repères.
 function skyAt(h) {
   let i = 0;
@@ -1406,6 +1441,11 @@ const coeurHumeur = plein =>
   `<svg viewBox="1.63 3.38 20.73 17.62" aria-hidden="true"><path d="${HEART_PATH}" fill="${plein ? '#ff7a8a' : 'none'}" stroke="#ff7a8a" stroke-width="2"/></svg>`;
 const HEART_SVG = `<svg viewBox="0 0 24 24" width="16" height="16"><path d="${HEART_PATH}" fill="#ff7a8a"/></svg>`;
 // Menu du bas (MENU, data.js) : visible sur le monde seulement ; chaque entrée ouvre sa page.
+// Objets (fiche 22) : le marque-page « Boutique » (un étal) ; « Mon sac » reprend le sac du menu (NAV_ICON.shop).
+const OBJETS_ICO = {
+  boutique:
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 9.5 5 4h14l2 5.5c0 1.4-1.1 2.5-2.5 2.5S16 10.9 16 9.5c0 1.4-1.1 2.5-2.5 2.5h-3C9.1 12 8 10.9 8 9.5 8 10.9 6.9 12 5.5 12S3 10.9 3 9.5z"/><path d="M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 20v-4.5h4V20"/></svg>'
+};
 const NAV_ICON = {
   monde: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
   shop: '<path d="M5 9h14l-1 11H6zM8 9V7a4 4 0 0 1 8 0v2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M5 9h14l-1 11H6z"/>',

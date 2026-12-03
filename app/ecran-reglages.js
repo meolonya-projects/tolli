@@ -196,7 +196,6 @@ function reprendrePartie(s) {
         store.remplacer(s);
         pages.length = 0;
         prevW = {};
-        stopPlacing();
         demarrer(s);
         home();
         if (!S.onb) return onboarding();
@@ -396,7 +395,6 @@ const DEMO = {
       S = fresh();
       if (test != null) S.test = test; // le menu de test reste comme il était
       prevW = {};
-      stopPlacing();
       save();
       render();
       onboarding();
