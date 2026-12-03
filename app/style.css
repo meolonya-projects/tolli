@@ -221,16 +221,16 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .vole{position:fixed;z-index:70;width:22px;height:22px;pointer-events:none;transition:transform .8s cubic-bezier(.5,0,.7,1)}
 #nav-shop{position:relative}#nav-shop.recoit .ic{animation:popc .5s ease}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}.pick .item[aria-pressed=true]{border:2px solid var(--second);background:var(--second-t)}
-/* ===== bulle du compagnon (un seul composant : messages, mission, accueil du soir, bilan, règle) =====
-   Avatar à gauche, bulle bien visible avec une petite queue vers lui, apparition douce. */
-.say{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:end;margin:6px 0 var(--bloc)}
-.say>svg{width:84px;height:72px}
-.say .bub{position:relative;margin:0!important;background:var(--card);color:var(--ink)!important;border:2px solid var(--second);border-radius:22px 22px 22px 6px;padding:12px 16px;font-size:var(--t-m);line-height:1.4;box-shadow:0 6px 18px rgba(0,0,0,.08);animation:pop .35s ease both}
-.say .bub::before{content:"";position:absolute;left:-8px;bottom:8px;width:12px;height:12px;background:var(--card);border-left:2px solid var(--second);border-bottom:2px solid var(--second);transform:rotate(45deg);border-bottom-left-radius:3px}
-.say b{color:var(--accent-d);font-family:Fredoka,sans-serif;font-weight:600}
-.say.solo{grid-template-columns:minmax(0,1fr)}.say.solo .bub::before{display:none}
+/* ===== bulle du compagnon (un seul composant : messages, mission, accueil du soir, bilan, règle ; fiche 24) =====
+   Le compagnon en entier (132 px), à gauche dans la bulle, sort par le haut ; son nom sur une étiquette ; pas de pointe.
+   La place au-dessus de la bulle ne bloque pas la carte : seuls la bulle et le dessin du compagnon répondent au toucher. */
+.say{position:relative;margin:6px 0 var(--bloc);padding-top:62px;pointer-events:none}
+.say .bub{position:relative;pointer-events:auto;margin:0!important;background:var(--card);color:var(--ink)!important;border:2px solid var(--second);border-radius:22px;padding:18px 16px 14px 128px;min-height:84px;font-size:var(--t-m);line-height:1.4;box-shadow:0 6px 18px rgba(0,0,0,.08);animation:pop .35s ease both}
+.say .pose{position:absolute;left:-2px;top:-62px;width:132px;height:132px;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.14))}.say .pose *{pointer-events:visiblePainted}
+.say .nom{position:absolute;left:122px;top:-15px;background:var(--accent);color:var(--on-accent);font:600 var(--t-s)/1.4 Fredoka,sans-serif;padding:3px 12px;border-radius:999px;border:2px solid var(--card);white-space:nowrap}
+.say.solo{padding-top:0;pointer-events:auto}.say.solo .bub{padding-left:16px;min-height:0}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}}
-.talk{padding:0 12px 6px;cursor:pointer}.talk .say{margin:0}.talk.msg .say .bub{border-color:var(--second)}
+.talk,.flot>.talk{padding:0 12px 6px;cursor:pointer;pointer-events:none}.talk .say{margin:0}.talk.msg .say .bub{border-color:var(--second)}
 /* Gain de pièces : icône de pièce + nombre, partout le même. */
 .gainc{display:inline-flex;align-items:center;gap:4px;font-weight:700;white-space:nowrap;vertical-align:middle}.gainc .coin{width:16px;height:16px}
 .gain .gainc{font:600 var(--t-xl) Fredoka,sans-serif}.gain .gainc .coin{width:22px;height:22px}
@@ -303,8 +303,8 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .rules li:nth-child(2){animation-delay:.25s}.rules li:nth-child(3){animation-delay:.5s}
 .ri{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--second-t);color:var(--accent-d)}.ri svg{width:28px;height:28px}
 /* Règle du jeu : le compagnon au-dessus, une grande bulle (queue vers le haut) qui contient le titre, les consignes et la phrase de fin. */
-.say.big{grid-template-columns:minmax(0,1fr);justify-items:center;gap:12px}.say.big>svg{width:96px;height:82px}
-.say.big .bub{width:100%;border-radius:22px;padding:14px 16px 16px}.say.big .bub::before{left:50%;top:-8px;bottom:auto;margin-left:-6px;transform:rotate(135deg)}
+.say.big{display:grid;justify-items:center;gap:12px;padding-top:0;pointer-events:auto}.say.big>svg{width:96px;height:82px}
+.say.big .bub{width:100%;padding:14px 16px 16px;min-height:0}.say.big .bub::before{content:"";position:absolute;left:50%;top:-8px;margin-left:-6px;width:12px;height:12px;background:var(--card);border-left:2px solid var(--second);border-bottom:2px solid var(--second);border-bottom-left-radius:3px;transform:rotate(135deg)}
 .regle-t{display:block;font:600 var(--t-xl)/1.2 Fredoka,sans-serif;text-align:center;margin:0 0 12px;text-wrap:balance}
 .say .rules li{background:var(--bg);border:0}
 /* Mes stats : 3 tuiles et « Vos choix ». */

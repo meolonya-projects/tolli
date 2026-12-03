@@ -1350,6 +1350,9 @@ const suffixeIds = (h, x) => h.replace(/ id="([\w-]+)"/g, ` id="$1${x}"`).replac
 Object.keys(MEMBRE).forEach(t => (ART[t] = (pose, robe, o) => animalSVG(t, pose, robe, o)));
 // Un animal de la partie : sa robe (a.robe, facultatif : la robe par défaut sinon), sa pose sur la carte ; le compagnon
 // porte son scaphandre dans le lagon, une fois celui-ci ouvert et nommé (scaphandre, regles.js).
+// Cadre du compagnon dans sa bulle (fiche 24) : le même pour le chat et le chien, assis, avec ou sans scaphandre, et la
+// place d'un chapeau au-dessus de la tête (vêtements, fiche 15) ; bas du dessin sur le bas du cadre.
+const CADRE_BULLE = '-18.5 -31.5 34 34';
 const artOf = (a, pose, o = {}) => animalSVG(a.t, pose, a.robe, Object.assign({ casque: isComp(a) && scaphandre(S) }, o));
 // Icône d'une jauge : l'animal qui représente la catégorie (CATS.jg, data.js).
 const gaugeIcon = c => ART[c.jg]();

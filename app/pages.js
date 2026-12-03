@@ -289,8 +289,10 @@ function cadrerDessin(svg, air = 0.12) {
   svg.setAttribute('viewBox', `${r2(b.x - m)} ${r2(b.y - m)} ${r2(b.width + 2 * m)} ${r2(b.height + 2 * m)}`);
 }
 /* ================= compagnon ================= */
-// Le compagnon parle : avatar, nom, phrase. Sans compagnon encore (accueil), la phrase seule.
-// big : le compagnon au-dessus, la bulle dessous (règle du jeu).
+// Le compagnon parle (fiche 24) : dessiné en entier et assis, environ trois fois sa taille sur la carte, à gauche dans sa
+// bulle, d'où il sort par le haut (on ne le confond pas avec celui qui se promène sur la carte, et ses vêtements se voient) ;
+// son nom sur une étiquette, la phrase à côté ; pas de pointe. Sans compagnon encore (accueil), la phrase seule.
+// big : le compagnon au-dessus, la bulle dessous (règle du jeu, inchangée).
 // Lisibilité (règles §7) : dans un texte de plusieurs phrases, chaque phrase commence une nouvelle ligne (style .phr) ;
 // une espace insécable garde « ? ! : ; » et les guillemets avec leur mot (jamais seuls en début de ligne).
 const phrases = t => {
@@ -303,4 +305,8 @@ const phrases = t => {
     : u;
 };
 const say = (txt, c = comp(S), big) =>
-  `<div class="say${c ? '' : ' solo'}${big ? ' big' : ''}">${c ? `<svg viewBox="-16 -30 36 36">${artOf(c)}</svg>` : ''}<div class="bub">${c && !big ? `<b>${esc(c.name)}</b> · ` : ''}${phrases(txt)}</div></div>`;
+  big
+    ? `<div class="say big"><svg viewBox="-16 -30 36 36">${artOf(c)}</svg><div class="bub">${phrases(txt)}</div></div>`
+    : c
+      ? `<div class="say"><div class="bub"><svg class="pose" viewBox="${CADRE_BULLE}" aria-hidden="true">${artOf(c, 'assis')}</svg><span class="nom">${esc(c.name)}</span><div class="dit">${phrases(txt)}</div></div></div>`
+      : `<div class="say solo"><div class="bub">${phrases(txt)}</div></div>`;
