@@ -128,7 +128,7 @@ const catDe = t =>
     CATS.find(c => c.subs.some(b => b.sp.includes(t))) ||
     CATS[0]
   ).k;
-// Les lignes courantes d'une catégorie (sans les « Plus rares », montrées avec le nouvel écran des habitudes, partie B).
+// Les lignes courantes d'une catégorie (les autres sont sous « Plus rares », sur l'écran du détail).
 const lignesCourantes = c => c.subs.filter(b => !b.rare);
 const unitOf = k => catOf(k).unit;
 // Monde des animaux d'une catégorie (celui de sa première espèce).
@@ -515,11 +515,13 @@ const libreDans = (l, pris) => {
   return free.length ? pickOne(free) : variant(l[0], pris);
 };
 // Nom proposé : d'abord un nom libre de l'espèce, puis du monde (ou des compagnons) ; un numéro en dernier recours.
-const suggest = (s, t) => {
+// Prénom proposé : la liste du membre (NAMES.taureau), puis celle de l'espèce (NAMES.vache), puis celle du monde (ou du
+// compagnon), la première qui a encore un prénom libre (docs/noms.md).
+const suggest = (s, t, m = (MEMBRES[t] || [t])[0]) => {
   const sp = SPEC[t],
     pris = n => taken(s, n),
-    l = NAMES[t] || [];
-  return l.some(n => !pris(n)) ? libreDans(l, pris) : libreDans(NAMES[sp.comp ? 'comp' : sp.w], pris);
+    l = [NAMES[m], NAMES[t], NAMES[sp.comp ? 'comp' : sp.w]].find(l => l && l.some(n => !pris(n)));
+  return libreDans(l || NAMES[sp.comp ? 'comp' : sp.w], pris);
 };
 // Lieux (fiche 10) : deux ne portent jamais le même nom (self : le lieu qu'on nomme, s'il a déjà un nom proposé) ; nom
 // proposé d'office parmi ceux de leur monde.
@@ -1026,6 +1028,13 @@ const cranSuivant = (v, sens, max = 21) => {
   return sens > 0 ? (C.find(x => x > v + 1e-9) ?? C[C.length - 1]) : (C.filter(x => x < v - 1e-9).pop() ?? 0);
 };
 const frequenceRare = v => FREQUENCES_RARES.find(f => Math.abs(parSemaine(f) - v) < 1e-9) || null;
+// Le cran le plus proche d'une valeur (passage d'un total au détail, et retour : chaque ligne reste sur un cran).
+const auCran = (v, max = 21) => crans(max).reduce((b, x) => (Math.abs(x - v) < Math.abs(b - v) - 1e-9 ? x : b), 0);
+// Une habitude de moins d'une portion par semaine, dans son unité : sa fréquence rare, sinon arrondie au mois (au moins
+// une fois par mois), sinon à l'an ([x, 'mois' | 'an']).
+const enMoisOuAn = v =>
+  frequenceRare(v) ||
+  (v / PAR_SEMAINE.mois >= 1 - 1e-9 ? [Math.round(v / PAR_SEMAINE.mois), 'mois'] : [Math.max(1, Math.round(v / PAR_SEMAINE.an)), 'an']);
 // Caresse : un câlin compté par jour ; false si l'animal a déjà eu le sien.
 // Réaction à une caresse ou à un repas (fiche 13) : une des 3 de son groupe (REACTIONS, data.js), ou, rarement, la rare,
 // notée dans son journal la première fois. { t: texte avec le nom, anim, rare }.
@@ -1136,14 +1145,22 @@ const membreDe = a => a.m || ALIAS[a.t] || a.t;
 const especeDe = a => Object.keys(MEMBRES).find(e => MEMBRES[e].includes(membreDe(a))) || a.t;
 // Les vignettes de l'album, dans l'ordre des numéros (numéro = rang + 1) : chaque robe avec tous ses membres.
 const VIGNETTES = COLLECTION.flatMap(r => MEMBRES[r.e].map(m => ({ r, m })));
+// La robe de la collection d'un animal (COLLECTION : nom, niveau, descriptif), ou null (compagnon, espèce hors collection).
+const robeCollection = a => {
+  const e = especeDe(a),
+    R = MEMBRES[e] && robesDe(e)[a.robe || 0];
+  return (R && COLLECTION.find(r => r.e === e && r.n === R.n)) || null;
+};
 // Numéro de la vignette d'un animal (son espèce, son membre, sa robe ; robe par défaut sans a.robe), ou null s'il n'en a
 // pas (compagnon, ancienne adoption d'une espèce hors de la collection).
 const vignetteDe = a => {
-  const e = especeDe(a),
-    R = MEMBRES[e] && robesDe(e)[a.robe || 0],
-    i = R ? VIGNETTES.findIndex(v => v.r.e === e && v.r.n === R.n && v.m === membreDe(a)) : -1;
+  const r = robeCollection(a),
+    i = r ? VIGNETTES.findIndex(v => v.r === r && v.m === membreDe(a)) : -1;
   return i < 0 ? null : i + 1;
 };
+// Durée de vie d'une robe de la collection (docs/sources.md) : ses années, celles de son espèce (VIE), ou 'toujours' pour
+// une légendaire ; null sans chiffre.
+const vieDe = r => (r.niv === 'l' ? 'toujours' : r.vie || VIE[r.e] || null);
 // Une arrivée de la soirée ({ k, m, robe }) lue comme un animal ({ t, m, robe }) : même dessin, même vignette.
 const arrivee = x => ({ t: x.k, m: x.m, robe: x.robe });
 // Jour d'inscription : l'arrivée du compagnon, choisi à l'accueil (sinon aujourd'hui). Jour d'une date 'AAAA-MM-JJ'
@@ -1181,19 +1198,11 @@ function tirage(s, e, deja = []) {
   return { m: pickOne(MEMBRES[e]), robe: indiceRobe(robe) };
 }
 /* ================= album (Animaux) ================= */
-// Album (fiche 05) : une seule liste, dans l'ordre des catégories, des espèces qu'on peut obtenir (sous-catégories du
-// tirage, pool) et de celles déjà sauvées, chacune une fois ; pour chacune, ses animaux sauvés (aucun : à découvrir).
-// Un animal y est rangé avec sa famille (un ancien veau avec les vaches, especeDe).
-const album = s => {
-  const sauves = s.animals.filter(a => a.saved),
-    ks = new Set(
-      CATS.flatMap(c =>
-        pool(s, c)
-          .flatMap(([b]) => b.sp.filter(especeSortie))
-          .concat(sauves.filter(a => catDe(especeDe(a)) === c.k).map(especeDe))
-      )
-    );
-  return [...ks].map(k => ({ k, animaux: sauves.filter(a => especeDe(a) === k) }));
+// L'album (fiche 01, temps 2) : chaque vignette sortie, dans l'ordre des numéros, avec son numéro, son monde et vos
+// animaux sauvés qui la remplissent.
+const vignettesAlbum = s => {
+  const sauves = s.animals.filter(a => a.saved);
+  return VIGNETTES.map((v, i) => ({ ...v, n: i + 1, w: SPEC[v.r.e].w, animaux: sauves.filter(a => vignetteDe(a) === i + 1) })).filter(v => v.r.sortie);
 };
 /* ================= stats ================= */
 function imp(o) {

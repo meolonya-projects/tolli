@@ -116,7 +116,8 @@ function enchaine(p, etapes) {
 //         sec:'animaux'|'shop'|'soutien' (une section du menu), sous:true (sous-page : dans une section, elle garde
 //         le menu ; dans un moment à part, elle reste en plein écran),
 //         cls (classe de la page : « aere » = --bloc entre les blocs d'une page courte, style.css),
-//         bourse:true (les pièces en pastille en haut à droite : Objets, page d'un objet ; fiche 22)}.
+//         bourse:true (les pièces en pastille en haut à droite : Objets, page d'un objet ; fiche 22),
+//         aide:()=>{} (un ⓘ dans la barre du haut, qui ouvre son explication : album, fiche 01, temps 2)}.
 // Navigation (fiche 05, règles §7) : les sections gardent le menu du bas, sans Fermer ; leurs sous-pages aussi, avec
 // Retour. Les autres pages sont des moments à part, en plein écran (menu caché, Fermer ou bouton de validation).
 // Retour = page précédente ; Fermer = retour là où l'on était (la section, sinon le monde).
@@ -169,6 +170,9 @@ function chrome() {
   MENU.forEach(([k]) => $('nav-' + k).setAttribute('aria-current', k === cur ? 'page' : 'false'));
   $('pgBack').hidden = !on || !!p.must || pages.length < 2;
   $('pgClose').hidden = !on || !!p.must || p.close === false || sec;
+  // Une explication (ⓘ) dans la barre du haut, à la place de Fermer dans une section (album : « Les robes »).
+  $('pgAide').hidden = !on || !p.aide;
+  $('pgAide').onclick = on && p.aide ? () => p.aide() : null;
   $('pgTitle').textContent = on ? p.title : APP;
 }
 function show(keep) {
@@ -236,10 +240,10 @@ addEventListener('popstate', () => {
   }
 });
 pushHist();
-// Composant unique pour nommer un animal (compagnon compris) ou un lieu (val : nom proposé) : la question, le nom
+// Composant unique pour nommer un animal (compagnon compris ; m : son membre, pour le prénom proposé) ou un lieu (val : nom proposé) : la question, le nom
 // proposé dans un encart, un crayon pour le modifier. Le bouton « Suivant » est ajouté par la page. Le nom reste définitif (règles §3), sans le dire.
-const nameField = (t, val) =>
-  `<div class="nomq"><h3>Comment allez-vous l'appeler&nbsp;?</h3><div class="namebox"><input type="text" id="nm" maxlength="14" readonly value="${esc(val || suggest(S, t))}" aria-label="Nom"><button class="nav" id="nmEdit" aria-label="Modifier le nom">${PENCIL}</button></div><p class="nmsg" id="nmsg" aria-live="polite"></p></div>`;
+const nameField = (t, val, m) =>
+  `<div class="nomq"><h3>Comment allez-vous l'appeler&nbsp;?</h3><div class="namebox"><input type="text" id="nm" maxlength="14" readonly value="${esc(val || suggest(S, t, m))}" aria-label="Nom"><button class="nav" id="nmEdit" aria-label="Modifier le nom">${PENCIL}</button></div><p class="nmsg" id="nmsg" aria-live="polite"></p></div>`;
 // Ouvre le clavier : toucher le nom ou le crayon. Le toucher sur le nom l'a déjà sélectionné en lecture seule (sans
 // clavier, sur iPhone) : on le relâche avant de le reprendre, pour que le clavier s'ouvre.
 const editName = () => {
@@ -279,8 +283,31 @@ function takeName(self, lieu) {
 const onglets = (l, k, a = 'tab', cls = 'seg') =>
   `<div class="${cls}" role="tablist">${l.map(([c, t]) => `<button role="tab" data-${a}="${c}" aria-selected="${c === k}">${t}</button>`).join('')}</div>`;
 const bindOnglets = (f, a = 'tab') => $$(`[data-${a}]`).forEach(b => (b.onclick = () => f(b.dataset[a])));
-const stepper = (id, v, lab, small, cls = '') =>
-  `<div class="step ${cls}"><span>${lab}${small ? `<br><small style="color:var(--soft)">${small}</small>` : ''}</span><div class="ctl"><button data-s="${id}" data-d="-1" aria-label="moins">−</button><output id="o-${id}">${v}</output><button data-s="${id}" data-d="1" aria-label="plus">+</button></div></div>`;
+// Une ligne de compte et de choix (filtre des rayons d'Objets, tri des animaux d'une vignette) : le compte à gauche, la
+// liste déroulante à droite (son nom lu par les lecteurs d'écran : lu) ; options : [[clé, libellé]], la clé choisie.
+const ligneChoix = (compte, lu, options, choisi) =>
+  `<div class="m3"><span>${compte}</span><label class="filtre-p"><span class="lu">${lu}</span><select id="filtre">${options
+    .map(([k, n]) => `<option value="${k}"${k === choisi ? ' selected' : ''}>${n}</option>`)
+    .join('')}</select></label></div>`;
+// Un dessin d'animal centré sur la silhouette g (le dessin entier par défaut) dans son cadre, mesuré une fois dessiné,
+// sans changer sa taille : les dessins ne sont pas tous posés au milieu de leur boîte (fiche 23) ; vertical : dans les
+// deux sens (découverte).
+function centrerDessin(svg, g = svg, vertical = false) {
+  const b = g.getBBox(),
+    v = svg.viewBox.baseVal;
+  if (b.width) svg.setAttribute('viewBox', `${r2(b.x + b.width / 2 - v.width / 2)} ${vertical ? r2(b.y + b.height / 2 - v.height / 2) : v.y} ${v.width} ${v.height}`);
+}
+// Pastille du niveau d'une robe (courante… légendaire), la même partout (fiche 01, temps 2).
+const pastilleNiveau = niv =>
+  `<span class="niv niv-${niv}"><svg viewBox="-7 -7 14 14" aria-hidden="true">${SYMBOLE_NIVEAU[niv]}</svg>${NIVEAU_NOM[niv]}</span>`;
+// Une valeur du compteur : un nombre par semaine, ou une fréquence rare écrite dans le compteur (« 3/mois », « 1/an »).
+const cranTexte = v => {
+  const f = frequenceRare(v);
+  return f ? `${f[0]}<small class="par">${FREQUENCE_MOT[f[1]][0]}</small>` : fmt(v);
+};
+// Compteur des habitudes : − et + autour de la valeur, teinté par sa catégorie (classe t-oeufs… sur un parent).
+const stepper = (id, v, lab, small) =>
+  `<div class="step"><span>${lab}${small ? `<small>${small}</small>` : ''}</span><div class="ctl"><button data-s="${id}" data-d="-1" aria-label="moins">−</button><output id="o-${id}"${v ? '' : ' class="zero"'}>${cranTexte(v)}</output><button data-s="${id}" data-d="1" aria-label="plus">+</button></div></div>`;
 const $$ = sel => $('pgBody').querySelectorAll(sel);
 // Un dessin (dans un groupe) cadré sur sa silhouette, avec un peu d'air : petit ou grand, il remplit sa case (Objets).
 function cadrerDessin(svg, air = 0.12) {
@@ -294,6 +321,12 @@ function cadrerDessin(svg, air = 0.12) {
 // ellipse d'opacité 0,15 au plus ; l'eau d'une mare ou sous un pont : class="sol") tout entier dans l'herbe ou le sable, au
 // moins 3 % sous l'horizon du pré (--hz, style.css) ; son pied au moins 6 % sous l'horizon ; le haut à 8 % du bord au plus
 // près ; rien sous 98 % ; 86 % de la largeur au plus. Placé le plus haut que ces règles permettent.
+// Un dessin dans une case, sur le fond de son monde : son petit pré (ciel et herbe), ou le lagon et le sable (mer) ;
+// partout où un animal ou un objet est montré dans une case (Boutique, Mon sac, « Belle soirée ! », « Surprise ! » ;
+// retour du 4/12). surDessin : le dessin prêt à être posé par cadrerSurPre ; decorImg : un décor (t, couleur c).
+const surPre = (art, mer) => `<span class="fa-pre${mer ? ' mer' : ''}">${art}</span>`;
+const surDessin = art => `<svg viewBox="-32 -40 64 48" class="sur-pre"><g>${art}</g></svg>`;
+const decorImg = (t, c) => surDessin(decorArt(t, c));
 const NORME_VIGNETTE = { haut: 0.08, sol: 0.03, pied: 0.06, bas: 0.98, large: 0.86 };
 function cadrerSurPre(svg) {
   const N = NORME_VIGNETTE,
@@ -344,8 +377,9 @@ function cadrerSurPre(svg) {
 // big : le compagnon au-dessus, la bulle dessous (règle du jeu, inchangée).
 // Lisibilité (règles §7) : dans un texte de plusieurs phrases, chaque phrase commence une nouvelle ligne (style .phr) ;
 // une espace insécable garde « ? ! : ; » et les guillemets avec leur mot (jamais seuls en début de ligne).
+const insecables = t => t.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const phrases = t => {
-  const u = t.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+  const u = insecables(t);
   return /[.!?…]\s+[A-ZÀ-ÖØ-Þ«<]/.test(u)
     ? u
         .split(/(?<=[.!?…])\s+(?=[A-ZÀ-ÖØ-Þ«<])/)

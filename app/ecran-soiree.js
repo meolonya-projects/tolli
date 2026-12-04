@@ -232,7 +232,7 @@ function reussitePage() {
     must: true,
     html: () => `<div class="seq">${say(merci)}</div>${
       L.length
-        ? `<div class="sauves">${L.map(a => `<div class="sauve seq"><svg viewBox="-24 -34 52 42">${artOf(arrivee(a))}</svg><b>${esc(a.name)}</b></div>`).join('')}</div>`
+        ? `<div class="sauves">${L.map(a => `<div class="sauve seq">${surPre(surDessin(artOf(arrivee(a))), SPEC[arrivee(a).t].w === 'lagon')}<b>${esc(a.name)}</b></div>`).join('')}</div>`
         : ''
     }<ul class="gains">${Object.entries(R.pieces)
       .filter(([k, n]) => n && k !== 'sanct')
@@ -242,6 +242,7 @@ function reussitePage() {
     bind: () => {
       const on = el => el.classList.add('on'),
         tot = $('total');
+      $$('#pgBody svg.sur-pre').forEach(cadrerSurPre);
       $(id).onclick = apres.length ? () => page(nouvellesPage(apres), true) : versFin;
       enchaine(p, [
         ...[...$$('.seq')].filter(el => el !== tot).map((el, i) => [i ? 450 : 150, () => on(el)]),
@@ -254,11 +255,19 @@ function reussitePage() {
   return p;
 }
 // Ce qui suit les gains : la surprise du soir (sauf les pièces, déjà comptées), le palier, les plantes ; chacun avec
-// son image : [dessin, texte].
+// son image, sur le fond de son monde : [dessin, texte, mer].
 function nouvelles(R) {
   const sp = R.surprise,
     animal = n => S.animals.find(a => a.name === n),
     art = a => (a ? artOf(a) : ART.fleurs()),
+    merDe = n => !!animal(n) && SPEC[animal(n).t].w === 'lagon',
+    MERS = {
+      objet: () => decorWorld(sp.t) === 'lagon',
+      graine: () => S.world === 'lagon',
+      visiteur: () => SPEC[sp.t].w === 'lagon',
+      souvenir: () => merDe(sp.who),
+      amitie: () => merDe(sp.a) && merDe(sp.b)
+    },
     ARTS = {
       objet: () => (ART[sp.t] || ART.coffre)(),
       graine: () => ART.fleurs(),
@@ -269,9 +278,9 @@ function nouvelles(R) {
     },
     deco = (R.pals.filter(x => x[2]).pop() || [])[2];
   return [
-    sp && sp.k !== 'pieces' && [ARTS[sp.k](), surpriseTxt(sp)],
-    R.pals.length && [(ART[deco] || ART.coffre)(), esc(palMsg(R.pals).m)],
-    ...R.plantes.map(w => [(w === 'lagon' ? ART.corail : ART.fleurs)(), plantTxt(w)])
+    sp && sp.k !== 'pieces' && [ARTS[sp.k](), surpriseTxt(sp), MERS[sp.k]()],
+    R.pals.length && [(ART[deco] || ART.coffre)(), esc(palMsg(R.pals).m), !!deco && decorWorld(deco) === 'lagon'],
+    ...R.plantes.map(w => [(w === 'lagon' ? ART.corail : ART.fleurs)(), plantTxt(w), w === 'lagon'])
   ].filter(Boolean);
 }
 function nouvellesPage(apres) {
@@ -280,10 +289,11 @@ function nouvellesPage(apres) {
     cls: 'aere',
     must: true,
     html: () =>
-      apres.map(([a, t]) => `<div class="nouv seq"><svg viewBox="-30 -44 60 50">${a}</svg><p>${t}</p></div>`).join(''),
+      apres.map(([a, t, m]) => `<div class="nouv seq">${surPre(surDessin(a), m)}<p>${t}</p></div>`).join(''),
     foot: () => `<button class="btn wide" id="${boutonFin()[0]}">${boutonFin()[1]}</button>`,
     bind: () => {
       $(boutonFin()[0]).onclick = versFin;
+      $$('#pgBody svg.sur-pre').forEach(cadrerSurPre);
       enchaine(p, [...$$('.seq')].map((el, i) => [i ? 500 : 150, () => el.classList.add('on')]));
     }
   };
@@ -304,56 +314,155 @@ function finSoiree() {
 }
 const aide = () =>
   page({ title: 'Comment ça marche', html: () => `<ul class="aide">${AIDE.map(t => `<li>${phrases(t)}</li>`).join('')}</ul>` });
-// Découverte : cage « ? » (filet pour un animal marin), « Libérer », révélation, puis l'écran du nom.
-// « Animations rapides » (Réglages → Test) : la découverte s'ouvre déjà révélée, un toucher sur « Suivant » suffit.
-// a : l'arrivée, lue comme un animal (arrivee, regles.js : espèce, membre et robe tirés).
+// Confettis de la découverte (CONFETTIS, data.js) : semés sur toute la scène, chacun tombe de sa hauteur au temps --d.
+const confettis = (niv, combien) => {
+  const cols = CONFETTIS.couleurs[niv];
+  return Array.from({ length: combien }, (_, i) => {
+    const x = 3 + Math.random() * 94,
+      y = 3 + Math.random() * 90;
+    return `<i class="conf${i % 3 ? '' : ' rond'}" style="left:${r2(x)}%;top:${r2(y)}%;background:${cols[i % cols.length]};--rot:${Math.round(Math.random() * 360)}deg;--d:${r2(DECOUVERTE.eclat + Math.random() * 0.3)}s;--h:${Math.round(160 + y * 4)}px"></i>`;
+  }).join('');
+};
+// Grandes étoiles des robes rares et légendaires, l'une après l'autre à partir de delai (s).
+const etoilesNiveau = (niv, delai) =>
+  (CONFETTIS.etoiles[niv] || [])
+    .map(([x, y, t], i) => `<svg class="conf-etoile" viewBox="-7 -7 14 14" style="left:${x}%;top:${y}%;width:${t}px;height:${t}px;fill:${CONFETTIS.couleursEtoiles[niv][i % CONFETTIS.couleursEtoiles[niv].length]};--d:${r2(delai + i * 0.25)}s">${SYMBOLE_NIVEAU.r}</svg>`)
+    .join('');
+// Le ruban de la robe : « Robe » en petit devant son nom (découverte, Bienvenue).
+const rubanRobe = (r, niv, cls = '', style = '') =>
+  `<p class="ruban ${cls}" data-niv="${niv}"${style ? ` style="${style}"` : ''}><span><small>${DECOUVERTE.robe}</small>${r.n}</span></p>`;
+// Découverte (règles §3 ; fiche 01, temps 2, maquettes validées le 4/12) : un seul écran (DECOUVERTE, data.js). La caisse
+// remue ; « Vous avez sauvé un animal ! » dans la bulle du compagnon, au-dessus de « Libérer ». Libérée : le cadenas
+// tremble, la caisse s'envole, l'animal sort et saute ; puis tout éclate ensemble, sur tout l'écran (couche « decouv-plein »,
+// sous la page) : rayons, couleur du niveau, confettis, étoiles, halo d'une légendaire ; au temps F (selon le niveau),
+// le cadre et « Félicitations ! » d'un coup, puis l'espèce, la robe et sa pastille, la carte de la vignette (« Voir → »
+// ouvre « Sa robe » ; tampon « Nouveau » quand elle est nouvelle), et « Suivant ». Rien ne trahit l'animal ni le niveau
+// de sa robe avant qu'il sorte (le reste de la page n'est écrit qu'à la libération). Un toucher passe l'animation ;
+// mouvement réduit : l'état final aussitôt ; animations rapides : déjà révélée.
 function decouverte(a) {
-  const sp = SPEC[a.t],
-    sea = sp.w === 'lagon',
-    vu = !!S.rapide;
-  return {
-    title: 'Une nouvelle arrivée',
-    cls: 'aere',
+  const r = robeCollection(a),
+    niv = r ? r.niv : 'c',
+    n = vignetteDe(a),
+    neuve = n != null && !S.animals.some(x => x.saved && vignetteDe(x) === n),
+    v = n != null ? vignettesAlbum(S)[n - 1] : null,
+    T = DECOUVERTE.temps[niv],
+    E = DECOUVERTE.eclat,
+    t = x => `--d:${r2(T.F + x)}s`,
+    // « Suivant » une demi-seconde après le dernier élément (le tampon, sinon la vignette, sinon la robe).
+    suivant = T.F + (neuve ? 2.6 : v ? 2.1 : 1.5),
+    combien = Math.round(CONFETTIS.niveau[niv] * (neuve ? CONFETTIS.neuve : 1));
+  let libere = !!S.rapide;
+  const oterPlein = () => {
+    const e = $('decouvPlein');
+    if (e) e.remove();
+  };
+  const ici = () => pgTop() === p;
+  const finir = () => {
+    if (!ici()) return;
+    $('pgBody').classList.add('fin');
+    if ($('decouvPlein')) $('decouvPlein').classList.add('fin');
+    $('next').hidden = false;
+  };
+  const revele = () =>
+    `<p class="apres congrats decouv-t" style="${t(0.5)}">C'est ${nomMembre(a)} !</p>${
+      r ? `${rubanRobe(r, niv, 'apres', t(1))}<p class="apres decouv-niv" style="${t(1)}">${pastilleNiveau(niv)}</p>` : ''
+    }${
+      v
+        ? `<button type="button" class="apres decouv-album${neuve ? ' neuve' : ''}" id="histoire" style="${t(1.6)}"><span class="vig colle">${dessinVignette(v)}</span><span class="da-t"><b>${DECOUVERTE.vignette} ${n}</b><em>${DECOUVERTE.voir}</em></span>${
+            neuve ? `<span class="tampon"><i class="eclat"></i><span class="tampon-c"><svg viewBox="-7 -7 14 14" aria-hidden="true">${SYMBOLE_NIVEAU.r}</svg><b>${DECOUVERTE.nouveau}</b></span></span>` : ''
+          }</button>`
+        : ''
+    }`;
+  const p = {
+    title: DECOUVERTE.titre,
+    cls: 'decouv-page',
     must: true,
-    html: () => `<div id="before"${vu ? ' style="visibility:hidden"' : ''}><h3>Vous avez sauvé un animal !</h3><p>Libérez-le pour l'accueillir.</p></div>${ceremony(a, sea ? net() : cage(), vu, !vu, true)}
- <p class="later congrats${vu ? ' on' : ''}" id="after">C'est ${nomMembre(a)} !</p>`,
+    html: () =>
+      `<div class="decouv-haut" id="bravo"></div><div class="decouv anime" data-niv="${niv}"><div class="decouv-rayons"></div>${ceremony(a, libere ? '' : caisse(), libere, !libere, true)}</div><div id="revele"></div>`,
     foot: () =>
-      `<button class="btn wide" id="free"${vu ? ' hidden' : ''}>Libérer</button><button class="btn wide" id="next"${vu ? '' : ' hidden'}>Suivant</button>`,
+      `${libere ? '' : `<div id="before">${say(DECOUVERTE.sauve)}</div>`}<button class="btn wide" id="free"${libere ? ' hidden' : ''}>Libérer</button><button class="btn wide" id="next" hidden>Suivant</button>`,
     bind: () => {
-      $('free').onclick = () => {
-        $('lib').classList.add('free');
-        $('before').style.visibility = 'hidden';
-        $('free').hidden = true;
-        setTimeout(
-          () => {
-            $('after').classList.add('on');
-            $('next').hidden = false;
-          },
-          reducedMotion() ? 100 : 2100
-        );
+      const corps = $('pgBody'),
+        lib = $('lib');
+      corps.dataset.niv = niv;
+      corps.style.cssText = `--F:${T.F}s;--E:${E}s`;
+      // L'animal au centre de son cadre (sa silhouette mesurée), la caisse aussi ; les rayons partent de lui.
+      centrerDessin(lib, lib.querySelector('.ani'), true);
+      const vb = lib.viewBox.baseVal,
+        pos = lib.querySelector('.caisse-pos');
+      if (pos) pos.setAttribute('transform', `translate(${r2(vb.x + vb.width / 2)} ${r2(vb.y + vb.height / 2 + 19.5)})`);
+      oterPlein();
+      const c = lib.getBoundingClientRect(),
+        couche = document.createElement('div');
+      couche.id = 'decouvPlein';
+      couche.className = 'decouv-plein';
+      couche.dataset.niv = niv;
+      couche.style.cssText = `--F:${T.F}s;--E:${E}s;--chute:${T.chute}s;--tour:${T.tour}s;--cx:${Math.round(c.left + c.width / 2)}px;--cy:${Math.round(c.top + c.height / 2)}px`;
+      couche.innerHTML = `<div class="decouv-rayons"></div>${confettis(niv, combien)}${etoilesNiveau(niv, E)}`;
+      document.body.appendChild(couche);
+      const reveler = () => {
+        $('bravo').innerHTML = `<p class="apres decouv-bravo" style="${t(0)}">${DECOUVERTE.bravo}</p>`;
+        $('revele').innerHTML = revele();
+        corps.classList.add('libre');
+        couche.classList.add('libre');
+        if ($('histoire')) $('histoire').onclick = e => (e.stopPropagation(), finir(), oterPlein(), ficheRobe(r, membreDe(a)));
       };
-      $('next').onclick = () => namePage(a);
+      // Déjà libérée (animations rapides, ou retour depuis « Sa robe ») : l'état final, directement.
+      if (libere) {
+        reveler();
+        corps.classList.add('decouv-fond');
+        finir();
+      }
+      $('free').onclick = () => {
+        libere = true;
+        lib.classList.add('free');
+        $('free').hidden = true;
+        $('before').hidden = true;
+        reveler();
+        if (reducedMotion()) {
+          corps.classList.add('decouv-fond');
+          return finir();
+        }
+        // La couleur du niveau seulement une fois l'animal sorti : rien ne la trahit avant.
+        setTimeout(() => ici() && corps.classList.add('decouv-fond'), E * 1000);
+        setTimeout(finir, suivant * 1000);
+        // Un toucher passe l'animation (règles §3).
+        corps.addEventListener('click', finir, { once: true });
+      };
+      $('next').onclick = () => (oterPlein(), namePage(a));
     }
   };
+  return p;
 }
-// L'écran du nom, juste après la libération (règles §3) ; puis la soirée reprend.
+// L'écran du nom, juste après la libération (règles §3) ; puis la soirée reprend. Aussi joli que la découverte
+// (maquettes validées le 4/12) : l'animal dans sa scène à rayons qui tourne lentement, quelques confettis, le ruban de sa
+// robe dessous.
 // « Son foyer : » (fiche 18) puis le lieu, comme dans la liste des lieux (petite image, nom, habitants), d'office le lieu
 // en cours de son monde, et sur sa carte, à droite, « Changer » s'il y a d'autres lieux pour l'accueillir (accueille,
 // regles.js) : blocFoyer, commun avec la fiche d'un animal.
 function namePage(a) {
   const w = SPEC[a.t].w,
-    L = accueille(S, w);
+    L = accueille(S, w),
+    r = robeCollection(a),
+    niv = r ? r.niv : 'c';
   let z = S.zone[w];
   proposeLieu(S, z);
   page(
     {
       title: 'Bienvenue !',
-      cls: 'aere',
+      cls: 'decouv-page',
       must: true,
       html: () =>
-        `<div class="gift grand"><svg viewBox="-24 -34 52 42">${artOf(a)}</svg></div>${nameField(a.t)}${blocFoyer(z, L)}`,
+        `<div class="decouv bienvenue" data-niv="${niv}"><div class="decouv-rayons"></div>${confettis(niv, Math.round(CONFETTIS.niveau[niv] / 3))}${etoilesNiveau(niv, 0)}<svg class="decouv-ani" viewBox="-24 -34 50 42">${artOf(a)}</svg></div>${
+          r ? rubanRobe(r, niv, 'petit') : ''
+        }${nameField(a.t, '', membreDe(a))}${blocFoyer(z, L)}`,
       foot: () => `<button class="btn wide" id="wel">Suivant</button>`,
       bind: () => {
+        const corps = $('pgBody'),
+          ani = corps.querySelector('.decouv-ani');
+        corps.dataset.niv = niv;
+        corps.classList.add('decouv-fond');
+        centrerDessin(ani, ani, true);
         bindName();
         bindFoyer(i => {
           z = i;

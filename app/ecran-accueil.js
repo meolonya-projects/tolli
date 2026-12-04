@@ -32,10 +32,11 @@ function compPage(draft, alone) {
     html: () =>
       `<div><h3>${COMP_INTRO[0]}</h3>${COMP_INTRO.slice(1)
         .map(t => `<p>${t}</p>`)
-        .join('')}</div><div class="pick">${['chat', 'chien'].map(k => `<button class="item" data-comp="${k}" aria-pressed="${draft.t === k}"><svg viewBox="-20 -30 44 36">${ART[k]()}</svg><b>${SPEC[k].n}</b></button>`).join('')}</div>${nameField(draft.t, draft.name)}`,
+        .join('')}</div><div class="pick">${['chat', 'chien'].map(k => `<button class="item" data-comp="${k}" aria-pressed="${draft.t === k}">${surPre(surDessin(ART[k]()))}<b>${SPEC[k].n}</b></button>`).join('')}</div>${nameField(draft.t, draft.name)}`,
     foot: () => `<button class="btn wide" id="compOk">Suivant</button>`,
     bind: () => {
       bindName();
+      $$('#pgBody .pick svg.sur-pre').forEach(cadrerSurPre);
       // Changer d'animal propose un nom de son espèce, sauf si le nom a été modifié à la main.
       $$('[data-comp]').forEach(
         b =>
@@ -129,7 +130,9 @@ function celebration(draft) {
   });
   tm = setTimeout(finish, reducedMotion() ? 300 : (end + 0.8) * 1000);
 }
-// Habitudes : « J'en mange » (combien par semaine) ou « Plus du tout ».
+// Habitudes (fiche 01, temps 2 ; maquettes validées le 3/12) : une carte par catégorie, teintée (t-oeufs…), « J'en mange »
+// (combien par semaine) ou « Plus du tout » ; le détail montre toutes les lignes, les rares sous « Plus rares ». Les
+// compteurs passent par des crans : sous « 1 », les fréquences par mois puis par an, « 0 » après « 1/an » (cranSuivant).
 function bindSteps(p) {
   $$('.step button').forEach(
     b =>
@@ -137,28 +140,41 @@ function bindSteps(p) {
         const id = b.dataset.s,
           d = +b.dataset.d,
           s = SUBS[id];
-        if (s && lignesCourantes(catOf(s.cat)).length > 1 && S.mode[s.cat] === 'd') setSub(S, id, S.base[id] + d);
-        else setTotal(S, id, S.total[id] + d);
+        if (s && S.mode[s.cat] === 'd') setSub(S, id, cranSuivant(S.base[id], d, 21));
+        else setTotal(S, id, cranSuivant(S.total[id], d, 30));
         redraw(p);
       })
   );
 }
+// Total d'une catégorie, en clair : « 4 repas par semaine », « environ 8 portions par semaine », « 2 fois par mois ».
+function totalHabitude(c, v) {
+  if (v > 0 && v < 1) {
+    const [x, par] = enMoisOuAn(v);
+    return `${x} ${FREQUENCE_MOT[par][1]}`;
+  }
+  const n = Math.round(v);
+  return `${Math.abs(v - n) < 1e-9 ? '' : 'environ '}${fmt(n)} ${c.uu} par semaine`;
+}
+// En-tête teinté d'une catégorie : l'animal de sa jauge dans une pastille blanche, puis le titre.
+const enteteHabitude = (c, titre) => `<i class="hab-ico"><svg viewBox="-16 -30 36 36">${gaugeIcon(c)}</svg></i><b>${titre}</b>`;
+// Une ligne-lien de la carte (« Détailler », « Voir le détail » avec un chevron ; « Revenir à un total » sans).
+const ligneLien = (attr, texte, chevron = true) =>
+  `<button type="button" class="hab-lien${chevron ? '' : ' doux'}" ${attr}><span>${texte}</span>${chevron ? '<i aria-hidden="true">›</i>' : ''}</button>`;
 function habitsPage(draft) {
   const p = {
     title: 'Vos habitudes',
     close: false,
     html: () =>
-      `<p>Où en êtes-vous ?</p>${CATS.map(c => {
+      `<p class="soft">Où en êtes-vous ?</p>${CATS.map(c => {
         const eats = stillEats(S, c.k);
-        return `<div class="cat"><b>${c.l}</b><div class="chips"><button class="chip" data-eat="${c.k}" aria-pressed="${eats}">J'en mange</button><button class="chip" data-no="${c.k}" aria-pressed="${!eats}">Plus du tout</button></div>
-   ${
-     !eats
-       ? ''
-       : S.mode[c.k] === 'd'
-         ? `<div class="step"><span>Détaillé<br><small class="soft">${c.u}</small></span><span class="tot">total ${fmt(catTotal(c.k, S.base), 1)}</span></div><button class="link" data-det="${c.k}">Détail</button> · <button class="link" data-simple="${c.k}">Total simple</button>`
-         : stepper(c.k, S.total[c.k], 'Combien ?', c.u) +
-           (lignesCourantes(c).length > 1 ? `<button class="link" data-det="${c.k}">Détailler</button>` : '')
-   }</div>`;
+        return `<section class="hab t-${c.k}"><h3 class="hab-t">${enteteHabitude(c, c.l)}</h3><div class="hab-c"><div class="hab-choix"><button class="chip" data-eat="${c.k}" aria-pressed="${eats}">J'en mange</button><button class="chip" data-no="${c.k}" aria-pressed="${!eats}">Plus du tout</button></div>${
+          !eats
+            ? ''
+            : S.mode[c.k] === 'd'
+              ? `<p class="hab-det">Détaillé<small>${totalHabitude(c, catTotal(c.k, S.base))}</small></p>${ligneLien(`data-det="${c.k}"`, 'Voir le détail')}${ligneLien(`data-simple="${c.k}"`, 'Revenir à un total', false)}`
+              : stepper(c.k, S.total[c.k], 'Combien ?', frequenceRare(S.total[c.k]) ? c.uu : c.u) +
+                (c.subs.length > 1 ? ligneLien(`data-det="${c.k}"`, 'Détailler') : '')
+        }</div></section>`;
       }).join('')}`,
     foot: () => `<button class="btn wide" id="go">Suivant</button>`,
     bind: () => {
@@ -183,7 +199,7 @@ function habitsPage(draft) {
         b =>
           (b.onclick = () => {
             const k = b.dataset.simple;
-            setTotal(S, k, Math.round(catTotal(k, S.base)));
+            setTotal(S, k, auCran(catTotal(k, S.base), 30));
             redraw(p);
           })
       );
@@ -210,14 +226,22 @@ function habitDetail(k) {
   const c = catOf(k);
   if (S.mode[k] !== 'd') {
     S.mode[k] = 'd';
-    c.subs.forEach(s => (S.base[s.k] = Math.round(S.base[s.k])));
+    c.subs.forEach(s => (S.base[s.k] = auCran(S.base[s.k])));
   }
+  const lignes = L => L.map(b => stepper(b.k, S.base[b.k], b.l)).join(''),
+    rares = c.subs.filter(b => b.rare);
   const p = {
     title: c.l,
     close: false,
+    cls: `t-${k}`,
     html: () =>
-      `<p>Combien par semaine ?</p><div class="sub">${lignesCourantes(c).map(b => stepper(b.k, S.base[b.k], b.l)).join('')}</div><p class="tot">Total : ${fmt(catTotal(k, S.base), 1)} ${c.uu} par semaine</p>`,
-    foot: () => `<button class="btn wide" id="detOk">C'est noté</button>`,
+      `<div class="hab-ban">${enteteHabitude(c, 'Combien par semaine ?')}</div><section class="card hab-l">${lignes(lignesCourantes(c))}</section>${
+        rares.length
+          ? `<h4 class="hab-rares"><i aria-hidden="true"><svg viewBox="-7 -7 14 14">${SYMBOLE_NIVEAU.r}</svg></i>Plus rares</h4><section class="card hab-l rares">${lignes(rares)}</section>`
+          : ''
+      }`,
+    foot: () =>
+      `<p class="hab-total t-${k}" id="habTotal">Total : ${totalHabitude(c, catTotal(k, S.base))}</p><button class="btn wide" id="detOk">C'est noté</button>`,
     bind: () => {
       bindSteps(p);
       $('detOk').onclick = back;

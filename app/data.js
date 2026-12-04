@@ -928,6 +928,8 @@ const FAVG = { oeufs: 4.4, viande: 9.3, poisson: 2.5, laitiers: 14 };
 // portions par semaine.
 const PAR_SEMAINE = { mois: 12 / 52, an: 1 / 52 };
 const FREQUENCES_RARES = [[3, 'mois'], [2, 'mois'], [1, 'mois'], [5, 'an'], [3, 'an'], [1, 'an']];
+// Une fréquence écrite : dans le compteur (« 3/mois »), puis dans « Vos choix » (« 2 fois par mois à vos débuts »).
+const FREQUENCE_MOT = { mois: ['/mois', 'fois par mois'], an: ['/an', 'fois par an'] };
 const MEALS = 2,
   WEEK = 14,
   DEBT = -3; // dette plafonnée
@@ -995,17 +997,19 @@ const ROBES = {
     { n: 'Aubrac', b: '#dcae74', l: '#a97a48', head: 'cernes', muz: 'noir', ear: '#dcae74', tail: '#4a3a32', face: '#6e4a30' },
     { n: 'Brune', b: '#bdb0a3', l: '#8b7c70', head: 'ombre', muz: 'noir', ear: '#bdb0a3', tail: '#4a3a32', face: '#8f8073' },
     { n: 'Charolaise', b: '#fbf3e3', l: '#d3c4ae', muz: 'rose', ear: '#fbf3e3', tail: '#e7d6bb' },
-    { n: 'Highland', b: '#cf7f3f', l: '#a35a27', head: 'meche', muz: 'rose', ear: '#cf7f3f', tail: '#a35a27' }
+    { n: 'Highland', b: '#cf7f3f', l: '#a35a27', head: 'meche', muz: 'rose', ear: '#cf7f3f', tail: '#a35a27' },
+    { n: 'Pastel', b: '#fffaf3', l: '#cfc0b0', pat: 'pastel', muz: 'rose', ear: '#b9d8f2', tail: '#f7b7c8' }
   ],
   cochon: [
     { n: 'Large White', b: '#ffd9d6', l: '#d9a3a0', sn: '#ffb7b8', ear: '#ffd9d6' },
     { n: 'Bayeux', b: '#ffe6e2', l: '#d9aaa6', sp: '#3f3540', pat: 'taches', head: 'front', sn: '#ffb7b8', ear: '#ffe6e2' },
-    { n: 'Cul noir', b: '#fff0ec', l: '#d6b0aa', sp: '#3a3238', pat: 'arriere', head: 'noire', sn: '#ffc0c0', ear: '#3a3238', dark: true },
+    { n: 'Cul noir du Limousin', b: '#fff0ec', l: '#d6b0aa', sp: '#3a3238', pat: 'arriere', head: 'noire', sn: '#ffc0c0', ear: '#3a3238', dark: true },
     { n: 'Gascon', b: '#4a4148', l: '#2e282d', sn: '#7a6670', ear: '#4a4148', dark: true },
     { n: 'Berkshire', b: '#4a4148', l: '#2e282d', sp: '#fff4ee', head: 'liste', chaussette: '#fff4ee', sn: '#f3c9c4', ear: '#4a4148', dark: true },
     { n: 'Tamworth', b: '#d98c55', l: '#a7612f', sn: '#f0b39a', ear: '#d98c55' },
     { n: 'Duroc', b: '#b5653c', l: '#83431f', sn: '#e3a08b', ear: '#b5653c' },
-    { n: 'Kunekune', b: '#f3dfbe', l: '#c9ab82', sp: '#c99a62', pat: 'taches', sn: '#f5c4b4', ear: '#f3dfbe' }
+    { n: 'Kunekune', b: '#f3dfbe', l: '#c9ab82', sp: '#c99a62', pat: 'taches', sn: '#f5c4b4', ear: '#f3dfbe' },
+    { n: 'Fleuri', b: '#fffaf2', l: '#9fb3d3', sn: '#ffd0cc', ear: '#fffaf2', pat: 'faience', head: 'fleurFaience' }
   ],
   poule: [
     { n: 'Rousse', b: '#c9783f', l: '#9a5426', wing: '#b0632f', tail: '#8d4a22', p: { b: '#ffe08a', l: '#d9a945', wing: '#ffd36a', tail: '#ffd36a' }, m: { tail: '#3a4a3a', tail2: '#2f6b5a', neck: '#e0a050' } },
@@ -1015,7 +1019,8 @@ const ROBES = {
     { n: 'Sussex', b: '#fffaf3', l: '#d3c3b2', wing: '#f1e8dc', tail: '#3a3438', neck: '#3a3438' },
     { n: 'Marans', b: '#4a3a36', l: '#2b211f', wing: '#5b4038', tail: '#2b2424', neck: '#b8743a', dark: true },
     { n: 'Gauloise dorée', b: '#e3a24a', l: '#a8691f', wing: '#c9842e', tail: '#3a3438', neck: '#f0bf62' },
-    { n: 'Soie', b: '#fbf6ee', l: '#d8c9b6', wing: '#f1e8dc', tail: '#f1e8dc', soie: true }
+    { n: 'Soie', b: '#fbf6ee', l: '#d8c9b6', wing: '#f1e8dc', tail: '#f1e8dc', soie: true },
+    { n: 'Myrtille', b: '#7a5ac2', l: '#4e3690', wing: '#c8b4f2', tail: '#8fd0ff', tail2: '#fffdf9', tete: '#8c6ed0', pat: 'pois', dark: true, creteC: '#ff8fc0', creteL: '#d0609a', p: { pat: null, b: '#b9a2ea', wing: '#e2d6fa', tail: '#c4e6ff', tete: '#c4b0f0', dark: false }, m: { neck: '#c8b4f2' } }
   ],
   caille: [{ n: 'Sauvage (brune)', b: '#c09a6a', l: '#8a6a44', sp: '#7a5a3a', pat: 'mouchetes', wing: '#a8845a', tail: '#8f6e48', huppe: '#8a6a44', p: { b: '#e8cf9a', l: '#b8955a', sp: '#a07a4a', pat: 'rayures', wing: '#dcc08a', tail: '#dcc08a' }, m: { face: '#a8623a' } }],
   dinde: [
@@ -1023,7 +1028,7 @@ const ROBES = {
     { n: 'Bronzée', b: '#7d5c46', l: '#55392a', wing: '#5f4434', tail: '#6b4a36', tail2: '#f3e3c8', tete: '#d9b3b8', face: '#ccd8ea', dark: true, p: { b: '#e9d3a6', l: '#b99a6a', wing: '#dcc493', tail: '#dcc493', tete: '#e9d3a6', face: null, dark: false } }
   ],
   canard: [
-    { n: 'Pékin (blanc)', b: '#fffaf3', l: '#d3c3b2', wing: '#f3ebe0', tail: '#f3ebe0', tail2: '#c9b8a4', bec: '#f2a23d', patte: '#f2a23d', p: { b: '#ffe08a', l: '#d9a945', wing: '#ffd36a', tail: '#ffd36a' } },
+    { n: 'Pékin', b: '#fffaf3', l: '#d3c3b2', wing: '#f3ebe0', tail: '#f3ebe0', tail2: '#c9b8a4', bec: '#f2a23d', patte: '#f2a23d', p: { b: '#ffe08a', l: '#d9a945', wing: '#ffd36a', tail: '#ffd36a' } },
     { n: 'Rouen', b: '#b98a5a', l: '#8a6038', sp: '#6e4a2c', pat: 'mouchetes', wing: '#a77a4c', tail: '#8a6038', bec: '#e8a23b', patte: '#f0a23a', p: { b: '#ffe08a', l: '#d9a945', pat: null, wing: '#ffd36a', tail: '#ffd36a' }, m: { b: '#d8d2ca', l: '#9e978e', pat: null, wing: '#b8b0a6', tail: '#3a3438', tete: '#3f8a5a', col: '#fffaf3', poitrine: '#9a5a44', bec: '#f2c94c', tail2: '#3a3438' } }
   ],
   oie: [{ n: 'Blanche', b: '#fffaf3', l: '#d3c3b2', wing: '#f1e8dc', tail: '#f1e8dc', bec: '#f2a23d', patte: '#f2a23d', p: { b: '#efe3a6', l: '#c4b47a', wing: '#e3d595', tail: '#e3d595' } }],
@@ -1053,7 +1058,8 @@ const ROBES = {
     { n: 'Arc-en-ciel', b: '#9aae8a', belly: '#fbf2e4', l: '#6c805e', sp: '#56664a', pat: 'points', band: '#ec8f93', fin: '#8fa37f' },
     { n: 'Fario', b: '#b49564', belly: '#f7e7c4', l: '#80653b', sp: '#c9503e', pat: 'rouges', fin: '#a3855a' },
     { n: 'Omble', b: '#6f7f74', belly: '#f4a46a', l: '#4b5950', sp: '#e9e2c8', pat: 'points', fin: '#e48a50' },
-    { n: 'Doré', b: '#e6b546', belly: '#fbe7a8', l: '#b0832a', band: '#f08b6a', fin: '#e09a3a' }
+    { n: 'Doré', b: '#e6b546', belly: '#fbe7a8', l: '#b0832a', band: '#f08b6a', fin: '#e09a3a' },
+    { n: 'Nacré', b: 'url(#leg-nacre)', belly: 'url(#leg-nacreVentre)', l: '#a99bc6', pat: 'opale', fin: 'url(#leg-opaleFin)' }
   ],
   truite: [{ n: 'Arc-en-ciel', b: '#9aae8a', belly: '#fbf2e4', l: '#6c805e', sp: '#56664a', pat: 'points', band: '#ec8f93', fin: '#8fa37f' }],
   thon: [{ n: 'Listao', b: '#5e7fa6', belly: '#e6edf4', l: '#3f5f86', sp: '#3f5f86', fin: '#4f6f96', pin: '#f2c94c' }],
@@ -1131,6 +1137,10 @@ const MEMBRES = {
 };
 // Niveaux des robes et leurs chances (specs/01, « Rareté et tirage ») : courante, peu courante, rare, légendaire.
 const NIVEAUX = { c: 0.6, p: 0.27, r: 0.1, l: 0.03 };
+// Nom de chaque niveau, sur sa pastille (la même partout : fiche d'un animal, album, découverte, ⓘ des robes ; couleurs
+// et symbole dans style.css, .niv-c… : courante verte avec un point, peu courante bleu lagon avec un losange, rare miel
+// avec une étoile, légendaire nacrée avec des étoiles ; maquettes validées le 3/12).
+const NIVEAU_NOM = { c: 'Courante', p: 'Peu courante', r: 'Rare', l: 'Légendaire' };
 // Garanties discrètes, jamais annoncées : après 24 arrivées de suite sans robe rare ni légendaire, la suivante est rare ;
 // après 29 animaux d'une espèce sans légendaire (compteur lancé à la sortie de sa légendaire), le 30e l'est. Coup de
 // pouce : une robe sortie après l'inscription et jamais trouvée a une chance sur quatre à chaque arrivée de son espèce.
@@ -1140,40 +1150,275 @@ const GARANTIE = { rare: 24, legendaire: 29, pouce: 0.25 };
 // sortie : true = au lancement, 'AAAA-MM-JJ' = sortie plus tard (coup de pouce pour qui s'est inscrit avant), false =
 // déclarée, pas encore sortie (pas encore dessinée : les légendaires arrivent avec la partie B). Une sortie s'ajoute
 // toujours à la fin : on ne renumérote jamais, on ne retire rien. Contenu du lancement : 20 espèces, 80 vignettes.
+// d : descriptif de la robe (docs/robes.md, textes validés, recopiés tels quels), lu sur la fiche de la robe (« Sa robe »,
+// le petit livre) ; sans d, pas de livre. vie : durée de vie de la robe quand elle diffère de son espèce (VIE).
+// surnom : facultatif, tiré de son histoire (docs/robes.md, recopié tel quel, article compris), sous le nom de la robe sur sa
+// fiche ; sans surnom, rien à sa place.
 const COLLECTION = [
-  { e: 'poule', n: 'Rousse', niv: 'c', sortie: true },
-  { e: 'poule', n: 'Gauloise dorée', niv: 'p', sortie: true },
-  { e: 'poule', n: 'Soie', niv: 'r', sortie: true },
-  { e: 'poule', n: 'Myrtille', niv: 'l', sortie: false },
-  { e: 'vache', n: 'Holstein', niv: 'c', sortie: true },
-  { e: 'vache', n: 'Aubrac', niv: 'p', sortie: true },
-  { e: 'vache', n: 'Highland', niv: 'r', sortie: true },
-  { e: 'vache', n: 'Pastel', niv: 'l', sortie: false },
-  { e: 'cochon', n: 'Large White', niv: 'c', sortie: true },
-  { e: 'cochon', n: 'Duroc', niv: 'p', sortie: true },
-  { e: 'cochon', n: 'Cul noir', niv: 'r', sortie: true },
-  { e: 'cochon', n: 'Fleuri', niv: 'l', sortie: false },
-  { e: 'saumon', n: 'Atlantique', niv: 'c', sortie: true },
-  { e: 'saumon', n: 'Rose', niv: 'p', sortie: true },
-  { e: 'saumon', n: 'Rouge', niv: 'r', sortie: true },
-  { e: 'saumon', n: 'Nacré', niv: 'l', sortie: false },
-  { e: 'dinde', n: 'Blanche', niv: 'c', sortie: true },
-  { e: 'canard', n: 'Pékin (blanc)', niv: 'c', sortie: true },
-  { e: 'mouton', n: 'Lacaune', niv: 'c', sortie: true },
-  { e: 'chevre', n: 'Alpine', niv: 'c', sortie: true },
-  { e: 'thon', n: 'Listao', niv: 'c', sortie: true },
-  { e: 'sardine', n: 'Européenne', niv: 'c', sortie: true },
-  { e: 'maquereau', n: 'Commun', niv: 'c', sortie: true },
-  { e: 'cabillaud', n: 'Atlantique', niv: 'c', sortie: true },
-  { e: 'colin', n: 'Européen', niv: 'c', sortie: true },
-  { e: 'sole', n: 'Commune', niv: 'c', sortie: true },
-  { e: 'truite', n: 'Arc-en-ciel', niv: 'c', sortie: true },
-  { e: 'crevette', n: 'Rose', niv: 'c', sortie: true },
-  { e: 'crabe', n: 'Tourteau', niv: 'c', sortie: true },
-  { e: 'moule', n: 'Bleue', niv: 'c', sortie: true },
-  { e: 'huitre', n: 'Creuse', niv: 'c', sortie: true },
-  { e: 'poulpe', n: 'Commun', niv: 'c', sortie: true }
+  {
+    e: 'poule',
+    n: 'Rousse',
+    niv: 'c',
+    sortie: true,
+    surnom: 'La chercheuse de trésors',
+    d: "La poule Rousse est née en France en 1978, à l'Institut de Sélection Animale, d'un croisement entre plusieurs poules, dont la Rhode Island Red et la Leghorn blanche. Sa lointaine ancêtre, la poule sauvage des forêts d'Asie, pond une ou deux couvées par an ; l'humain a fait évoluer la Rousse pour qu'elle ponde presque chaque jour. Calme et facile à approcher, elle passe ses journées à gratter la terre à la recherche de sa nourriture. C'est aussi une mère attentive : en 2011, l'équipe de Joanne Edgar à l'université de Bristol a observé que lorsque ses poussins prennent peur, son cœur s'accélère et elle les appelle davantage."
+  },
+  {
+    e: 'poule',
+    n: 'Gauloise dorée',
+    niv: 'p',
+    sortie: true,
+    surnom: "L'aventurière des airs",
+    d: "La Gauloise dorée serait la plus ancienne poule de France, et ses plumes d'or, de roux et de noir ressemblent à celles du coq doré, l'ancêtre sauvage de toutes les poules. Elle a gardé de lui un goût de liberté : elle s'envole sans peine. Presque disparue après la Seconde Guerre mondiale, elle a été sauvée par des éleveurs passionnés. On dit que son coq est devenu le symbole de la France grâce au latin, où « gallus » voulait dire « coq » et « Gaulois ». Et ce coq sait partager : en 1994, Christopher Evans et Peter Marler ont montré qu'il lance un appel bien à lui en trouvant à manger, plus encore si une poule est là."
+  },
+  {
+    e: 'poule',
+    n: 'Soie',
+    niv: 'r',
+    sortie: true,
+    surnom: "La conteuse de l'œuf",
+    d: "La poule Soie vient d'Asie, sans doute de Chine ; on raconte que Marco Polo, de retour de voyage, parlait déjà de poules qui avaient « des poils comme les chats ». Ses plumes ne s'accrochent pas entre elles et lui font un doux pelage de duvet, sous lequel elle cache une peau noire ; elle a aussi des oreilles bleues et cinq doigts à chaque patte. L'humain l'a surtout gardée pour sa beauté. C'est une couveuse si dévouée qu'elle accepte de couver les œufs des autres. Avant même l'éclosion, la mère et ses petits se parlent : en 1983, Razvan Tuculescu et son équipe, à New York, ont entendu la poule et ses poussins encore dans l'œuf se répondre."
+  },
+  {
+    e: 'poule',
+    n: 'Myrtille',
+    niv: 'l',
+    sortie: true,
+    surnom: 'La gourmande des bois',
+    d: "On raconte que la poule Myrtille passa tout un été dans un bois de myrtilles, à picorer les baies les plus mûres. À l'automne, ses plumes avaient pris la couleur des fruits : un violet profond, semé de petits pois blancs comme des gouttes de rosée. Ses ailes sont restées lavande, sa queue bleu ciel, et sa crête a pris un joli rose bonbon ; le coq, lui, porte une collerette lavande. Ses poussins naissent tout lilas, et leurs pois n'apparaissent qu'en grandissant. Elle n'existe que dans les légendes de Tölli, mais chaque baie qui mûrit au soleil garde un peu d'elle."
+  },
+  {
+    e: 'vache',
+    n: 'Holstein',
+    niv: 'c',
+    sortie: true,
+    surnom: 'La petite génie au cœur battant',
+    d: "La Holstein vient du nord de l'Europe, entre la Frise, aux Pays-Bas, et le Holstein, en Allemagne. On la reconnaît à sa grande silhouette et à sa robe pie noire, aux taches bien dessinées. Au fil des générations, l'humain l'a fait évoluer pour le lait, puis l'a croisée en France avec des Holstein venues d'Amérique. Là-bas, tout avait commencé en 1852 avec une seule vache, arrivée à Boston avec un capitaine hollandais. Et elle aime apprendre : en 2004, Kristin Hagen et Donald Broom, de l'université de Cambridge, ont vu le cœur de jeunes Holstein s'accélérer quand elles comprenaient enfin comment ouvrir une barrière."
+  },
+  {
+    e: 'vache',
+    n: 'Aubrac',
+    niv: 'p',
+    sortie: true,
+    surnom: 'La belle des estives',
+    d: "L'Aubrac vient du plateau du même nom, au cœur du Massif central. On la reconnaît à sa robe couleur de blé, à ses cornes en lyre et à ses yeux cerclés de noir, comme maquillés. Après avoir reculé face aux croisements dans les années 1960, elle a été relancée par des passionnés. Chaque fin mai, sa montée vers les pâturages d'été est une fête : les troupeaux traversent les villages parés de fleurs et de cloches. Comme toutes les vaches, elle reconnaît les siens à la voix : en 2015, Mónica Padilla de la Torre, de l'université de Nottingham, a montré que chaque vache et chaque veau ont un appel bien à eux."
+  },
+  {
+    e: 'vache',
+    n: 'Highland',
+    niv: 'r',
+    sortie: true,
+    surnom: 'La câline à frange',
+    d: "La Highland vient des montagnes et des îles de l'ouest de l'Écosse. On la reconnaît à ses longues cornes, à son épais manteau de poils et à la frange qui lui couvre les yeux, que les Écossais appellent le « dossan ». Une petite lignée noire des îles et une grande lignée rousse des montagnes ont été réunies en une seule en 1885. Là-bas, un troupeau de Highland s'appelle une « fold », du nom des abris de pierre où elles passaient les nuits d'hiver. Comme toutes les vaches, elle aime les caresses sous le cou : en 2008, Claudia Schmied et Susanne Waiblinger, à Vienne, ont vu des vaches ainsi caressées tendre le cou et laisser pendre leurs oreilles."
+  },
+  {
+    e: 'vache',
+    n: 'Pastel',
+    niv: 'l',
+    sortie: true,
+    surnom: "La fille de l'arc-en-ciel",
+    d: "On raconte qu'une nuit d'été, une vache s'endormit dans un pré, au pied d'un arc-en-ciel. Au matin, sa robe blanc crème était semée de taches aux couleurs d'une boîte de peinture, rose tendre, bleu ciel, jaune doux et vert pâle ; ses oreilles avaient pris le bleu, et sa queue le rose. Depuis, dit la légende, une vache Pastel apparaît de temps en temps, là où l'on prend soin des animaux avec tendresse. Elle aime les fleurs des champs et les longues siestes au soleil. Personne n'en a jamais vu dans la réalité : elle ne vit que dans les sanctuaires de Tölli, et peut-être dans vos rêves."
+  },
+  {
+    e: 'cochon',
+    n: 'Large White',
+    niv: 'c',
+    sortie: true,
+    surnom: 'La futée au miroir',
+    d: "La Large White vient du Yorkshire, en Angleterre, où l'humain a croisé les grands cochons blancs du pays avec de petits cochons de Chine. On la reconnaît à sa robe toute blanche, à sa peau rose, à ses oreilles droites. L'humain l'a fait évoluer pour qu'elle grandisse vite, et elle est devenue l'un des cochons les plus répandus au monde. En 1852, des cochons du tisserand Joseph Tuley furent jugés trop petits pour être des Large White : les juges créèrent pour eux une nouvelle lignée, la Middle White. Elle apprend vite : en 2009, Donald Broom, de l'université de Cambridge, a vu des cochons apprendre en quelques heures à se servir d'un miroir pour trouver de la nourriture cachée."
+  },
+  {
+    e: 'cochon',
+    n: 'Duroc',
+    niv: 'p',
+    sortie: true,
+    surnom: 'La reine du flair',
+    d: "La Duroc est née aux États-Unis vers 1850, de deux lignées de cochons roux. On la reconnaît à sa robe rousse, du blond doré à l'acajou, et à ses oreilles qui retombent vers l'avant. C'est l'un des cochons les plus calmes, et son nom vient, dit-on, d'un célèbre cheval de course. En 2012, la truie Duroc T. J. Tabasco est devenue le premier cochon dont on a lu tous les gènes, et l'on y a trouvé plus de gènes de l'odorat que chez aucun autre mammifère étudié. Sa voix dit ce qu'elle ressent : en 2022, Elodie Briefer, de l'université de Copenhague, a montré que les grognements courts des cochons sont des grognements heureux."
+  },
+  {
+    e: 'cochon',
+    n: 'Cul noir du Limousin',
+    niv: 'r',
+    sortie: true,
+    surnom: 'La chanteuse de la tétée',
+    d: "La Cul noir vient du Limousin, autour de Saint-Yrieix-la-Perche, où on la connaît depuis le XVIe siècle. On la reconnaît à son corps blanc et trapu, et aux deux grandes plaques noires qui couvrent sa tête et sa croupe, d'où son nom. Robuste et douce, elle a été délaissée pour des cochons qui grandissent plus vite, au point de presque disparaître. On raconte qu'en 1973, quand l'humain voulut s'en passer, des éleveurs continuèrent en secret à faire naître des petits Cul noir, et la sauvèrent. C'est une mère attentive : en 1993, Bo Algers, de l'université suédoise des sciences agricoles, a décrit comment la truie appelle ses petits à la tétée par des grognements rythmés, de plus en plus rapides."
+  },
+  {
+    e: 'cochon',
+    n: 'Fleuri',
+    niv: 'l',
+    sortie: true,
+    surnom: 'Le bouquet vivant',
+    d: "On raconte que le cochon Fleuri aimait faire la sieste dans un champ de bleuets, au cœur de l'été. Un matin, il se réveilla tout couvert de fleurs bleues : des corolles, des volutes et de petits points semés sur sa peau blanc crème, comme si les bleuets l'avaient dessiné pendant son sommeil. Deux fins traits bleus soulignent son ventre, et une petite fleur s'est posée pour toujours sur son front. Depuis, les papillons le prennent parfois pour un bouquet et viennent se poser sur son dos. Il n'existe que dans les légendes de Tölli, mais chaque champ de bleuets garde un peu de lui."
+  },
+  {
+    e: 'saumon',
+    n: 'Atlantique',
+    niv: 'c',
+    sortie: true, vie: 13,
+    surnom: 'Le sauteur de cascades',
+    d: "Le saumon Atlantique naît dans les rivières d'Europe et d'Amérique du Nord, puis part grandir en mer, parfois jusqu'au large du Groenland. On le reconnaît à sa robe d'argent, semée de petites taches noires. Depuis les années 1970, il est aussi élevé, et l'humain l'a fait évoluer en Norvège pour qu'il grandisse vite, à partir de saumons de nombreuses rivières sauvages. Son nom viendrait, dit-on, du latin « salire », sauter, pour ses bonds par-dessus les cascades. Et il sait rentrer chez lui : en 2022, Tormod Haraldstad et son équipe, en Norvège, ont confirmé que les jeunes saumons retiennent l'odeur de chaque étape de leur descente vers la mer, pour retrouver leur rivière une fois adultes."
+  },
+  {
+    e: 'saumon',
+    n: 'Rose',
+    niv: 'p',
+    sortie: true, vie: 2,
+    surnom: 'Le bossu du Pacifique',
+    d: "Le saumon Rose vit dans le nord du Pacifique, où il est le plus petit et le plus nombreux des saumons. Argenté en mer, le mâle se pare d'une bosse sur le dos quand il remonte sa rivière, d'où son surnom de « saumon à bosse ». Sa vie est réglée comme une horloge : les saumons Roses des années paires ne rencontrent jamais ceux des années impaires. Dans les années 1950, l'humain l'a fait venir en Russie, sur la péninsule de Kola, et il remonte jusqu'en Norvège. Il naît avec une boussole : en 2020, Nathan Putman et son équipe ont montré que les jeunes saumons Roses, avant d'avoir vu la mer, s'orientent grâce au champ magnétique de la Terre."
+  },
+  {
+    e: 'saumon',
+    n: 'Rouge',
+    niv: 'r',
+    sortie: true, vie: 8,
+    surnom: 'Le voyageur en habit rouge',
+    d: "Le saumon Rouge vit dans le nord du Pacifique et naît près des lacs, où les jeunes grandissent parfois plusieurs années avant de gagner la mer. Bleu argenté dans l'océan, il devient rouge vif, la tête verte, quand il remonte vers sa rivière. Son nom anglais, « sockeye », vient de « suk-kegh », « poisson rouge » dans une langue des peuples du fleuve Fraser, au Canada. Certains ne voient jamais la mer : ces kokanees passent toute leur vie dans un lac. Et il ne voyage pas seul : en 2015, Nolan Bett et Scott Hinch, au Canada, ont montré que quand il ne sent plus l'odeur de sa rivière, il se laisse guider par celle des autres saumons Rouges."
+  },
+  {
+    e: 'saumon',
+    n: 'Nacré',
+    niv: 'l',
+    sortie: true,
+    surnom: 'Le guide de pleine lune',
+    d: "On raconte que, loin au large, vit un saumon dont les écailles brillent comme l'intérieur d'un coquillage, du rose tendre au bleu pâle. Sur ses flancs ondulent des rubans de couleurs douces, rose, pêche, vert d'eau, bleu et lilas, et ses nageoires ont les teintes d'un arc-en-ciel. La légende dit qu'il remonte les rivières les nuits de pleine lune, et que les autres saumons le suivent, guidés par sa lueur. Là où il passe, les galets s'illuminent un instant, puis tout redevient calme. Il n'existe que dans les légendes de Tölli, mais quand la rivière scintille sous la lune, on aime croire qu'il n'est pas loin."
+  },
+  {
+    e: 'dinde',
+    n: 'Blanche',
+    niv: 'c',
+    sortie: true,
+    surnom: 'La dormeuse des branches',
+    d: "La dinde descend d'un grand oiseau sauvage d'Amérique du Nord, apprivoisé au Mexique bien avant l'arrivée des Européens, d'abord pour ses plumes. En Europe, on la croyait venue des Indes : on l'appela « poule d'Inde », puis « dinde ». Au siècle dernier, l'humain a fait évoluer la dinde Blanche pour qu'elle grandisse vite, avec un plumage tout blanc. Son ancêtre sauvage, aux plumes cuivrées, s'envole chaque soir jusqu'aux branches des arbres pour y dormir à l'abri. Elle connaît ses compagnons : en 2003, T. Buchwalder et B. Huber-Eicher, en Suisse, ont montré que les dindes savent distinguer les membres de leur groupe des inconnus."
+  },
+  {
+    e: 'canard',
+    n: 'Pékin',
+    niv: 'c',
+    sortie: true,
+    surnom: 'Le petit philosophe',
+    d: "Le canard Pékin vient de Chine, où l'humain apprivoise le canard colvert depuis des millénaires. On le reconnaît à son plumage blanc crème et à son bec orange vif. L'humain l'a fait évoluer pour qu'il grandisse vite ; il est arrivé à New York en 1873 : une poignée de canards, rescapés d'un long voyage, dont descendent presque tous ceux d'Amérique. À sa naissance, un caneton suit la première chose qu'il voit bouger, d'ordinaire sa mère. En 2016, à Oxford, Antone Martinho et Alex Kacelnik ont fait suivre à des canetons deux objets identiques, puis leur ont proposé deux nouveaux objets identiques ou deux objets différents : ils ont choisi les identiques, signe qu'ils avaient compris l'idée de « pareil »."
+  },
+  {
+    e: 'mouton',
+    n: 'Lacaune',
+    niv: 'c',
+    sortie: true,
+    surnom: 'La physionomiste',
+    d: "La Lacaune vient du sud du Massif central, sur des plateaux de calcaire froids l'hiver et brûlants l'été. On la reconnaît à sa toison blanche, à sa tête fine sans cornes, et à son cou et ses pattes couverts de fins poils blancs plutôt que de laine. L'humain l'a créée en réunissant plusieurs lignées locales, puis l'a fait évoluer pour le lait ; c'est aujourd'hui la brebis la plus nombreuse de France. En 2017, à Cambridge, Jenny Morton et son équipe ont appris à des brebis à reconnaître sur des photos le visage de personnes célèbres, comme Barack Obama. Elles les reconnaissaient même vus de biais, et ont reconnu du premier coup la photo de la personne qui s'occupait d'elles."
+  },
+  {
+    e: 'chevre',
+    n: 'Alpine',
+    niv: 'c',
+    sortie: true,
+    surnom: 'La créative des Alpes',
+    d: "L'Alpine vient des montagnes des Alpes, entre la Suisse et la France. On la reconnaît à sa robe chamoisée, couleur du chamois : un pelage fauve, une raie noire le long du dos et des marques noires sur la tête et les pattes. Au début du XXe siècle, l'humain l'a répandue dans toute la France et l'a fait évoluer pour le lait. Le chercheur Christian Nawroth décrit les chèvres comme « créatives » et « attentives ». En 2018, dans un refuge pour chèvres en Angleterre, avec Alan McElligott, il leur a montré deux photos du même inconnu, l'une souriante, l'autre en colère : les chèvres sont allées plus volontiers vers le visage souriant."
+  },
+  {
+    e: 'thon',
+    n: 'Listao',
+    niv: 'c',
+    sortie: true,
+    surnom: 'Le nageur infatigable',
+    d: "Le thon Listao parcourt en bancs immenses les mers chaudes du monde entier. On le reconnaît à son dos bleu sombre et aux rayures foncées qui courent sous son ventre, d'où son nom officiel en français, la bonite à ventre rayé. Il ne s'arrête jamais de nager : c'est en avançant qu'il fait passer dans ses branchies l'eau qui le fait respirer. En pleine mer, des foules de thons Listao se rassemblent sous tout ce qui flotte, un tronc d'arbre ou même un requin-baleine. En 2000, les chercheurs Pierre Fréon et Laurent Dagorn ont proposé une explication : dans l'immensité de l'océan, ces objets leur serviraient de lieu de rendez-vous pour se retrouver et former de plus grands bancs."
+  },
+  {
+    e: 'sardine',
+    n: 'Européenne',
+    niv: 'c',
+    sortie: true,
+    surnom: 'La danseuse de nuit',
+    d: "La sardine Européenne vit en bancs serrés en Méditerranée et dans l'Atlantique. On la reconnaît à son dos vert-bleu, à ses flancs argentés et à la rangée de petites taches sombres qui les décore. Le jour, elle reste en profondeur ; la nuit, elle remonte vers la surface pour se nourrir. Son nom viendrait de la Sardaigne, dont les Grecs de l'Antiquité avaient remarqué les eaux pleines de sardines. Le long de ses flancs court une « ligne latérale », un sens qui perçoit les moindres mouvements de l'eau : en 1980, Brian Partridge et Tony Pitcher ont montré que c'est grâce à elle que chaque poisson d'un banc suit la vitesse et la direction de ses voisins."
+  },
+  {
+    e: 'maquereau',
+    n: 'Commun',
+    niv: 'c',
+    sortie: true,
+    surnom: 'Le marathonien des mers',
+    d: "Le maquereau Commun parcourt l'Atlantique Nord, la Méditerranée et la mer Noire en bancs rapides et serrés. On le reconnaît à son dos bleu acier, rayé de lignes noires ondulées, et à son ventre d'argent. Contrairement à la plupart des poissons, il n'a pas de poche d'air pour flotter : il nage donc sans arrêt, de jour comme de nuit. Pour se nourrir, son banc avance bouches grandes ouvertes, comme un grand tamis vivant. En 2015, Culum Brown, de l'université Macquarie, en Australie, a relu des centaines d'études sur les poissons : elles montrent qu'ils ont une très bonne mémoire, qu'ils se reconnaissent entre eux et qu'ils apprennent les uns des autres."
+  },
+  {
+    e: 'cabillaud',
+    n: 'Atlantique',
+    niv: 'c',
+    sortie: true,
+    surnom: 'Le chanteur des profondeurs',
+    d: "Le cabillaud Atlantique vit près du fond, dans les eaux froides de l'Atlantique Nord. On le reconnaît à sa robe tachetée de brun, qui se fond dans le sable, et à la ligne pâle qui court le long de ses flancs. Sous son menton pend un petit barbillon couvert de papilles du goût : en nageant au ras du fond, il goûte le sol pour trouver sa nourriture. Il sait aussi se faire entendre : en faisant vibrer sa poche d'air avec des muscles, il pousse de petits grognements. En 1961, Vivien Brawn a écouté des cabillauds dans un grand aquarium : pendant sa parade, le mâle grogne, et ces sons aident la femelle à lui répondre et à monter le rejoindre."
+  },
+  {
+    e: 'colin',
+    n: 'Européen',
+    niv: 'c',
+    sortie: true,
+    surnom: 'Le noctambule',
+    d: "Le merlu Européen vit dans l'Atlantique, de la Norvège à la Mauritanie, ainsi qu'en Méditerranée. Son corps est élancé et sa grande bouche est garnie de longues dents recourbées ; l'intérieur de sa bouche est tout noir. Le jour, il reste près du fond ; la nuit, il le quitte et monte en pleine eau. Son nom vient du latin et veut dire « brochet de mer ». En 2016, pour savoir si un poisson peut reconnaître un visage, Cait Newport a appris à des poissons-archers, qui montrent leur choix en crachant un jet d'eau, à choisir la photo d'une même personne : ensuite, parmi des dizaines de visages inconnus, ils retrouvaient le plus souvent celui qu'ils connaissaient."
+  },
+  {
+    e: 'sole',
+    n: 'Commune',
+    niv: 'c',
+    sortie: true,
+    surnom: 'La petite camouflée',
+    d: "La sole Commune vit sur les fonds sableux de l'Atlantique et de la Méditerranée. Comme tous les poissons plats, elle naît avec un œil de chaque côté de la tête ; puis, quand elle mesure à peine plus d'un centimètre, l'un de ses yeux glisse pour rejoindre l'autre sur le côté droit. Le jour, elle reste enfouie dans le sable, les yeux dehors, et sa face brune change de teinte pour se fondre dans le fond. Son nom vient du latin et veut dire « sandale ». En 1995, Robert Batty et son équipe ont filmé de jeunes soles dans le noir : elles trouvaient leur nourriture à l'odeur et au toucher, là où les jeunes plies avaient surtout besoin de voir."
+  },
+  {
+    e: 'truite',
+    n: 'Arc-en-ciel',
+    niv: 'c',
+    sortie: true,
+    surnom: 'La hardie au cœur prudent',
+    d: "La truite Arc-en-ciel est née dans les rivières froides de la côte Pacifique de l'Amérique du Nord. Elle doit son nom à la bande rose qui court le long de ses flancs, sur un corps vert-bleu semé de petits points noirs. L'humain l'a emmenée loin de chez elle : elle vit aujourd'hui sur tous les continents, sauf l'Antarctique. Certaines partent grandir en mer, où elles deviennent argentées et perdent leur bande rose. En 2006, Lynne Sneddon et son équipe ont posé des briques de Lego près de truites : les hardies venaient les voir en quelques minutes, les timides en plus de dix, et les hardies qui avaient regardé des timides devenaient plus prudentes à leur tour."
+  },
+  {
+    e: 'crevette',
+    n: 'Rose',
+    niv: 'c',
+    sortie: true,
+    surnom: 'La petite oreille fine',
+    d: "La crevette Rose, qu'on appelle aussi « bouquet », vit sur les côtes rocheuses de l'Atlantique et de la Méditerranée, parmi les algues et les herbiers. Son corps presque transparent est rayé de fines lignes rouge-brun, et ses pattes sont cerclées de jaune vif. Elle entend les sons de l'eau aussi bien que bien des poissons, grâce à de minuscules grains de sable logés à la base de ses antennes. La femelle porte ses œufs accrochés sous son ventre, jusqu'à plusieurs milliers à la fois. En 1996, Guillermo Guerao et son collègue ont filmé des crevettes bouquet en laboratoire : même loin de la mer, elles restaient calmes le jour et s'animaient la nuit, au rythme de leur horloge intérieure."
+  },
+  {
+    e: 'crabe',
+    n: 'Tourteau',
+    niv: 'c',
+    sortie: true,
+    surnom: 'Le veilleur des rochers',
+    d: "Le crabe Tourteau vit sur les fonds rocheux de l'Atlantique, de la Norvège au Portugal. Sa carapace ovale, brun-rouge, est bordée de petits festons arrondis, et ses grosses pinces se terminent par des pointes noires. Le jour, il reste caché sous les rochers ou enfoui dans le sable ; la nuit, il sort chercher sa nourriture. Jeune, il grandit près du rivage, puis gagne le large au bout de quelques années. En 2013, Ewan Hunter et son équipe ont collé de petits enregistreurs sur la carapace de femelles, puis les ont relâchées : beaucoup ont voyagé vers l'ouest de la Manche, puis sont restées presque immobiles pendant environ six mois, à couver leurs œufs."
+  },
+  {
+    e: 'moule',
+    n: 'Bleue',
+    niv: 'c',
+    sortie: true,
+    surnom: 'La petite tisserande',
+    d: "La moule Bleue vit en grandes colonies sur les côtes de l'Atlantique Nord, là où la marée va et vient. Sa coquille bleu-noir cache un intérieur nacré, bordé de bleu. Après avoir dérivé au gré des courants quand elle était toute petite, elle s'accroche aux rochers, et parfois aux autres moules, par de fins fils très solides qu'elle fabrique elle-même. Pour se nourrir, elle filtre l'eau de mer, ce qui aide à la garder plus propre. En 2011, Monique de Jager et son équipe ont filmé de jeunes moules dans un bassin : elles avançaient à petits pas, avec de temps en temps un plus long trajet, et dessinaient ensemble de petits groupes réguliers où chacune vivait mieux."
+  },
+  {
+    e: 'huitre',
+    n: 'Creuse',
+    niv: 'c',
+    sortie: true,
+    surnom: "L'oreille des marées",
+    d: "L'huître Creuse est née sur les côtes du Japon ; au début des années 1970, l'humain l'a fait venir en France. Sa coquille épaisse et rugueuse, feuilletée comme des vagues, est souvent blanchâtre, rayée de violet. Toute petite, elle choisit un rocher et s'y colle pour toujours grâce à une sorte de ciment qu'elle fabrique elle-même. Elle commence le plus souvent sa vie en mâle, devient femelle plus tard, et peut redevenir mâle quand la nourriture se fait rare. En 2017, Jean-Charles Massabuau et son équipe, à Bordeaux, ont fait écouter des sons sous l'eau à des huîtres : elles refermaient leur coquille aux sons graves, comme ceux des vagues, qui pourraient les aider à sentir la marée monter."
+  },
+  {
+    e: 'poulpe',
+    n: 'Commun',
+    niv: 'c',
+    sortie: true,
+    surnom: 'Le magicien aux trois cœurs',
+    d: "Le poulpe Commun vit dans les mers tempérées, parmi les rochers du fond, et sort surtout la nuit. Il a trois cœurs et un sang bleu, et ses huit bras portent chacun deux rangées de ventouses, qui lui servent à toucher et à goûter. En un instant, il change la couleur et même la texture de sa peau, pour se fondre dans le décor ou selon son humeur. La femelle veille seule sur ses œufs : elle les nettoie du bout des bras et leur envoie des jets d'eau fraîche. En 2006, Michael Kuba et son équipe ont donné deux jouets en plastique à des poulpes : après les avoir explorés quelques jours, beaucoup se sont mis à jouer avec."
+  }
 ];
+// Durée de vie naturelle de chaque espèce, en années (docs/sources.md, « Durées de vie » ; seul chiffre de la fiche de la
+// robe, sans aucune comparaison) ; une robe peut avoir la sienne (vie, COLLECTION : les trois saumons). Une robe
+// légendaire est immortelle (« Immortel », décision de la porteuse du 4/12). Sans chiffre, pas de ligne.
+const VIE = {
+  vache: 20, poule: 20, cochon: 20, saumon: 13, dinde: 13, canard: 29, mouton: 22, chevre: 20, thon: 12, sardine: 15,
+  maquereau: 17, cabillaud: 25, colin: 20, sole: 27, truite: 11, crevette: 5, crabe: 30, moule: 24, huitre: 7, poulpe: 2
+};
 const COMP_HI = [
   'Bonsoir ! Quel plaisir de vous voir.',
   'Vous voilà ! Tout le monde vous attendait.',
@@ -1193,7 +1438,7 @@ const RETOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.27';
+const VERSION = '0.28';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 const SANS_COMPTE = 'Sans compte, sans e-mail';
@@ -1570,7 +1815,7 @@ const NAMES = {
     'Caramel',
     'Luna',
     'Pompon',
-    'Sushi',
+    'Mochi',
     'Plume',
     'Fripon',
     'Choupette',
@@ -1637,7 +1882,7 @@ const NAMES = {
     'Pomponne',
     'Biscotine',
     'Aubépine',
-    'Croquette',
+    'Capucine',
     'Dentelle',
     'Grisette',
     'Fanfreluche',
@@ -1658,7 +1903,6 @@ const NAMES = {
     'Caillou',
     'Clapotis',
     'Bouchon',
-    'Jonquille',
     'Mistral',
     'Saule',
     'Tourbillon',
@@ -1666,28 +1910,6 @@ const NAMES = {
     'Moustique',
     'Pirouette',
     'Flotte'
-  ],
-  cochon: [
-    'Patapouf',
-    'Pistache',
-    'Marmelade',
-    'Pompon',
-    'Bidule',
-    'Grignote',
-    'Bonbon',
-    'Chamallow',
-    'Câlinou',
-    'Dodu',
-    'Frimousse',
-    'Guimauve',
-    'Loukoum',
-    'Nougat',
-    'Pétunia',
-    'Radis',
-    'Rhubarbe',
-    'Tapioca',
-    'Coquette',
-    'Bouboule'
   ],
   vache: [
     'Marguerite',
@@ -2106,7 +2328,33 @@ const NAMES = {
     'Pixel',
     'Rubik',
     'Gribouille'
-  ]
+  ],
+  // Par membre (docs/noms.md, 3/12 ; à relire par la porteuse) : cherchées avant la liste de l'espèce (suggest, regles.js).
+  coq: ['Gaston', 'Cocorico', 'Panache', 'Aristide', 'Chantecler', 'Plumet', 'Fanfaron', 'Hector', 'Ernest', 'Galopin', 'Soleil', 'Crépin', 'Paprika', 'Basile', 'Léon', 'Marcel', 'Grelot', 'Pompon', 'Réveil', 'Tournesol'],
+  poussin: ['Piou', 'Poussinet', 'Titi', 'Pépite', 'Grain', 'Mimi', 'Bouton', 'Coton', 'Riquiqui', 'Pistil', 'Pépin', 'Moustique', 'Citron', 'Bouchon', 'Duvetine', 'Picorette'],
+  taureau: ['Ferdinand', 'Basile', 'Gustave', 'Nestor', 'Barnabé', 'Léopold', 'Firmin', 'Augustin', 'Balthazar', 'Anatole', 'Marron', 'Chêne', 'Edmond', 'Sylvain', 'Hubert', 'Armand', 'Robin', 'Castor', 'Bouleau', 'Taquin'],
+  truie: ['Coquette', 'Rosette', 'Pétunia', 'Praline', 'Frimousse', 'Marmelade', 'Rhubarbe', 'Pivoine', 'Framboise', 'Bégonia', 'Mirabelle', 'Pistache', 'Grenadine', 'Capucine', 'Fraisette', 'Églantine', 'Bergamote', 'Truffette', 'Radis', 'Tapioca'],
+  verrat: ['Patapouf', 'Pompon', 'Bidule', 'Dodu', 'Nougat', 'Bouboule', 'Loukoum', 'Bonbon', 'Gaspard', 'Hippolyte', 'Théodore', 'Célestin', 'Raymond', 'Gribouille', 'Potiron', 'Marron', 'Gland', 'Bouchon'],
+  porcelet: ['Grignote', 'Câlinou', 'Grouik', 'Pépette', 'Miette', 'Pimprenelle', 'Riquiqui', 'Petit-Pois', 'Frisette', 'Cacahuète', 'Pistou', 'Tirelire', 'Pomponnette', 'Chipie', 'Trognon'],
+  dindon: ['Glouglou', 'Pacha', 'Panache', 'Fanfaron', 'Archibald', 'Barnabé', 'Gontran', 'Plastron', 'Éventail', 'Hilaire', 'Joachim', 'Marcel', 'Pompon', 'Rubis', 'Grenat', 'Bonnet', 'Jabot', 'Dandy'],
+  dindonneau: ['Glousson', 'Pipiou', 'Duvetin', 'Riquiqui', 'Coton', 'Pépin', 'Picot', 'Titou', 'Plumetis', 'Grain', 'Mimi', 'Mouchet', 'Pistil', 'Cerfeuil'],
+  cane: ['Jonquille', 'Barbotine', 'Flaquette', 'Plume', 'Ondine', 'Rainette', 'Libellule', 'Clapotine', 'Perle', 'Iris', 'Lentille', 'Roselle', 'Ombelle', 'Vaguelette', 'Bulle', 'Pluie', 'Ondée', 'Brise', 'Nénuphar', 'Coquelicot'],
+  caneton: ['Plic', 'Ploc', 'Pouet', 'Bouée', 'Gouttelette', 'Duvet', 'Pipo', 'Galet', 'Mimosa', 'Bouton', 'Clapote', 'Riquiqui', 'Pépin'],
+  bouc: ['Barbichon', 'Gaspard', 'Cornichon', 'Rocher', 'Grimpeur', 'Edmond', 'Félix', 'Chardon', 'Genêt', 'Sapin', 'Bélisaire', 'Igor', 'Lucien', 'Sylvestre', 'Bourrache', 'Hector'],
+  chevreau: ['Cabri', 'Gambette', 'Sautillon', 'Bondi', 'Trottin', 'Frisson', 'Bichette', 'Ressort', 'Galipette', 'Cabriolet', 'Brindille', 'Hop-là', 'Pirouette', 'Biscotte'],
+  alevinSaumon: ['Fretin', 'Ruisselet', 'Rosée', 'Pépite', 'Étincelle', 'Grain', 'Brindille', 'Goutte', 'Ricochet', 'Mini', 'Rosette', 'Bulle'],
+  alevinThon: ['Petit-Bleu', 'Mousse', 'Zou', 'Filou', 'Vif', 'Flèche', 'Étoile', 'Lutin', 'Galopin', 'Hop'],
+  alevinSardine: ['Miettine', 'Brillant', 'Pétille', 'Perle', 'Mini', 'Zeste', 'Sequinette', 'Gouttelette', 'Grain', 'Lueur'],
+  alevinMaquereau: ['Loupiot', 'Zébulon', 'Rayon', 'Pyjamou', 'Tigrou', 'Lutin', 'Gamin', 'Moussaillon'],
+  alevinCabillaud: ['Givrette', 'Neigeon', 'Pingou', 'Floconnet', 'Brumette', 'Cristal', 'Banquisette', 'Boréale', 'Igloo', 'Mitaine'],
+  alevinMerlu: ['Étoilette', 'Lunette', 'Astéroïde', 'Comète', 'Poussière', 'Satellite', 'Pléiade', 'Planète', 'Luciole', 'Lucine'],
+  alevinSole: ['Crêpette', 'Sablette', 'Dunette', 'Grain-de-Sable', 'Coquillette', 'Pétale', 'Feuille', 'Pampille', 'Confetti', 'Trèfle'],
+  alevinTruite: ['Ruisselette', 'Cressonnette', 'Brin', 'Mousseron', 'Gouttelette', 'Bourgeon', 'Pousse', 'Muguet', 'Clochette', 'Feuillette'],
+  crevetteP: ['Antenne', 'Virgulette', 'Pétillon', 'Rosette', 'Croquignole', 'Pistache', 'Frétille', 'Zébulette', 'Tic'],
+  crabeP: ['Pincette', 'Crabichou', 'Clic', 'Pinçou', 'Sablé', 'Galopin', 'Rocaillou', 'Biscornu', 'Trottin'],
+  mouleP: ['Bleuet', 'Perlette', 'Nacrette', 'Grain-de-Riz', 'Mouchette', 'Pépite', 'Myrtille', 'Ardoise', 'Bouton'],
+  huitreP: ['Perlinette', 'Gemme', 'Brillant', 'Quartz', 'Cristal', 'Nacrinette', 'Joliette', 'Paillette'],
+  poulpeP: ['Ventousette', 'Gribouillon', 'Spirale', 'Encrinette', 'Tortillon', 'Frisette', 'Nouille', 'Bigoudette', 'Ressort', 'Pirouette']
 };
 
 /* ================= écran du monde (fiche 04) ================= */
@@ -2404,10 +2652,67 @@ const FICHE = {
   liberation: 'Libération',
   adoption: 'Adoption',
   compagnon: 'Rencontre',
-  race: 'Sa race',
+  robe: 'Sa robe',
+  histoire: 'Son histoire',
+  immortel: 'Immortel',
+  vie: n => `Peut vivre jusqu'à ${n} an${n > 1 ? 's' : ''}.`,
   amis: 'Amis',
   sansAmi: "Pas encore d'ami.",
   journal: 'Journal'
+};
+// Découverte (fiche 01, temps 2 ; maquettes validées le 4/12) : un seul écran. La caisse et « Libérer » (bulle du
+// compagnon) ; l'animal sort et saute, puis tout éclate ensemble (eclat, en s : rayons sur tout l'écran, couleur du
+// niveau, confettis, étoiles) ; au temps F, le cadre et « Félicitations ! » d'un coup, puis l'espèce, la robe et sa
+// pastille, la carte de la vignette (« Vignette 8 · Voir → », tampon « Nouveau » quand elle est nouvelle). Le rythme
+// selon le niveau (récompense variable) : F, chute des confettis (finie avant F), tour des rayons (s).
+const DECOUVERTE = {
+  titre: 'Nouvelle arrivée !',
+  sauve: 'Vous avez sauvé un animal !',
+  bravo: 'Félicitations !',
+  robe: 'Robe',
+  vignette: 'Vignette',
+  voir: 'Voir →',
+  nouveau: 'Nouveau',
+  eclat: 1.6,
+  temps: {
+    c: { F: 3.1, chute: 1.2, tour: 30 },
+    p: { F: 3.3, chute: 1.4, tour: 30 },
+    r: { F: 3.6, chute: 1.6, tour: 36 },
+    l: { F: 4.1, chute: 2, tour: 48 }
+  }
+};
+// Les confettis de la découverte, plus fournis selon le niveau de la robe, et plus encore quand la vignette est nouvelle,
+// dans ses couleurs ; les grandes étoiles des rares et légendaires (position en %, taille en px).
+const CONFETTIS = {
+  niveau: { c: 16, p: 26, r: 42, l: 58 },
+  neuve: 1.6,
+  etoiles: {
+    r: [[16, 22, 34], [52, 12, 24], [78, 18, 28], [10, 62, 26], [84, 60, 36], [36, 14, 18]],
+    l: [[16, 26, 34], [44, 12, 22], [80, 22, 32], [10, 66, 26], [84, 60, 34], [62, 10, 22]]
+  },
+  couleursEtoiles: { r: ['#F6BC34'], l: ['#E0729F', '#9B7BD6', '#F6BC34', '#7FC8DD'] },
+  couleurs: {
+    c: ['#348446', '#F6BC34', '#F2A57C', '#5FB866'],
+    p: ['#2E8FB0', '#7FC8B4', '#F6BC34', '#348446'],
+    r: ['#F6BC34', '#C98F0A', '#2E8FB0', '#348446', '#F2A57C'],
+    l: ['#E0729F', '#9B7BD6', '#7FC8DD', '#F6BC34', '#F7CADB']
+  }
+};
+// Album (fiche 01, temps 2 ; maquettes validées le 3/12) : marque-pages, ⓘ des chances, page d'une vignette.
+const ALBUM = {
+  terre: 'Sur terre',
+  mer: 'Sous la mer',
+  inconnue: 'À découvrir',
+  robes: 'Les robes',
+  robesIntro: 'Chaque nouvelle arrivée porte une robe, plus ou moins rare.',
+  chances: { c: '6 fois sur 10', p: '3 fois sur 10', r: '1 fois sur 10', l: '3 fois sur 100' },
+  vosAnimaux: 'Vos animaux',
+  trier: 'Trier',
+  tris: [
+    ['date', "Date d'arrivée"],
+    ['nom', 'Ordre alphabétique'],
+    ['lieu', 'Lieu']
+  ]
 };
 // Soutien (fiche 09) : page d'attente, son contenu fera l'objet d'une fiche à part.
 const SOUTIEN = { titre: 'Soutien', attente: "Bientôt ici : nos partenaires, des mots doux et les raisons de s'engager." };
@@ -2419,7 +2724,7 @@ const MOTS = {
   soir: ['soir', 'soirs'],
   habitant: ['habitant', 'habitants'],
   piece: ['pièce', 'pièces'],
-  decouvert: ['découvert', 'découverts'],
+  vignette: ['vignette découverte', 'vignettes découvertes'],
   decor: ['décor', 'décors'],
   range: ['à poser', 'à poser']
 };

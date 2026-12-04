@@ -5,11 +5,15 @@
 function choiceLine(c, t) {
   if (isEst(S, c))
     return `<span class="cat-n">${c.s}</span> : vous n'en mangez plus <span class="heart-s">${HEART_SVG}</span>`;
-  const start = Math.round(catTotal(c.k, S.base)),
+  const depart = catTotal(c.k, S.base),
+    start = Math.round(depart),
     w = weekNow(S, c),
-    now = w == null ? null : Math.round(w);
-  if (now != null && now < start)
-    return `<span class="cat-n">${c.s}</span> : ${fmt(start)} ${c.uu} par semaine à vos débuts → ${fmt(now)} cette semaine`;
+    now = w == null ? null : Math.round(w),
+    // Une habitude de départ déclarée au mois ou à l'an s'affiche dans cette unité (« 2 fois par mois à vos débuts »).
+    rare = depart > 0 && depart < 1 && enMoisOuAn(depart),
+    debuts = rare ? `${rare[0]} ${FREQUENCE_MOT[rare[1]][1]}` : `${fmt(start)} ${c.uu} par semaine`;
+  if (now != null && now < (rare ? depart : start))
+    return `<span class="cat-n">${c.s}</span> : ${debuts} à vos débuts → ${fmt(now)} cette semaine`;
   const n = Math.round(avoidedIn(t, c));
   return n ? `<b>${fmt(n)}</b> ${c.ev[n >= 2 ? 1 : 0]}` : `<span class="cat-n">${c.s}</span> : Bientôt !`;
 }

@@ -77,6 +77,13 @@ const accroche = (p, x, y) =>
   voirAccroches ? `<circle class="acc" data-acc="${p}" cx="${r2(x)}" cy="${r2(y)}" r="1.6" fill="#e0564f" stroke="#fff" stroke-width=".6"/>` : '';
 
 /* ---------- motifs de robe (r.pat sur le corps, r.head sur le visage) ---------- */
+// Petits outils des motifs peints (robes légendaires) : un motif dessiné en unités du corps (−17 à 17 de large) ; une
+// fleur à cinq pétales ; une volute ; des points.
+const corpsK = (cx, cy, rx, inner) => `<g transform="translate(${r2(cx)} ${r2(cy)}) scale(${r2(rx / 17)})">${inner}</g>`;
+const fleurL = (x, y, s, c, ctr = '#f6cf5a') =>
+  [0, 1, 2, 3, 4].map(a => `<circle cx="${r2(x + s * 0.72 * Math.cos(a * 1.2566 - 1.57))}" cy="${r2(y + s * 0.72 * Math.sin(a * 1.2566 - 1.57))}" r="${r2(s * 0.52)}" fill="${c}"/>`).join('') + `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(s * 0.36)}" fill="${ctr}"/>`;
+const volute = (x, y, s, c, w = 0.7) => `<path d="M${r2(x - s)} ${r2(y)}c${r2(s * 0.3)} ${r2(-s)} ${r2(s * 1.4)} ${r2(-s)} ${r2(s * 1.4)} ${r2(-s * 0.1)}c0 ${r2(s * 0.6)} ${r2(-s * 0.8)} ${r2(s * 0.6)} ${r2(-s * 0.7)} ${r2(s * 0.05)}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+const points = (L, rr, c) => L.map(([x, y]) => `<circle cx="${r2(x)}" cy="${r2(y)}" r="${rr}" fill="${c}"/>`).join('');
 const MOTIF = {
   taches: (cx, cy, rx, ry, r) => {
     const k = rx / 17;
@@ -114,7 +121,19 @@ const MOTIF = {
   barres: (cx, cy, rx, ry, r) =>
     Array.from({ length: Math.floor(rx / 2) + 2 }, (_, i) => `<path d="M${r2(cx - rx + i * 4)} ${r2(cy - ry - 2)}l-3 ${r2(2 * ry + 4)}" stroke="${r.sp}" stroke-width="1.3" opacity=".55"/>`).join(''),
   // Poitrine ou ventre clair (chat, chien, renard, pigeon).
-  plastron: (cx, cy, rx, ry, r) => `${ell(cx + rx * 0.7, cy + ry * 0.35, rx * 0.4, ry * 0.75)} fill="${r.sp2 || r.sp}"/>`
+  plastron: (cx, cy, rx, ry, r) => `${ell(cx + rx * 0.7, cy + ry * 0.35, rx * 0.4, ry * 0.75)} fill="${r.sp2 || r.sp}"/>`,
+  // Robes légendaires (planches du 3/12, docs/style/legendaires.html). Vache Pastel : taches en couleurs de peinture douces.
+  pastel: (cx, cy, rx) =>
+    corpsK(cx, cy, rx, [[-15, -5, '#f7b7c8'], [-3, 2, '#b9d8f2'], [4, -8, '#f6dc8a'], [-9, 4, '#c9e4b8']].map(([dx, dy, c]) => `<path d="M${dx} ${dy}q4-4 8-1 1 5-3 6-5 0-5-5z" fill="${c}"/>`).join('')),
+  // Poule Myrtille : petits pois blancs.
+  pois: (cx, cy) => {
+    let h = '';
+    for (let i = -3; i <= 3; i++) for (let j = -2; j <= 2; j++) h += `<circle cx="${r2(cx + i * 4.4 + (j % 2 ? 2.2 : 0))}" cy="${r2(cy + j * 3.8)}" r="1" fill="#fffdf9"/>`;
+    return h;
+  },
+  // Cochon Fleuri : fleurs, volutes et petits points bleus peints, double filet sous le ventre.
+  faience: (cx, cy, rx) =>
+    corpsK(cx, cy, rx, fleurL(-8, -3, 3.6, '#3f6fb5', '#f6c443') + fleurL(2, 3, 2.4, '#3f6fb5', '#fffaf3') + volute(-14, 4, 2.6, '#3f6fb5', 1) + volute(-3, -8, 2.2, '#3f6fb5', 1) + volute(4, -5, 1.8, '#6e96cf', 0.9) + points([[-12, -6], [-4, 5], [-15, -1], [5, 8]], 0.8, '#3f6fb5') + `<path d="M-18 8.6Q0 5.2 18 8.6" stroke="#3f6fb5" stroke-width="1.3" fill="none"/><path d="M-18 10.4Q0 7 18 10.4" stroke="#6e96cf" stroke-width=".7" fill="none"/>`)
 };
 const VISAGE = {
   tache: (hx, hy, hr, ey, r) => `<path d="M${r2(hx - hr)} ${r2(hy - 6)}q3-9 10-7 3 5-1 10-6 3-9-3z" fill="${r.sp}"/>`,
@@ -130,7 +149,9 @@ const VISAGE = {
   // Masque du renard, du chat et du chien : bas du visage clair.
   masque: (hx, hy, hr, ey, r) => `<path d="M${r2(hx - hr)} ${r2(hy + 1)}Q${r2(hx - 4)} ${r2(hy - 3)} ${r2(hx)} ${r2(hy + 1.5)}Q${r2(hx + 4)} ${r2(hy - 3)} ${r2(hx + hr)} ${r2(hy + 1)}V${r2(hy + hr)}H${r2(hx - hr)}z" fill="${r.sp2 || '#fffaf3'}"/>`,
   // Rayures du chat sur le front.
-  tigre: (hx, hy, hr, ey, r) => [-3, 0, 3].map(d => `<path d="M${r2(hx + d)} ${r2(hy - hr)}v${r2(hr * 0.42)}" stroke="${r.sp}" stroke-width="1.6" stroke-linecap="round"/>`).join('')
+  tigre: (hx, hy, hr, ey, r) => [-3, 0, 3].map(d => `<path d="M${r2(hx + d)} ${r2(hy - hr)}v${r2(hr * 0.42)}" stroke="${r.sp}" stroke-width="1.6" stroke-linecap="round"/>`).join(''),
+  // Petite fleur bleue sur le front (cochon Fleuri).
+  fleurFaience: (hx, hy, hr) => fleurL(hx + 5, hy - hr * 0.62, 2.2, '#3f6fb5', '#f6c443')
 };
 
 /* ---------- base quadrupède (préréglages vache et cochon) ---------- */
@@ -486,8 +507,9 @@ function lapin(F, r, pose, M) {
 /* ---------- base oiseau (poule) ---------- */
 // Crête (poule, coq), pompon (poule soie), casque (pintade), caroncule (dindon), huppe (caille, perdrix), aucune.
 const CRETE = {
-  poule: (hx, hy, hr) => `<path d="M${r2(hx - 5)} ${r2(hy - hr + 2.6)}q-.6-4.6 2.6-4.2q.6-4 3.4-3q2.6-1.6 3.6 2.2q3.2.2 1.4 4.6z" fill="#e8574d" stroke="#c4433b" stroke-width="1" stroke-linejoin="round"/>`,
-  coq: (hx, hy, hr) => `<path d="M${r2(hx - 6.5)} ${r2(hy - hr + 3)}q-1.6-6.4 2.4-6q.2-5.4 4-4.2q2-3.6 4.4 0q4.4-1.4 3.4 4.2q3.2 1.4 .6 6z" fill="#e8574d" stroke="#c4433b" stroke-width="1" stroke-linejoin="round"/>`,
+  // La crête prend la couleur de la robe quand elle en a une (creteC, creteL : poule Myrtille).
+  poule: (hx, hy, hr, r = {}) => `<path d="M${r2(hx - 5)} ${r2(hy - hr + 2.6)}q-.6-4.6 2.6-4.2q.6-4 3.4-3q2.6-1.6 3.6 2.2q3.2.2 1.4 4.6z" fill="${r.creteC || '#e8574d'}" stroke="${r.creteL || '#c4433b'}" stroke-width="1" stroke-linejoin="round"/>`,
+  coq: (hx, hy, hr, r = {}) => `<path d="M${r2(hx - 6.5)} ${r2(hy - hr + 3)}q-1.6-6.4 2.4-6q.2-5.4 4-4.2q2-3.6 4.4 0q4.4-1.4 3.4 4.2q3.2 1.4 .6 6z" fill="${r.creteC || '#e8574d'}" stroke="${r.creteL || '#c4433b'}" stroke-width="1" stroke-linejoin="round"/>`,
   pompon: (hx, hy, hr, r) => `${fuzzy(hx, hy - hr + 1, 6.5, 4.5, 14, 0.9)} fill="${r.b}" ${tr(r.l)}/>`,
   casque: (hx, hy, hr) => `<path d="M${r2(hx - 2.4)} ${r2(hy - hr + 2)}q1.4-6 4.6-5q.6 3-1 5z" fill="#d9a46a" stroke="#b07a42" stroke-width=".9" stroke-linejoin="round"/>`,
   huppe: (hx, hy, hr, r) => `<path d="M${r2(hx - 1)} ${r2(hy - hr + 1)}q1-4 4-4.4q-1 2.4-1.6 4.6z" fill="${r.huppe || r.l}" stroke="${r.l}" stroke-width=".8" stroke-linejoin="round"/>`,
@@ -589,7 +611,11 @@ const POISSON_MOTIF = {
   // Ligne sombre sur le flanc et tache noire sous la nageoire du dos (églefin).
   tache: (cy, r, p) => `<path d="${chemin('M-18 -1C-6 -3 6 -4 18 -3', p)}" stroke="${r.sp}" stroke-width="1.1" fill="none" opacity=".8"/>${ell(p(2, 0)[0], cy - 5 * p.sy, 1.8, 1.5)} fill="${r.sp}"/>`,
   // Taches sombres (cabillaud, bar jeune).
-  marbre: (cy, r, p) => [[-12, -3], [-7, -6], [-3, -2], [1, -7], [-9, 0], [3, -3]].map(([x, y]) => `${ell(p(x, 0)[0], cy + y * p.sy, 1.4, 1)} fill="${r.sp}" opacity=".55"/>`).join('')
+  marbre: (cy, r, p) => [[-12, -3], [-7, -6], [-3, -2], [1, -7], [-9, 0], [3, -3]].map(([x, y]) => `${ell(p(x, 0)[0], cy + y * p.sy, 1.4, 1)} fill="${r.sp}" opacity=".55"/>`).join(''),
+  // Reflets blancs de la nacre (saumon Nacré).
+  nacre: (cy, r, p) => `<path d="${chemin('M-12 -7C-4 -10 6 -10 14 -7', p)}" stroke="#fff" stroke-width="1.4" fill="none" opacity=".85" stroke-linecap="round"/><path d="${chemin('M-8 -3C0 -4.5 6 -4.5 12 -3', p)}" stroke="#fff" stroke-width=".9" fill="none" opacity=".6" stroke-linecap="round"/>`,
+  // Saumon Nacré « opale » : rubans de couleurs tendres qui ondulent sur la nacre.
+  opale: (cy, r, p) => [['#f9b8cf', -10], ['#ffd1b0', -7], ['#c9eccf', -4], ['#bcd8f6', -1], ['#d9c6f3', 2]].map(([c, y]) => `<path d="${chemin(`M-20 ${y}C-6 ${y - 1.2} 6 ${y - 1.2} 20 ${y}`, p)}" stroke="${c}" stroke-width="3" fill="none" opacity=".85"/>`).join('') + POISSON_MOTIF.nacre(cy, r, p)
 };
 function poisson(F, r, pose, M) {
   const S = tr(r.l),
@@ -1071,7 +1097,43 @@ function animalSVG(t, pose = 'debout', robe, o = {}) {
     F = FAMILLES[f],
     k = (M.k || 1) * ECH,
     p = POSES.includes(pose) || (F.forme.mascotte && POSES_MASCOTTE.includes(pose)) ? pose : 'debout';
-  return `<g transform="scale(${r2(k)})">${F.base(F.forme, robeDe(t, robe), p, Object.assign({}, M, o))}</g>`;
+  const corps = F.base(F.forme, robeDe(t, robe), p, Object.assign({}, M, o)),
+    lg = legendaire(t, robe) ? auraLegendaire(corps, `${t}|${p}|${robe}`, o.carte) : ['', ''];
+  return avecDegrades(`<g transform="scale(${r2(k)})">${lg[0]}${corps}${lg[1]}</g>`);
+}
+// Robe légendaire (niveau « l » dans COLLECTION) : un halo doré derrière l'animal et des étoiles autour, placés d'après la
+// taille du dessin (mesurée une fois par membre, pose et robe). Sur la carte, petites et immobiles, sur les côtés
+// seulement : rien au-dessus de la tête (nuage du câlin, signes de caractère). Ailleurs, elles scintillent, sauf en
+// mouvement réduit (style.css).
+const legendaire = (t, i) => {
+  const f = MEMBRE[t][0],
+    R = ROBES[f][i || 0];
+  return !!R && COLLECTION.some(c => c.niv === 'l' && c.n === R.n && robesDe(c.e) === ROBES[f]);
+};
+const etoileLeg = (x, y, s, c = '#f2c862') =>
+  `<path class="leg-etoile" d="M${r2(x)} ${r2(y - s)}Q${r2(x + s * 0.18)} ${r2(y - s * 0.18)} ${r2(x + s)} ${r2(y)}Q${r2(x + s * 0.18)} ${r2(y + s * 0.18)} ${r2(x)} ${r2(y + s)}Q${r2(x - s * 0.18)} ${r2(y + s * 0.18)} ${r2(x - s)} ${r2(y)}Q${r2(x - s * 0.18)} ${r2(y - s * 0.18)} ${r2(x)} ${r2(y - s)}Z" fill="${c}" stroke="#c99a2e" stroke-width=".5" stroke-opacity=".5"/>`;
+const AURAS = {};
+function auraLegendaire(corps, cle, carte) {
+  let b = AURAS[cle];
+  if (!b && typeof document !== 'undefined') {
+    avecDegrades('url(#leg-');
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    document.getElementById('leg-degrades').appendChild(g);
+    g.innerHTML = corps;
+    const k = g.getBBox();
+    g.remove();
+    if (k.width) b = AURAS[cle] = { x: k.x, y: k.y, w: k.width, h: k.height };
+  }
+  if (!b) return ['', ''];
+  const u = Math.max(b.w, b.h) / 40,
+    halo = `<ellipse class="leg-halo" cx="${r2(b.x + b.w / 2)}" cy="${r2(b.y + b.h * 0.45)}" rx="${r2(b.w * 0.66)}" ry="${r2(b.h * 0.66)}" fill="url(#leg-halo)" pointer-events="none"/>`,
+    etoiles = carte
+      ? etoileLeg(b.x - u, b.y + b.h * 0.35, 1.8 * u) + etoileLeg(b.x + b.w + u, b.y + b.h * 0.55, 1.4 * u, '#fff')
+      : etoileLeg(b.x - 2 * u, b.y + b.h * 0.25, 2.6 * u) +
+        etoileLeg(b.x + b.w + u, b.y - u, 2 * u) +
+        etoileLeg(b.x + b.w + 2 * u, b.y + b.h * 0.6, 1.6 * u, '#fff') +
+        etoileLeg(b.x + b.w * 0.2, b.y - 2 * u, 1.4 * u, '#fff');
+  return [halo, `<g class="leg-etoiles${carte ? '' : ' scintille'}" pointer-events="none">${etoiles}</g>`];
 }
 
 // Petits motifs des décors : flocon, étoile, halo d'une couleur lumineuse (c.lueur), paillettes (c.paillettes), nœud.
@@ -1542,7 +1604,30 @@ function groundSea(i, h) {
 }
 
 // Plusieurs dessins de carte dans la même page (cartes postales) : leurs identifiants (dégradés, motifs) suffixés x.
-const suffixeIds = (h, x) => h.replace(/ id="([\w-]+)"/g, ` id="$1${x}"`).replace(/url\(#([\w-]+)\)/g, `url(#$1${x})`);
+// Les dégradés communs des robes (DEGRADES, préfixe « leg- ») gardent leur nom : ils sont une seule fois dans la page.
+const suffixeIds = (h, x) => h.replace(/ id="(?!leg-)([\w-]+)"/g, ` id="$1${x}"`).replace(/url\(#(?!leg-)([\w-]+)\)/g, `url(#$1${x})`);
+// Dégradés communs à tous les dessins d'animaux (robes légendaires, halo ; fiche 01, temps 2) : posés une seule fois dans
+// la page, la première fois qu'un dessin en a besoin (avecDegrades), et lus par url(#leg-…) partout où l'animal est
+// dessiné. Préfixe « leg- » obligatoire.
+const DEGRADES = [
+  ['halo', 'radial', [[0, '#fff3c4', 0.95], [1, '#fff3c4', 0]]],
+  ['nacre', '0 0 1 0', [[0, '#f9c9dc'], [0.5, '#eadcf5'], [1, '#c6def6']]],
+  ['nacreVentre', '0 0 1 0', [[0, '#fff4f8'], [1, '#f1f7fd']]],
+  ['opaleFin', '0 0 1 1', [[0, '#f9b8cf'], [0.35, '#ffe0a8'], [0.7, '#bfe8cf'], [1, '#bcd5f6']]]
+];
+const degradesSVG = () =>
+  `<svg id="leg-degrades" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${DEGRADES.map(([id, axe, stops]) => {
+    const st = stops.map(([o, c, op = 1]) => `<stop offset="${o}" stop-color="${c}"${op < 1 ? ` stop-opacity="${op}"` : ''}/>`).join('');
+    if (axe === 'radial') return `<radialGradient id="leg-${id}">${st}</radialGradient>`;
+    const [x1, y1, x2, y2] = axe.split(' ');
+    return `<linearGradient id="leg-${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${st}</linearGradient>`;
+  }).join('')}</defs></svg>`;
+// Un dessin qui lit un dégradé commun (url(#leg-…)) : les dégradés sont posés dans la page s'ils n'y sont pas encore.
+const avecDegrades = h => {
+  if (h.includes('url(#leg-') && typeof document !== 'undefined' && !document.getElementById('leg-degrades'))
+    document.body.insertAdjacentHTML('afterbegin', degradesSVG());
+  return h;
+};
 // Les animaux dans ART, à côté des décors : ART[t](pose, robe, options), comme animalSVG.
 Object.keys(MEMBRE).forEach(t => (ART[t] = (pose, robe, o) => animalSVG(t, pose, robe, o)));
 // Un animal de la partie : sa robe (a.robe, facultatif : la robe par défaut sinon), sa pose sur la carte ; le compagnon
@@ -1573,36 +1658,25 @@ function fireworks() {
   });
   return h;
 }
-function cage() {
-  const bars = [-16, -8, 0, 8, 16]
-    .map(x => `<rect x="${x - 1.2}" y="-40" width="2.4" height="40" rx="1.2" fill="#9a8f99"/>`)
-    .join('');
-  const links = (x1, y1, x2, y2) => {
-    let s = '';
-    for (let i = 0; i <= 7; i++) {
-      const x = x1 + ((x2 - x1) * i) / 7,
-        y = y1 + ((y2 - y1) * i) / 7;
-      s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2.6" ry="1.6" fill="none" stroke="#6f6670" stroke-width="1.2" transform="rotate(${i % 2 ? 60 : -30} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
-    }
-    return s;
-  };
-  return `<g class="cage"><rect x="-20" y="-43" width="40" height="4" rx="2" fill="#80767f"/><rect x="-20" y="-1" width="40" height="4" rx="2" fill="#80767f"/>${bars}</g><g class="chain">${links(-20, -34, 20, -6)}${links(20, -34, -20, -6)}<g class="lock"><rect x="-4.5" y="-22" width="9" height="8" rx="2" fill="#e0b84a"/><path d="M-2.6-22v-2.5a2.6 2.6 0 0 1 5.2 0v2.5" stroke="#c99a2e" stroke-width="1.4" fill="none"/></g></g>`;
+// La caisse de transport en bois de la découverte (maquettes validées le 4/12 ; la même sur terre et en mer) : planches,
+// montants aux coins, traverse en écharpe, trous d'aération, poignée découpée ; le loquet (.chain) et son cadenas
+// (.lock), qui tremble puis tombe, et la caisse (.cage) s'envole. Elle remue un peu avant « Libérer » (.secoue) ;
+// caisse-pos la place au milieu du cadre (ecran-soiree.js). Hors de la caisse, rien ne trahit l'animal.
+function caisse() {
+  const [clair, moyen, fonce] = ['#E2B47A', '#C9955A', '#9C6A3A'],
+    planche = y =>
+      `<rect x="-19" y="${y}" width="38" height="8.4" rx="1" fill="${clair}" stroke="${fonce}" stroke-width=".5"/><path d="M-15 ${r2(y + 2.8)}h9M2 ${r2(y + 5.6)}h11M-8 ${r2(y + 6)}h5" stroke="${moyen}" stroke-width=".55" stroke-linecap="round"/>`,
+    clou = (x, y) => `<circle cx="${x}" cy="${y}" r=".75" fill="#7d7468"/>`,
+    montant = x => `<rect x="${x}" y="-41" width="5.4" height="43" rx="1.4" fill="${moyen}" stroke="${fonce}" stroke-width=".6"/>`;
+  return `<g class="caisse-pos"><g class="secoue"><g class="cage"><ellipse cx="0" cy="2.6" rx="25" ry="2.6" fill="#3B362D" opacity=".14"/><rect x="-22" y="-41" width="44" height="43" rx="2.4" fill="#4a3424"/>${[-37, -27.6, -18.2, -8.8].map(planche).join('')}<g fill="#2e2018">${[-13, -6.5, 0, 6.5, 13]
+    .map(x => `<rect x="${r2(x - 1.6)}" y="-35.2" width="3.2" height="4.2" rx="1.6"/>`)
+    .join('')}</g><path d="M-17.5-1.5 17.5-36.5" stroke="${fonce}" stroke-width="6.4" stroke-linecap="round"/><path d="M-17.5-1.5 17.5-36.5" stroke="${moyen}" stroke-width="5" stroke-linecap="round"/><path d="M-12-8.5 8-28.5" stroke="${clair}" stroke-width=".7" stroke-linecap="round" opacity=".8"/><rect x="-24" y="-43" width="48" height="6" rx="2" fill="${moyen}" stroke="${fonce}" stroke-width=".6"/><rect x="-6" y="-41.4" width="12" height="2.8" rx="1.4" fill="#2e2018"/><rect x="-24" y="-1.4" width="48" height="5" rx="1.8" fill="${moyen}" stroke="${fonce}" stroke-width=".6"/>${montant(-24)}${montant(18.6)}${clou(-21.3, -39.6)}${clou(21.3, -39.6)}${clou(-21.3, 0.8)}${clou(21.3, 0.8)}${clou(-21.3, -20)}${clou(-15, -4)}${clou(15, -34)}</g><g class="chain"><rect x="16.4" y="-24" width="10" height="5.4" rx="1.2" fill="#9a958c" stroke="#6f6a62" stroke-width=".6"/>${clou(18.6, -21.3)}<g class="lock"><path d="M24-21.6v-2.6a2.6 2.6 0 0 1 5.2 0v2.6" stroke="#B9861A" stroke-width="1.4" fill="none"/><rect x="22.2" y="-21.8" width="8.8" height="7.4" rx="2" fill="#F6BC34" stroke="#B9861A" stroke-width=".6"/><circle cx="26.6" cy="-19" r=".9" fill="#7A5A10"/><path d="M26.6-18.6v1.6" stroke="#7A5A10" stroke-width=".7"/></g></g></g></g>`;
 }
-function net() {
-  let m = '';
-  for (let i = -4; i <= 4; i++) {
-    m += `<path d="M${i * 5 - 12} -40q${12} 20 ${24} 42" stroke="#8a7f6a" stroke-width=".9" fill="none"/><path d="M${i * 5 + 12} -40q-12 20-24 42" stroke="#8a7f6a" stroke-width=".9" fill="none"/>`;
-  }
-  return `<g class="cage"><path d="M-24-40q24-10 48 0" stroke="#a89470" stroke-width="2" fill="none"/>${m}${[-20, -7, 7, 20].map(x => `<circle cx="${x}" cy="-41" r="2.6" fill="#ff9a3c"/>`).join('')}</g><g class="chain"><g class="lock"><circle cx="0" cy="-20" r="3.2" fill="none" stroke="#a89470" stroke-width="2"/></g></g>`;
-}
-// Cérémonie : feu d'artifice autour d'un animal a (une arrivée de la soirée : arrivee, regles.js ; cage ou filet en option ;
-// free = déjà libre).
-// mystery : l'animal reste caché derrière une silhouette « ? » jusqu'à la libération.
-const MYSTERY =
-  '<g class="mys"><ellipse cx="0" cy="-13" rx="13" ry="11" fill="#6f6670" opacity=".5"/><circle cx="0" cy="-31" r="6.5" fill="#6f6670"/><text x="0" y="-27.3" text-anchor="middle" font-size="10" font-weight="700" fill="#fffaf4">?</text></g>';
-// grand : l'écran d'une nouvelle arrivée (fiche 18) : l'animal deux fois plus grand, cadré au plus près de la cage.
-const ceremony = (a, trap, free, mystery, grand) =>
-  `<div class="gift"><svg class="lib${free ? ' free' : ''}${mystery ? ' hide' : ''}${grand ? ' grand' : ''}" id="lib" viewBox="${grand ? '-32 -50 64 56' : '-40 -60 80 66'}"><g>${fireworks()}</g><g class="ani">${artOf(a)}</g>${mystery ? MYSTERY : ''}${trap}</svg></div>`;
+// Cérémonie : feu d'artifice autour d'un animal a (une arrivée de la soirée : arrivee, regles.js ; la caisse en option ;
+// free = déjà libre). cache : l'animal reste invisible jusqu'à la libération. grand : l'écran d'une nouvelle arrivée
+// (fiche 18) : l'animal deux fois plus grand.
+const ceremony = (a, trap, free, cache, grand) =>
+  `<div class="gift"><svg class="lib${free ? ' free' : ''}${cache ? ' hide' : ''}${grand ? ' grand' : ''}" id="lib" viewBox="${grand ? '-32 -50 64 56' : '-40 -60 80 66'}"><g>${fireworks()}</g><g class="ani">${artOf(a)}</g>${trap}</svg></div>`;
 // Pictos de la fiche d'un animal (fiche 23) : un par caractère (clé : TRAITS[].n), un par nourriture (clé de FOOD), et
 // ceux de la fiche (libération, robe, fiche de la race, information). Dessinés sur -12 -12 24 24, couleurs propres.
 const PICTO = {
@@ -1633,9 +1707,19 @@ const PICTO = {
     pousse: '<path d="M0 8.5V-1" stroke="#B9861A" stroke-width="2.2" stroke-linecap="round"/><path d="M0-1C-1.5-5.5-5-7.5-8.6-7-8.8-3.2-5.4-.6 0-1Z" fill="#B9861A"/><path d="M0-1C1.5-5.5 5-7.5 8.6-7 8.8-3.2 5.4-.6 0-1Z" fill="#B9861A"/>',
     pelage: '<g fill="#C79A3A"><ellipse cx="-2.8" cy="-1.5" rx="4" ry="3.3"/><ellipse cx="4.2" cy="3.4" rx="2.8" ry="2.3"/><circle cx="3.8" cy="-4.6" r="1.7"/><circle cx="-5" cy="5" r="1.4"/></g>',
     coeur: '<path d="M0 7.2C-6.2 2.8-8.2-.4-8.2-3.3-8.2-6-6.2-7.8-4.1-7.8-2.5-7.8-1-6.8 0-5.3 1-6.8 2.5-7.8 4.1-7.8 6.2-7.8 8.2-6 8.2-3.3 8.2-.4 6.2 2.8 0 7.2Z" fill="#ff7a8a"/>',
-    livre: '<g stroke="#2C6A3A" stroke-width="1.8" stroke-linejoin="round"><path d="M0-6C-3-8.5-7-8.5-10-7V8C-7 6.5-3 6.5 0 9 3 6.5 7 6.5 10 8V-7C7-8.5 3-8.5 0-6Z" fill="#E3F1E3"/><path d="M0-6V9" fill="none"/></g>',
+    // Album (en tête d'Animaux, maquette T11-A1) : une vignette dorée.
+    album: '<rect x="-6.5" y="-8" width="13" height="16" rx="2.5" fill="#F6BC34"/><rect x="-4" y="-5.5" width="8" height="7" rx="1.2" fill="#FFFDF9"/><path d="M0-4.2v4.4M-2.2-2h4.4" stroke="#C98F0A" stroke-width="1.4" stroke-linecap="round"/><rect x="-4" y="3.2" width="8" height="1.6" rx=".8" fill="#FFFDF9"/>',
+    // Petit livre de la fiche (fiche 23, maquette validée) : dans un rond vert pâle, couverture dorée, pages claires.
+    livre: '<circle r="12" fill="#E3F1E3"/><g stroke="#C79A3A" stroke-width="1.5" stroke-linejoin="round"><path d="M0-4.2C-2.2-6-5-6.2-7.4-5.2V5.4C-5 4.4-2.2 4.6 0 6.4 2.2 4.6 5 4.4 7.4 5.4V-5.2C5-6.2 2.2-6 0-4.2Z" fill="#DCDBB9"/><path d="M0-4.2V6.4" fill="none"/></g>',
     info: '<circle r="10" fill="#FFFDF9" stroke="#C9BFB0" stroke-width="1.4"/><circle cy="-4.4" r="1.6" fill="#6B6152"/><rect x="-1.3" y="-1.6" width="2.6" height="7.4" rx="1.3" fill="#6B6152"/>'
   }
+};
+// Symbole de la pastille d'un niveau (NIVEAU_NOM, data.js) : point, losange, étoile, étoiles.
+const SYMBOLE_NIVEAU = {
+  c: '<circle r="3.2"/>',
+  p: '<path d="M0-5L4 0 0 5-4 0Z"/>',
+  r: '<path d="M0-6Q1 -1 6 0Q1 1 0 6Q-1 1-6 0Q-1-1 0-6Z"/>',
+  l: '<path d="M-1.5-5Q-.7-.7 3.5 0Q-.7.7-1.5 5Q-2.3.7-6.5 0Q-2.3-.7-1.5-5Z"/><path d="M4.2-6.4Q4.6-4.6 6.4-4.2Q4.6-3.8 4.2-2Q3.8-3.8 2-4.2Q3.8-4.6 4.2-6.4Z"/>'
 };
 const picto = (groupe, k) => `<svg viewBox="-12 -12 24 24" aria-hidden="true">${PICTO[groupe][k] || ''}</svg>`;
 const HEART_PATH = 'M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z';

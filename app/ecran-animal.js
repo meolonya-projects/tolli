@@ -33,13 +33,6 @@ function pet(a, box, p) {
   missionDone('pet', a.id);
   if (re.premier) setTimeout(() => redraw(p), 900);
 }
-// Un dessin d'animal centré sur sa silhouette dans son cadre (mesuré une fois dessiné, sans changer sa taille) : les
-// dessins ne sont pas tous posés au milieu de leur boîte (fiche 23).
-function centrerDessin(svg) {
-  const b = svg.getBBox(),
-    v = svg.viewBox.baseVal;
-  if (b.width) svg.setAttribute('viewBox', `${r2(b.x + b.width / 2 - v.width / 2)} ${v.y} ${v.width} ${v.height}`);
-}
 function info(id) {
   const a = S.animals.find(x => x.id == id);
   if (!a) return;
@@ -60,7 +53,7 @@ function info(id) {
         m = coeurs(S, a) - 1,
         plein = comble(S, a),
         calin = actif(S, a) && a.lastPet === aujourdhui(S),
-        robe = robeAnimal(a),
+        coll = robeCollection(a),
         friends = a.friends.map(i => S.animals.find(x => x.id == i)).filter(Boolean),
         mer = x => SPEC[x.t].w === 'lagon' || (isComp(x) && scaphandre(S)),
         tuile = (cls, lb, pic, v, bouton) =>
@@ -72,7 +65,7 @@ function info(id) {
  <section class="card fa"><div class="fa-pre${mer(a) ? ' mer' : ''}"><div class="portrait" id="por"><svg viewBox="-24 -34 52 42">${artOf(a)}</svg></div></div>
  <div class="fa-pied"><div class="humeur" role="img" aria-label="Humeur : ${cap(MOODS[m])}"><span>${MOODS.map((_, i) => coeurHumeur(i <= m)).join('')}</span><b>${cap(MOODS[m])}</b></div><p class="hint">${FICHE.frotter}</p>
  <div class="fa-gestes"><button type="button" class="fa-past" id="feedB"${plein ? ' disabled' : ''}><i>${picto('nourriture', f)}</i><span>Nourrir<small>${plein ? SOINS.pleins : `${cap(FOOD[f])} : ${stock}`}</small></span></button><button type="button" class="fa-past caresser" id="petB"><i>${picto('autres', 'coeur')}</i><span>Caresser${calin ? `<small>${SOINS.calinRecu}</small>` : ''}</span></button></div></div></section>
- <section class="card fa"><div class="fa-robe">${picto('autres', 'pelage')}<span>${nomRobe(a)}</span>${robe.d ? `<button type="button" class="fa-race" id="raceB" aria-label="${FICHE.race}">${picto('autres', 'livre')}</button>` : ''}</div>
+ <section class="card fa"><div class="fa-robe"><p>${picto('autres', 'pelage')}<span>${nomRobe(a)}</span></p>${coll ? pastilleNiveau(coll.niv) : ''}${coll && coll.d ? `<button type="button" class="fa-livre" id="robeB" aria-label="${FICHE.robe}">${picto('autres', 'livre')}</button>` : ''}</div>
  <div class="fa-tuiles">${tuile('fa-car', `${FICHE.caractere}${picto('autres', 'info')}`, picto('caractere', TRAITS[a.trait].n), cap(TRAITS[a.trait].n), 'id="carB" aria-expanded="false" aria-controls="carInfo"')}${tuile('fa-ado', FICHE.adore, picto('nourriture', f), cap(FOOD[f]))}${tuile('fa-lib', isComp(a) ? FICHE.compagnon : a.saved ? FICHE.liberation : FICHE.adoption, picto('autres', 'pousse'), dateChiffres(a.day))}<p class="fa-bulle" id="carInfo" hidden>${TRAITS[a.trait].info}</p></div>
  ${y >= 1 ? `<p class="fa-an"><span class="pill gold">${y} an${y > 1 ? 's' : ''} de liberté</span></p>` : ''}</section>
  ${isComp(a) && missionDue() ? `<section class="mission"><h4>${MISSION_SOIR}</h4><p>${esc(S.mission.txt)} ${gain(COINS.mission)}</p></section>` : ''}${isComp(a) || a.z == null ? '' : blocFoyer(a.z, lieuxPour(S, a))}
@@ -85,7 +78,7 @@ function info(id) {
     },
     bind: () => {
       const box = $('por');
-      document.querySelectorAll('#pgBody .fa-pre svg').forEach(centrerDessin);
+      document.querySelectorAll('#pgBody .fa-pre svg').forEach(svg => centrerDessin(svg));
       // Un nom long rétrécit pour que le panneau tienne entre Retour et Fermer (19 px au plus petit : texte en grand, contraste 3:1 sur le bois clair).
       const nom = document.querySelector('#pgBody .fa-enseigne h2');
       for (let t = 28; nom.scrollWidth > nom.clientWidth && t > 19; ) nom.style.fontSize = --t + 'px';
@@ -107,9 +100,10 @@ function info(id) {
         bulle.style.setProperty('--pointe', `${t.left + t.width / 2 - bulle.getBoundingClientRect().left}px`);
         document.addEventListener('pointerdown', fermer, true);
       };
+      // Le petit livre : la fiche de sa robe (« Retour » ramène ici).
+      if ($('robeB')) $('robeB').onclick = () => ficheRobe(robeCollection(a), membreDe(a));
       // Un ami touché : sa fiche, par-dessus (« Retour » ramène ici).
       document.querySelectorAll('#pgBody [data-ami]').forEach(b => (b.onclick = () => info(+b.dataset.ami)));
-      if ($('raceB')) $('raceB').onclick = () => page({ title: FICHE.race, html: () => `<h3>${nomRobe(a)}</h3><p>${esc(robeAnimal(a).d)}</p>` });
       let dist = 0,
         lx = null,
         ly = null,

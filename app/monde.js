@@ -98,7 +98,7 @@ const voirLieu = i => (vue = i === S.zone[S.zones[i].w] ? null : i);
 const surCarte = (a, zv) => isComp(a) || zoneDe(S, a) === zv;
 // Un animal (TAILLE_CARTE) ou un décor (TAILLE_DECOR) dessiné à sa taille sur la carte, agrandi comme tout (CARTE_ECH).
 const aTaille = (k, art) => `<g transform="scale(${CARTE_ECH * (k || 1)})">${art}</g>`;
-const corps = (a, w, pose, o) => aTaille(TAILLE_CARTE[a.t], artOf(a, pose, o));
+const corps = (a, w, pose, o) => aTaille(TAILLE_CARTE[a.t], artOf(a, pose, Object.assign({ carte: true }, o)));
 const decorSVG = zv =>
   S.decor
     .filter(d => d.z === zv)

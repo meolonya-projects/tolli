@@ -9,13 +9,11 @@ const coinI = coin(13);
 const bourseP = (attrs = '') =>
   `<span class="bourse-p" ${attrs} aria-label="${nb(S.coins, MOTS.piece)}">${coin(20)}<b>${S.coins}</b></span>`;
 // Un décor en vignette, posé sur son petit pré par cadrerSurPre (pages.js) une fois affiché.
-const decorImg = (t, c) => `<svg viewBox="-32 -40 64 48" class="sur-pre"><g>${decorArt(t, c)}</g></svg>`;
 // Une nourriture de la mer (mangée seulement par des animaux du lagon) : sur le fond du lagon, après celles de la terre ;
 // une nourriture des deux mondes (flocons : le chat et des poissons) reste avec celles de la terre.
 const nourritureMer = f => !Object.values(SPEC).some(x => x.food === f && x.w !== 'lagon');
 const nourrImg = f => `<svg viewBox="-12 -12 24 24" class="nourr"><g>${PICTO.nourriture[f]}</g></svg>`;
 // Un objet sur son petit pré (pré ou lagon et sable), comme les amis de la fiche d'un animal (fa-pre, fa-ami).
-const surPre = (art, mer) => `<span class="fa-pre${mer ? ' mer' : ''}">${art}</span>`;
 const couleurNom = (t, c) => (COULEURS_DECOR[t] ? cap(COULEURS_DECOR[t][c || 0].n) : '');
 // Vêtements du compagnon : exemples d'essai (VETEMENTS_ESSAI), ni achetables ni portés ; les mêmes dans le sac et la
 // boutique.
@@ -45,12 +43,9 @@ const parRayon = (w, L, filtre, caseDe) =>
   (filtre === 'tous' ? rayonsDu(w, L) : RAYONS[w].filter(r => r[0] === filtre))
     .map(([k, n]) => `${filtre === 'tous' ? `<h4 class="rayon-t">${n}</h4>` : ''}<div class="fa-amis objets">${L.filter(t => rayonDe(t) === k).map(caseDe).join('')}</div>`)
     .join('');
-// Ligne sous les catégories : le nombre d'objets à gauche, le filtre des rayons à droite (« Tous les rayons »).
-const ligneFiltre = (n, w, L, filtre) =>
-  `<div class="m3"><span>${nb(n, MOTS.decor)}</span><label class="filtre-p"><span class="lu">${OBJETS.rayon}</span><select id="filtre">${[['tous', OBJETS.tous]]
-    .concat(rayonsDu(w, L))
-    .map(([k, n]) => `<option value="${k}"${k === filtre ? ' selected' : ''}>${n}</option>`)
-    .join('')}</select></label></div>`;
+// Ligne sous les catégories : le nombre d'objets à gauche, le filtre des rayons à droite (« Tous les rayons ») ;
+// ligneChoix, pages.js.
+const ligneFiltre = (n, w, L, filtre) => ligneChoix(nb(n, MOTS.decor), OBJETS.rayon, [['tous', OBJETS.tous]].concat(rayonsDu(w, L)), filtre);
 function boutiqueHtml(k, filtre) {
   if (k === 'vet') return vetementsHtml();
   if (k === 'food') return `<div class="fa-amis objets">${nourritures().map(caseNourriture).join('')}</div>`;

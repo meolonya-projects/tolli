@@ -36,7 +36,7 @@ function guideInstall() {
     title: INSTALL.titre,
     cls: 'aere',
     html: () =>
-      `<div class="illus"><div class="portrait${SPEC[qui.t].w === 'lagon' ? ' sea' : ''}"><svg viewBox="-24 -34 52 42">${artOf(qui)}</svg></div><h3>${INSTALL.phrase.replace('{n}', esc(qui.name))}</h3></div><div class="seg" role="tablist">${INSTALL.onglets
+      `<div class="illus">${surPre(`<span class="portrait"><svg viewBox="-24 -34 52 42">${artOf(qui)}</svg></span>`, SPEC[qui.t].w === 'lagon')}<h3>${INSTALL.phrase.replace('{n}', esc(qui.name))}</h3></div><div class="seg" role="tablist">${INSTALL.onglets
         .map(([k, l]) => `<button role="tab" data-os="${k}" aria-selected="${ongletInstall === k}">${l}</button>`)
         .join('')}</div><ol class="gestes">${INSTALL[ongletInstall]
         .map(t => `<li>${esc(t).replace('{partager}', PARTAGER).replace('{menu}', MENU_POINTS)}</li>`)
@@ -47,6 +47,7 @@ function guideInstall() {
       }`,
     foot: () => `<button class="btn wide" id="installOk">${INSTALL.ok}</button>`,
     bind: () => {
+      centrerDessin(document.querySelector('#pgBody .illus svg'));
       $$('[data-os]').forEach(
         b =>
           (b.onclick = () => {
