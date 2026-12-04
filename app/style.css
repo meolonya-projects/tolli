@@ -154,7 +154,8 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
    et herbe, ou lagon et sable), ses cœurs et son humeur dessous, Nourrir (sauge plein, le picto de sa nourriture) et
    Caresser (clair, bordé de rose) ; sa robe et ses trois cartes teintées ; ses amis sur leur pré ; son journal en frise. */
 .card.fa{padding:0;overflow:hidden;box-shadow:0 3px 12px rgba(59,54,45,.06)}.card.fa:first-child{margin-top:4px}
-.fa-pre{display:block;background:linear-gradient(#DDF5EC 0 62%,#BFE6B6 62%)}.fa-pre.mer{background:linear-gradient(#CDEFEA 0 70%,#F1E2B4 70%)}
+/* --hz : horizon du petit pré (vignettes des objets : cadrerSurPre, pages.js) */
+.fa-pre{--hz:62%;display:block;background:linear-gradient(#DDF5EC 0 var(--hz),#BFE6B6 var(--hz))}.fa-pre.mer{--hz:70%;background:linear-gradient(#CDEFEA 0 var(--hz),#F1E2B4 var(--hz))}
 .fa-pre .portrait{height:200px;background:none}.fa-pre .portrait svg{width:255px;height:200px}
 .fa-pied{padding:12px 12px 14px;border-top:1px solid var(--line);text-align:center}
 .page .fa-pied .humeur{display:block;margin:0}.fa-pied .humeur span{display:flex;justify-content:center;gap:6px}.fa-pied .humeur svg{width:24px;height:24px}
@@ -410,7 +411,7 @@ g.hl{filter:drop-shadow(0 0 3px var(--honey)) drop-shadow(0 0 7px var(--honey));
    droite (pages.js : bourse), sous Fermer sur une page à panneau. */
 .topbar{position:relative}.topbar.section .mid h1{font-size:32px;letter-spacing:.3px}
 .bourse-p{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px 0 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);font:600 var(--t-s) Fredoka,sans-serif;color:var(--ink);white-space:nowrap}
-.topbar>.bourse-p{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px)}.topbar.enseigne>.bourse-p{top:calc(env(safe-area-inset-top,0px) + 62px)}
+.topbar>.bourse-p{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px)}.topbar.enseigne>.bourse-p{top:calc(env(safe-area-inset-top,0px) + 14px);right:70px}.page.enseigne.bourse .fa-enseigne{margin-top:calc(60px + env(safe-area-inset-top,0px))}
 /* Boutique et Mon sac en marque-pages, posés sur la feuille blanche qui porte tout le reste : le choisi blanc, un trait
    sauge en haut, il se fond dans la feuille ; l'autre couleur papier. */
 .marque-pages{display:flex;gap:8px;margin:10px 0 0;padding:0 4px;align-items:flex-end}
@@ -432,7 +433,7 @@ g.hl{filter:drop-shadow(0 0 3px var(--honey)) drop-shadow(0 0 7px var(--honey));
 .fa-amis.objets{justify-content:flex-start;gap:10px;row-gap:12px;padding:10px 0 0}
 .fa-amis.objets>.fa-ami.obj{position:relative;flex:0 0 calc((100% - 20px)/3);padding:6px 6px 8px;border:1.5px solid var(--line);border-radius:18px;background:var(--card);display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 .fa-ami.obj .fa-pre{width:100%;aspect-ratio:1;border-radius:12px;border:0;overflow:hidden;display:grid;place-items:center}
-.fa-ami.obj svg{width:78%;height:78%;margin:0}.fa-ami.obj b{margin:4px 0 6px;font-size:14px;overflow-wrap:normal}.fa-ami.obj b small{display:block;font:500 var(--t-xs) Nunito,sans-serif;color:var(--soft)}
+.fa-ami.obj svg{width:78%;height:78%;margin:0}.fa-pre>svg.sur-pre{width:100%;height:100%}.fa-ami.obj b{margin:4px 0 6px;font-size:14px;overflow-wrap:normal}.fa-ami.obj b small{display:block;font:500 var(--t-xs) Nunito,sans-serif;color:var(--soft)}
 .fa-ami.obj .prix{display:inline-flex;gap:4px;align-items:center;margin-top:auto;font:600 var(--t-s) Fredoka,sans-serif;color:var(--soft)}
 
 .stock{position:absolute;top:10px;right:10px;min-width:28px;height:24px;padding:0 7px;border-radius:999px;background:var(--card);border:1.5px solid var(--accent);color:var(--accent-d);font:700 13px/21px Fredoka,sans-serif;font-style:normal}
@@ -446,6 +447,13 @@ g.hl{filter:drop-shadow(0 0 3px var(--honey)) drop-shadow(0 0 7px var(--honey));
 .coul{position:relative;flex:0 1 100px;min-width:0;border:0;background:none;padding:0;color:var(--ink);text-align:center;cursor:pointer}
 .coul .fa-pre{width:84px;height:68px;margin:0 auto;border-radius:16px;border:1px solid var(--line);overflow:hidden;display:grid;place-items:center}.coul svg{width:80%;height:80%}
 .coul b{display:block;font:600 var(--t-s)/1.15 Fredoka,sans-serif;margin-top:4px}.coul[aria-pressed=true] .fa-pre{box-shadow:0 0 0 3px var(--accent);border-color:var(--accent)}
+/* Plus de 3 couleurs (retour du 3/12) : 3 visibles, la suivante dépasse au bord droit et s'efface ; un glissé les fait
+   défiler ; des points dessous (verts : celles qu'on voit) */
+.couleurs.defile{justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;gap:8px;padding:4px 16px 2px;margin:6px 0 0;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+.couleurs.defile::-webkit-scrollbar{display:none}.couleurs.defile.fin{-webkit-mask-image:none;mask-image:none}
+.couleurs.defile .coul{flex:0 0 calc((100% - 32px - 16px - 26px) / 3);scroll-snap-align:start}
+.couleurs.defile .coul .fa-pre{width:100%;height:auto;aspect-ratio:84/68}
+.points-c{display:flex;justify-content:center;gap:6px;margin:6px 0 0}.points-c i{width:7px;height:7px;border-radius:50%;background:#D8D0C2}.points-c i.vu{background:var(--accent)}
 
 .apercu{margin:10px 0 0;border-radius:18px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.apercu svg{display:block;width:100%;height:auto;cursor:pointer;touch-action:pan-y}.apercu #objPose{cursor:grab;touch-action:none}
 .pied-obj{position:relative;display:flex;gap:10px;align-items:stretch}

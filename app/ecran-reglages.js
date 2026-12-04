@@ -234,6 +234,9 @@ function viePrivee() {
 const TEST_ICI =
   location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || window.self !== window.top;
 const testVisible = () => S.test ?? TEST_ICI;
+// Un interrupteur du menu de test (id du bouton, libellé, état).
+const interrupteur = (id, l, on) =>
+  `<div class="inter"><span>${l}</span><button role="switch" id="${id}" aria-checked="${!!on}" aria-label="${l}"><i></i></button></div>`;
 let touchersVersion = [];
 // Réglages : un moment à part (plein écran, Fermer) ; la section « Test » n'y est que si testVisible().
 let passVege = true; // « +7 jours », « +14 jours », « +1 mois » : journées végétales, ou au hasard selon les habitudes
@@ -260,7 +263,7 @@ function settings() {
                 ''
               )}</div><p class="note viv">Vivacité</p><div class="seg viv" role="tablist" aria-label="Vivacité">${Object.entries(VIVACITE)
               .map(([k, v]) => `<button role="tab" data-viv="${k}" aria-selected="${niveau(S) === v}">${v.n}</button>`)
-              .join('')}</div><div class="inter"><span>Animations rapides</span><button role="switch" id="rapide" aria-checked="${!!S.rapide}" aria-label="Animations rapides"><i></i></button></div>`
+              .join('')}</div>${interrupteur('rapide', 'Animations rapides', S.rapide)}${interrupteur('kitTest', 'Kit de Noël', S.kitTest)}`
           : ''
       }<p class="version" id="version">${APP} ${VERSION}</p>`,
     bind: () => {
@@ -301,6 +304,12 @@ function settings() {
         S.rapide = !S.rapide;
         save();
         majCalme();
+        redraw(p);
+      };
+      // Kit de Noël : la Boutique le montre en dehors de ses dates (kitOuvert, regles.js), pour l'essayer dans la maquette.
+      $('kitTest').onclick = () => {
+        S.kitTest = !S.kitTest;
+        save();
         redraw(p);
       };
       for (const k in DEMO)

@@ -777,7 +777,7 @@ function newMission(s, t) {
     const b = pickOne(friandise);
     opts.push({ t: 'feed', id: b.id, txt: missionTxt('feed', b) });
   }
-  const cheap = Math.min(...DECOR[s.world].map(d => prixDecor(d[0])));
+  const cheap = Math.min(...enVente(s).map(d => prixDecor(d[0])));
   if (s.tresors.length || s.coins >= cheap) opts.push({ t: 'decor', txt: missionTxt('decor') });
   s.mission = opts.length ? Object.assign(pickOne(opts), { day: aujourdhui(s), done: false }) : null;
 }
@@ -839,7 +839,7 @@ function surprise(s) {
   const c = comp(s),
     others = ici.filter(a => !isComp(a));
   if (k === 'objet') {
-    const d = pickOne(DECOR[s.world]);
+    const d = pickOne(enVente(s));
     s.tresors.push(d[0]);
     return { k, who: c.name, d: d[1], t: d[0], l: balade(s) };
   }
@@ -969,21 +969,28 @@ function souvenirVeille(s, j = aujourdhui(s)) {
 
 // Chaque décor appartient à un seul monde : ceux du lagon (DECOR.lagon et cadeaux des zones marines) y vont, tous les
 // autres à la ferme.
-// Un décor de la Boutique (DECOR, data.js) : [type, nom, taille] ; undefined pour un autre décor (paliers, cadeaux).
+// Un décor de la Boutique (DECOR, data.js) : [type, nom, taille, rayon, options] ; undefined pour un autre décor (paliers, cadeaux).
 const decorBoutique = t => DECOR.ferme.concat(DECOR.lagon).find(d => d[0] === t);
 // Prix d'un décor de la Boutique, et d'une portion de nourriture (FOOD), en pièces.
 const prixDecor = t => PRIX_TAILLE[decorBoutique(t)[2]];
 const prixNourriture = () => PRIX_FRIANDISE;
-// Kit k ouvert le jour j (KITS, data.js : dates MM-JJ incluses ; une période peut passer le Nouvel An).
-const kitOuvert = (k, j) => {
+// Kit k ouvert le jour j (KITS, data.js : dates MM-JJ incluses ; une période peut passer le Nouvel An) ; essai : tous
+// les kits ouverts (Réglages → Test → « Kit de Noël », s.kitTest, maquette seulement).
+const kitOuvert = (k, j, essai) => {
   const K = KITS[k],
     md = new Date(j * 864e5).toISOString().slice(5, 10);
-  return !!K && (K.du <= K.au ? md >= K.du && md <= K.au : md >= K.du || md <= K.au);
+  return !!K && (essai || (K.du <= K.au ? md >= K.du && md <= K.au : md >= K.du || md <= K.au));
 };
 // Couleurs d'un décor en vente le jour j (indices dans COULEURS_DECOR) : celles de base, les « Plus » si l'offre existe,
 // celle d'un kit pendant ce kit.
-const couleursEnVente = (t, j) =>
-  COULEURS_DECOR[t].map((c, i) => ((c.plus ? OFFRE_PLUS : !c.kit || kitOuvert(c.kit, j)) ? i : -1)).filter(i => i >= 0);
+const couleursEnVente = (t, j, essai) =>
+  COULEURS_DECOR[t].map((c, i) => ((c.plus ? OFFRE_PLUS : !c.kit || kitOuvert(c.kit, j, essai)) ? i : -1)).filter(i => i >= 0);
+// Décors de la Boutique d'un monde en vente le jour j (DECOR, data.js : 5e champ) : un objet d'un kit seulement pendant
+// ce kit, un objet d'un lot à partir de sa sortie (LOTS), jamais un objet pas encore dessiné. Ce qui a été acheté reste à soi pour toujours (Mon sac, carte).
+const decorsEnVente = (w, j, essai) =>
+  DECOR[w].filter(([, , , , o = {}]) => !o.aDessiner && (!o.kit || kitOuvert(o.kit, j, essai)) && (!o.lot || j >= jourDate(LOTS[o.lot])));
+// Les décors en vente pour une partie (jour du jeu, interrupteur de test du kit).
+const enVente = (s, w = s.world) => decorsEnVente(w, aujourdhui(s), s.kitTest);
 const decorWorld = t => (DECOR.lagon.some(d => d[0] === t) || ZONES.lagon.some(z => z.cadeau === t) ? 'lagon' : 'ferme');
 // Un décor du catalogue (boutique, paliers, cadeaux des lieux) : tout autre décor est gardé hors du jeu (sauvegarde.js).
 const decorConnu = t =>

@@ -160,7 +160,9 @@ function chrome() {
   $('page').classList.toggle('enseigne', ens);
   // Titre d'une section du menu plus grand (fiche 22) ; les pièces en haut à droite si la page les montre.
   $('bar').classList.toggle('section', on && sec && !!p.sec);
+  // Avec l'enseigne (page d'un objet), les pièces vont à côté de Fermer et le panneau descend : elles ne le couvrent jamais.
   $('bourse').outerHTML = on && p.bourse ? bourseP('id="bourse"') : '<span id="bourse" hidden></span>';
+  $('page').classList.toggle('bourse', on && !!p.bourse);
   $('dock').classList.toggle('world', !on);
   $('tabbar').hidden = on && !sec;
   const cur = on ? sec && pages[0].sec : 'monde';
@@ -286,6 +288,54 @@ function cadrerDessin(svg, air = 0.12) {
   if (!b.width) return;
   const m = Math.max(b.width, b.height) * air;
   svg.setAttribute('viewBox', `${r2(b.x - m)} ${r2(b.y - m)} ${r2(b.width + 2 * m)} ${r2(b.height + 2 * m)}`);
+}
+// Un décor posé sur son petit pré (vignettes de la Boutique, de Mon sac et des couleurs ; règle validée le 3/12,
+// docs/style.md) : aussi grand que possible, avec, en part de la hauteur de la vignette, ce qui touche le sol (son ombre :
+// ellipse d'opacité 0,15 au plus ; l'eau d'une mare ou sous un pont : class="sol") tout entier dans l'herbe ou le sable, au
+// moins 3 % sous l'horizon du pré (--hz, style.css) ; son pied au moins 6 % sous l'horizon ; le haut à 8 % du bord au plus
+// près ; rien sous 98 % ; 86 % de la largeur au plus. Placé le plus haut que ces règles permettent.
+const NORME_VIGNETTE = { haut: 0.08, sol: 0.03, pied: 0.06, bas: 0.98, large: 0.86 };
+function cadrerSurPre(svg) {
+  const N = NORME_VIGNETTE,
+    pre = svg.closest('.fa-pre'),
+    g = svg.firstElementChild;
+  if (!g.getBBox().width) return;
+  // getBBox ne compte pas l'épaisseur des traits : la plus grande demi-épaisseur, dans l'échelle du dessin
+  const versG = g.getCTM().inverse(),
+    trait = Math.max(
+      0,
+      ...[...g.querySelectorAll('*')].map(el => {
+        const st = getComputedStyle(el),
+          m = el.getCTM && versG.multiply(el.getCTM());
+        return st.stroke === 'none' || !m ? 0 : ((parseFloat(st.strokeWidth) || 0) * Math.hypot(m.a, m.b)) / 2;
+      })
+    ),
+    boite = () => {
+      const k = g.getBBox();
+      return { x: k.x - trait, y: k.y - trait, width: k.width + 2 * trait, height: k.height + 2 * trait };
+    },
+    b = boite(),
+    ombres = [...g.querySelectorAll('ellipse')].filter(e => +(e.getAttribute('opacity') || 1) <= 0.15),
+    auSol = ombres.concat([...g.querySelectorAll('.sol')]);
+  ombres.forEach(e => (e.style.display = 'none'));
+  const c = boite(); // le dessin sans son ombre
+  ombres.forEach(e => (e.style.display = ''));
+  const r = pre.getBoundingClientRect(),
+    asp = r.width / r.height,
+    hz = parseFloat(getComputedStyle(pre).getPropertyValue('--hz')) / 100,
+    pied = c.y + c.height,
+    bas = b.y + b.height,
+    sol = auSol.length ? Math.min(...auSol.map(e => e.getBBox().y)) : pied,
+    u = Math.min(
+      (N.bas - N.haut) / (bas - c.y),
+      (N.bas - hz - N.sol) / Math.max(bas - sol, 1e-3),
+      (N.bas - hz - N.pied) / Math.max(bas - pied, 1e-3),
+      (N.large * asp) / b.width
+    ),
+    v = Math.max(N.haut - c.y * u, hz + N.sol - sol * u, hz + N.pied - pied * u),
+    H = 1 / u,
+    W = H * asp;
+  svg.setAttribute('viewBox', `${r2(b.x + b.width / 2 - W / 2)} ${r2(-v * H)} ${r2(W)} ${r2(H)}`);
 }
 /* ================= compagnon ================= */
 // Le compagnon parle (fiche 24) : dessiné en entier et assis, environ trois fois sa taille sur la carte, à gauche dans sa

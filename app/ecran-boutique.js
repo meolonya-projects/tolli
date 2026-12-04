@@ -8,7 +8,8 @@ const coinI = coin(13);
 // et dans le panneau de nourriture.
 const bourseP = (attrs = '') =>
   `<span class="bourse-p" ${attrs} aria-label="${nb(S.coins, MOTS.piece)}">${coin(20)}<b>${S.coins}</b></span>`;
-const decorImg = (t, c) => `<svg viewBox="-32 -40 64 48"><g>${decorArt(t, c)}</g></svg>`;
+// Un décor en vignette, posé sur son petit pré par cadrerSurPre (pages.js) une fois affiché.
+const decorImg = (t, c) => `<svg viewBox="-32 -40 64 48" class="sur-pre"><g>${decorArt(t, c)}</g></svg>`;
 // Une nourriture de la mer (mangée seulement par des animaux du lagon) : sur le fond du lagon, après celles de la terre ;
 // une nourriture des deux mondes (flocons : le chat et des poissons) reste avec celles de la terre.
 const nourritureMer = f => !Object.values(SPEC).some(x => x.food === f && x.w !== 'lagon');
@@ -54,7 +55,7 @@ function boutiqueHtml(k, filtre) {
   if (k === 'vet') return vetementsHtml();
   if (k === 'food') return `<div class="fa-amis objets">${nourritures().map(caseNourriture).join('')}</div>`;
   const w = S.world,
-    L = DECOR[w].map(d => d[0]),
+    L = enVente(S, w).map(d => d[0]),
     n = filtre === 'tous' ? L.length : L.filter(t => rayonDe(t) === filtre).length;
   return ligneFiltre(n, w, L, filtre) + parRayon(w, L, filtre, caseDecor);
 }
@@ -133,7 +134,8 @@ function shop(rayon = 'boutique', tab = 'decor') {
           filtre = e.target.value;
           redraw(p);
         };
-      $$('.objets svg, .cats .pi svg').forEach(s => cadrerDessin(s, s.classList.contains('nourr') ? 0.32 : 0.12));
+      $$('.objets svg.sur-pre').forEach(cadrerSurPre);
+      $$('.objets svg:not(.sur-pre), .cats .pi svg').forEach(s => cadrerDessin(s, s.classList.contains('nourr') ? 0.32 : 0.12));
       $$('[data-d]').forEach(b => (b.onclick = () => objetPage(b.dataset.d)));
       $$('[data-poser]').forEach(b => (b.onclick = () => objetPage(null, { id: +b.dataset.poser })));
       $$('[data-tr]').forEach(b => (b.onclick = () => objetPage(null, { tr: +b.dataset.tr })));
@@ -178,8 +180,9 @@ function objetPage(t, o = {}) {
   let c = sorti ? sorti.c || 0 : 0,
     z = L.includes(zoneVue()) ? zoneVue() : S.zone[w],
     pos = [180, w === 'ferme' ? 250 : 300],
-    defile = 0; // le lieu défilé dans son cadre, gardé quand la page se redessine (choix d'une couleur, d'un lieu)
-  const couleurs = () => (achat ? couleursEnVente(t, aujourdhui(S)) : COULEURS_DECOR[t] ? [c] : []);
+    defile = 0, // le lieu défilé dans son cadre, gardé quand la page se redessine (choix d'une couleur, d'un lieu)
+    defileC = 0; // de même, la rangée des couleurs quand elle défile
+  const couleurs = () => (achat ? couleursEnVente(t, aujourdhui(S), S.kitTest) : COULEURS_DECOR[t] ? [c] : []);
   const objetSVG = () =>
     `<g id="objPose" transform="translate(${pos[0]} ${pos[1]})"><circle cy="-22" r="44" fill="transparent"/><ellipse rx="34" ry="11" fill="none" stroke="#fffdf9" stroke-width="2.5" stroke-dasharray="6 5"/>${aTaille(TAILLE_DECOR[t], decorArt(t, c))}</g>`;
   const P = {
@@ -187,9 +190,9 @@ function objetPage(t, o = {}) {
     enseigne: true,
     bourse: true,
     html: () => `<div class="fa-enseigne" aria-hidden="true"><span class="cordes"><i></i><i></i></span><h2>${decName(t)}</h2></div>
-<div class="couleurs">${couleurs()
+<div class="couleurs${couleurs().length > 3 ? ' defile' : ''}">${couleurs()
       .map(i => `<button type="button" class="coul" aria-pressed="${i === c}" data-coul="${i}">${surPre(decorImg(t, i), w === 'lagon')}<b>${couleurNom(t, i)}</b></button>`)
-      .join('')}</div>
+      .join('')}</div>${couleurs().length > 3 ? `<div class="points-c" aria-hidden="true">${couleurs().map(() => '<i></i>').join('')}</div>` : ''}
 <div class="apercu"><svg viewBox="0 0 360 ${APERCU_H}" id="apercu" role="img" aria-label="${OBJETS.aide}">${suffixeIds(carteSVG(z, CARTE_H), '-ap')}${objetSVG()}</svg></div>`,
     foot: () =>
       `<div class="pied-obj">${autres ? listeLieux(z, L) : ''}<button type="button" class="lieu-mini" id="lieuObj"${autres ? ' aria-expanded="false"' : ' disabled'}><span class="pic">${carteZone(z, true)}</span><b>${esc(nomDuLieu(S, z))}</b>${autres ? '<i class="chev" aria-hidden="true"></i>' : ''}</button>${
@@ -198,8 +201,26 @@ function objetPage(t, o = {}) {
           : `<button class="btn prix-btn" id="objOk">${SAC.poser}</button>`
       }</div>`,
     bind: () => {
-      $$('.couleurs svg').forEach(s => cadrerDessin(s));
+      $$('.couleurs svg.sur-pre').forEach(cadrerSurPre);
       $$('[data-coul]').forEach(b => (b.onclick = () => ((c = +b.dataset.coul), redraw(P))));
+      // Plus de 3 couleurs : elles défilent ; les points verts disent celles qu'on voit (la dernière à moitié cachée ne
+      // compte pas) ; la rangée garde sa place quand la page se redessine.
+      const rang = document.querySelector('#pgBody .couleurs.defile');
+      if (rang) {
+        const pts = rang.nextElementSibling.children,
+          vus = () => {
+            const r = rang.getBoundingClientRect(),
+              fin = rang.scrollLeft + rang.clientWidth >= rang.scrollWidth - 2; // au bout : plus de fondu à droite
+            rang.classList.toggle('fin', fin);
+            [...rang.children].forEach((b, i) => {
+              const q = b.getBoundingClientRect();
+              pts[i].classList.toggle('vu', q.left >= r.left - 2 && q.right <= r.right - (fin ? 0 : 20));
+            });
+          };
+        rang.scrollLeft = defileC;
+        rang.onscroll = () => ((defileC = rang.scrollLeft), vus());
+        vus();
+      }
       // Un nom long rétrécit pour que le panneau tienne entre Retour et Fermer (comme sur la fiche d'un animal).
       const nom = document.querySelector('#pgBody .fa-enseigne h2');
       for (let k = 28; nom.scrollWidth > nom.clientWidth && k > 19; ) nom.style.fontSize = --k + 'px';
