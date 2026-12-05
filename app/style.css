@@ -233,13 +233,28 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .vole{position:fixed;z-index:70;width:22px;height:22px;pointer-events:none;transition:transform .8s cubic-bezier(.5,0,.7,1)}
 #nav-shop{position:relative}#nav-shop.recoit .ic{animation:popc .5s ease}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}.pick .item[aria-pressed=true]{border:2px solid var(--second);background:var(--second-t)}
+/* Choix du compagnon (fiche 26) : espèce et silhouette sur leur pré ; sa robe en grand, ses robes en petits carrés de
+   pelage avec leur nom (4 par ligne, la liste défile) ; « Du nouveau ! » : les silhouettes de son espèce. */
+.pick.p3{grid-template-columns:repeat(3,1fr);gap:8px}.choix-comp .item b{display:block;font:600 16px Fredoka,sans-serif;margin-top:4px}
+.choix-comp .item .fa-pre{height:120px}.choix-comp.p3 .item .fa-pre{height:96px}
+.apercu-comp .fa-pre{display:block;height:190px;border-radius:18px}.apercu-comp b{display:block;text-align:center;font:600 17px Fredoka,sans-serif;margin:6px 0 2px}
+.robes-comp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 4px;margin:6px 0 14px}
+.robes-comp button{background:none;border:2px solid transparent;border-radius:12px;padding:4px 1px 5px;min-height:48px;font:inherit;color:var(--ink);cursor:pointer}
+.robes-comp button[aria-pressed=true]{border-color:var(--second);background:var(--second-t)}
+.robes-comp svg{width:54px;height:40px;display:block;margin:0 auto 3px}.robes-comp i{display:block;font-style:normal;font-size:12px;line-height:1.15}
+.allures{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}.allures.n2{grid-template-columns:repeat(2,1fr)}.allures .fa-pre{height:110px;border-radius:14px;overflow:hidden}
+/* Habitudes, une page par catégorie : l'avancement en traits, « 1/4 » dessous. */
+.avance{display:flex;flex-direction:column;align-items:center;gap:6px}.avance-traits{display:flex;gap:6px;width:min(220px,70%)}
+.avance-traits i{flex:1;height:8px;border-radius:999px;background:var(--line)}.avance-traits i.on{background:var(--accent)}
+.avance span{font:600 var(--t-s)/1.2 Fredoka,sans-serif;color:var(--soft)}
 /* ===== bulle du compagnon (un seul composant : messages, mission, accueil du soir, bilan, règle ; fiche 24) =====
-   Le compagnon en entier (132 px), à gauche dans la bulle, sort par le haut ; son nom sur une étiquette ; pas de pointe.
+   Le compagnon en entier (132 px), à gauche dans la bulle (décalé vers le bord, retour du 4/12), sort par le haut ; son nom
+   sur une étiquette ; pas de pointe.
    La place au-dessus de la bulle ne bloque pas la carte : seuls la bulle et le dessin du compagnon répondent au toucher. */
 .say{position:relative;margin:6px 0 var(--bloc);padding-top:62px;pointer-events:none}
-.say .bub{position:relative;pointer-events:auto;margin:0!important;background:var(--card);color:var(--ink)!important;border:2px solid var(--second);border-radius:22px;padding:18px 16px 14px 128px;min-height:84px;font-size:var(--t-m);line-height:1.4;box-shadow:0 6px 18px rgba(0,0,0,.08);animation:pop .35s ease both}
-.say .pose{position:absolute;left:-2px;top:-62px;width:132px;height:132px;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.14))}.say .pose *{pointer-events:visiblePainted}
-.say .nom{position:absolute;left:122px;top:-15px;background:var(--accent);color:var(--on-accent);font:600 var(--t-s)/1.4 Fredoka,sans-serif;padding:3px 12px;border-radius:999px;border:2px solid var(--card);white-space:nowrap}
+.say .bub{position:relative;pointer-events:auto;margin:0!important;background:var(--card);color:var(--ink)!important;border:2px solid var(--second);border-radius:22px;padding:18px 16px 14px 110px;min-height:84px;font-size:var(--t-m);line-height:1.4;box-shadow:0 6px 18px rgba(0,0,0,.08);animation:pop .35s ease both}
+.say .pose{position:absolute;left:-20px;top:-62px;width:132px;height:132px;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.14))}.say .pose *{pointer-events:visiblePainted}
+.say .nom{position:absolute;left:104px;top:-15px;background:var(--accent);color:var(--on-accent);font:600 var(--t-s)/1.4 Fredoka,sans-serif;padding:3px 12px;border-radius:999px;border:2px solid var(--card);white-space:nowrap}
 .say.solo{padding-top:0;pointer-events:auto}.say.solo .bub{padding-left:16px;min-height:0}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}}
 .talk,.flot>.talk{padding:0 12px 6px;cursor:pointer;pointer-events:none}.talk .say{margin:0}.talk.msg .say .bub{border-color:var(--second)}
@@ -315,8 +330,11 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .rules li:nth-child(2){animation-delay:.25s}.rules li:nth-child(3){animation-delay:.5s}
 .ri{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--second-t);color:var(--accent-d)}.ri svg{width:28px;height:28px}
 /* Règle du jeu : le compagnon au-dessus, une grande bulle (queue vers le haut) qui contient le titre, les consignes et la phrase de fin. */
-.say.big{display:grid;justify-items:center;gap:12px;padding-top:0;pointer-events:auto}.say.big>svg{width:96px;height:82px}
-.say.big .bub{width:100%;padding:14px 16px 16px;min-height:0}.say.big .bub::before{content:"";position:absolute;left:50%;top:-8px;margin-left:-6px;width:12px;height:12px;background:var(--card);border-left:2px solid var(--second);border-bottom:2px solid var(--second);border-bottom-left-radius:3px;transform:rotate(135deg)}
+/* Règle du jeu (fiche 26) : le compagnon debout, plus grand, au-dessus de sa bulle ; son nom sur la bulle, au milieu. */
+.say.big{display:grid;justify-items:center;gap:10px;padding-top:0;pointer-events:auto}.say.big>svg{width:120px;height:100px}
+.say.big .bub{width:100%;padding:22px 16px 16px;min-height:0}.say.big .nom{left:50%;top:-14px;translate:-50% 0}
+@media (max-height:700px){.say.big>svg{width:88px;height:74px}.bravo-comp .say.big{margin-top:10px}.bravo-comp .say.big .bub{font-size:15px;line-height:1.32;padding-bottom:12px}}
+.regle-intro{display:block;font:600 var(--t-m)/1.3 Fredoka,sans-serif;color:var(--accent-d);margin-bottom:4px}.say.big .bub::before{content:"";position:absolute;left:50%;top:-8px;margin-left:-6px;width:12px;height:12px;background:var(--card);border-left:2px solid var(--second);border-bottom:2px solid var(--second);border-bottom-left-radius:3px;transform:rotate(135deg)}
 .regle-t{display:block;font:600 var(--t-xl)/1.2 Fredoka,sans-serif;text-align:center;margin:0 0 12px;text-wrap:balance}
 .say .rules li{background:var(--bg);border:0}
 /* Mes stats : 3 tuiles et « Vos choix ». */
@@ -327,8 +345,9 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .choix li>svg{width:44px;height:38px}.choix b{font:600 var(--t-l) Fredoka,sans-serif}.choix small{color:var(--soft);font-size:var(--t-s);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .ch h4{margin:16px 0 6px}
 .intro{color:var(--ink)!important;font:600 var(--t-m)/1.35 Fredoka,sans-serif;margin:8px 0!important}.choix li span{font-size:var(--t-s);line-height:1.35}.heart-s{display:inline-block;vertical-align:-2px}.cat-n{font:600 var(--t-m) Fredoka,sans-serif}
-/* Célébration du choix du compagnon (≈ 5,5 s, lente et douce) : cercle autour de lui, lumières qui montent en couronne. */
-.celeb{min-height:100%;display:grid;place-items:center}.celebox{width:100%;cursor:pointer}.celebox svg{width:100%;height:auto;overflow:visible;display:block}
+/* Couronne de « Félicitations ! » (fiche 26) : les animaux viennent autour du compagnon, deviennent des lumières qui
+   montent et forment une couronne de cœurs au-dessus de sa tête. */
+.celebox{width:100%;cursor:pointer}.celebox svg{width:100%;height:auto;overflow:visible;display:block}
 .celebox *{transform-box:view-box}
 .celebox .sil{filter:brightness(0);opacity:.4}
 .celebox .gath{opacity:0;transform:translate(var(--sx),var(--sy));animation:gather 1.6s cubic-bezier(.33,0,.2,1) var(--d) forwards}
@@ -339,12 +358,8 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 @keyframes rise{25%{opacity:1;transform:translate(var(--cx),var(--cy))}to{opacity:1;transform:translate(var(--hx),var(--hy))}}
 .celebox .dot{fill:var(--honey);filter:drop-shadow(0 0 3px var(--honey));animation:fadeout .3s ease calc(var(--m) + .8s) forwards}
 .celebox .hrt{fill:var(--second);opacity:0;animation:fade .35s ease calc(var(--m) + .75s) forwards}
-.celebox .glow{fill:var(--honey);opacity:0;animation:fade 1s ease var(--end) forwards}.celebox .comp{animation:hop .6s ease var(--end) 1}
-.celebox .bravo{font:600 var(--t-l) Fredoka,sans-serif;fill:var(--accent-d);text-anchor:middle;opacity:0;animation:fade .6s ease var(--end) forwards}
 @keyframes fade{to{opacity:1}}
-.celebox .glow{animation-name:glow3}@keyframes glow3{to{opacity:.35}}
-.celebox .fw .p{opacity:0;animation:burst 1.4s ease-out calc(var(--t) + var(--fwd)) 1}
-.calme .celebox *{animation:none!important}.calme .celebox .gath{display:none}.calme .celebox .light{opacity:1;transform:translate(var(--hx),var(--hy))}.calme .celebox .dot{display:none}.calme .celebox .hrt,.calme .celebox .bravo{opacity:1}
+.calme .celebox *{animation:none!important}.calme .celebox .gath{display:none}.calme .celebox .light{opacity:1;transform:translate(var(--hx),var(--hy))}.calme .celebox .dot{display:none}.calme .celebox .hrt{opacity:1}
 /* Bulles du lagon : elles montent doucement et s'effacent (animation CSS). */
 #bubbles .rise{animation:rise2 5s linear forwards;opacity:.6}@keyframes rise2{to{transform:translateY(-196px);opacity:0}}
 /* Tutoriel : voile léger par-dessus l'app ; la bulle et l'élément en lumière passent au-dessus (le compagnon de la carte
@@ -365,8 +380,6 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 /* Mise en lumière pendant une bulle (« Ma journée », boutique, sélecteur, compagnon, « Nourrir »). */
 g.hl{filter:drop-shadow(0 0 3px var(--honey)) drop-shadow(0 0 7px var(--honey));box-shadow:none;animation:none}
 .hl{border-radius:999px;box-shadow:0 0 0 4px var(--honey);animation:hlp 1.4s ease-in-out infinite}@keyframes hlp{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--honey) 40%,transparent)}}
-.celeb-t{text-align:center;color:var(--ink)!important;font:600 var(--t-m)/1.35 Fredoka,sans-serif;margin:8px 4px 0!important;text-wrap:balance}
-.celeb{align-content:center;gap:4px}
 /* Onglets (boutique). */
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;margin:4px 0 10px}
 .seg button{border:0;border-radius:12px;background:none;color:var(--soft);font:600 var(--t-s)/1.2 Fredoka,sans-serif;padding:8px 6px;min-height:48px;cursor:pointer}
@@ -548,6 +561,23 @@ body:has(.decouv-plein)>:is(#bar,#page,#pgFoot){position:relative;z-index:1}
 .decouv-plein.libre.fin .conf-etoile{animation:etoile-pop .01s both,scintille 1.6s ease-in-out infinite}
 .calme .decouv-plein.libre{animation:none;opacity:.18}.calme .decouv-plein.libre *{animation:none!important;opacity:1;scale:1}
 @keyframes decouv-plein{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:.18}}
+/* « Félicitations ! » du compagnon (fiche 26) : la même couche, les rayons et les confettis sur toute la page, tout de
+   suite ; le compagnon arrive au centre de la scène, puis sa bulle et ses phrases, l'une après l'autre (--d). */
+body:has(#page:not([hidden]) .bravo-comp) .decouv-plein.entier{display:block}
+.decouv-plein.entier{opacity:1;background:var(--r2)}.decouv-plein.entier :is(.conf,.conf-etoile){opacity:1}
+.decouv-plein.entier .decouv-rayons{scale:1;animation:rayons-in .7s cubic-bezier(.3,1.35,.5,1) both,rayons-tour 60s linear infinite}
+body:has(.decouv-plein.entier) :is(#page,#pgBody,.pgfoot,#bar){background:transparent!important}
+.calme .decouv-plein.entier *{animation:none!important;scale:1}
+.bravo-comp .decouv{width:max(150px,min(86%,300px,calc(100dvh - 480px)));max-width:none;border:0;background:transparent;overflow:visible}.bravo-comp .decouv>.decouv-rayons{display:none}
+.bravo-comp .celebox{position:absolute;inset:0}.bravo-comp .celebox svg{width:100%;height:100%}
+.bravo-comp .celebox .comp-arrive{transform-box:fill-box;transform-origin:50% 100%;animation:comp-arrive .7s cubic-bezier(.3,1.5,.5,1) var(--arrive) both}
+.bravo-comp .celebox .comp-arrive>g{transform-box:fill-box;transform-origin:50% 100%}
+@keyframes comp-arrive{from{opacity:0;transform:translateY(18px) scale(.5)}to{opacity:1;transform:none}}
+.bravo-comp .celebox .halo-comp{fill:#fffbe8;opacity:0;animation:fade 1.2s ease var(--halo) forwards}
+.bravo-comp .say.big{margin-top:16px}.bravo-comp .say.big .bub{padding-top:14px;animation:pop .4s ease var(--bulle) both}
+.bravo-comp .phr-comp{display:block;animation:up .6s ease var(--d) both}
+.bravo-comp .phr-comp:first-child{font:600 var(--t-l)/1.3 Fredoka,sans-serif;color:var(--accent-d)}
+.bravo-comp.skip *{animation-delay:0s!important;animation-duration:.01s!important}
 @keyframes rayons-in{from{scale:0}to{scale:1}}
 @keyframes rayons-tour{to{rotate:360deg}}
 @keyframes conf-tombe{from{opacity:0;translate:0 calc(var(--h) * -1);rotate:0deg}15%{opacity:1}to{opacity:1;translate:0 0;rotate:var(--rot)}}

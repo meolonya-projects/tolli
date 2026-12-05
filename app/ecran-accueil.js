@@ -1,9 +1,9 @@
-// Accueil : bienvenue, compagnon, célébration, règle du jeu, habitudes.
-// Bienvenue → compagnon → la règle (un écran) → habitudes (détail par catégorie) → nom du lieu → « Créer mon monde » →
-// le monde.
+// Accueil : bienvenue, compagnon (espèce, silhouette, robe et nom), « Félicitations ! », règle du jeu, habitudes (une page
+// par catégorie), nom du premier lieu, « Créer mon monde », le monde. Aussi : « Du nouveau ! », proposée une fois aux
+// parties commencées avant la fiche 26.
 function onboarding() {
   pages.length = 0;
-  const draft = { t: 'chat', name: '' };
+  const draft = brouillonCompagnon('chat');
   page({
     title: '',
     must: true,
@@ -16,54 +16,214 @@ function onboarding() {
       }`,
     foot: () => `<button class="btn wide" id="go1">Commencer</button>`,
     bind: () => {
-      $('go1').onclick = () => compPage(draft);
+      $('go1').onclick = () => compEspece(draft, { nom: true, fin: felicitations });
       if ($('abri')) $('abri').onclick = retrouverPartie;
     }
   });
 }
-// Choix du compagnon. À l'accueil, le choix est gardé jusqu'à « Créer mon monde » ; sinon (ancienne sauvegarde) créé
-// tout de suite.
-function compPage(draft, alone) {
-  const p = {
-    title: 'Votre compagnon',
-    cls: 'aere',
-    close: false,
-    must: !!alone,
-    html: () =>
-      `<div><h3>${COMP_INTRO[0]}</h3>${COMP_INTRO.slice(1)
-        .map(t => `<p>${t}</p>`)
-        .join('')}</div><div class="pick">${['chat', 'chien'].map(k => `<button class="item" data-comp="${k}" aria-pressed="${draft.t === k}">${surPre(surDessin(ART[k]()))}<b>${SPEC[k].n}</b></button>`).join('')}</div>${nameField(draft.t, draft.name)}`,
-    foot: () => `<button class="btn wide" id="compOk">Suivant</button>`,
-    bind: () => {
-      bindName();
-      $$('#pgBody .pick svg.sur-pre').forEach(cadrerSurPre);
-      // Changer d'animal propose un nom de son espèce, sauf si le nom a été modifié à la main.
-      $$('[data-comp]').forEach(
-        b =>
-          (b.onclick = () => {
-            draft.name = $('nm').readOnly ? '' : $('nm').value;
-            draft.t = b.dataset.comp;
-            redraw(p);
-          })
-      );
-      $('compOk').onclick = () => {
-        const name = takeName();
-        if (!name) return;
-        draft.name = name;
-        if (!alone) return celebration(draft);
-        addCompanion(S, draft);
-        save();
-        render();
-        home();
-        toast(`Quelle joie pour ${name} !`);
-      };
-    }
-  };
-  page(p);
+// Choix du compagnon (règles §5 ; fiche 26, maquettes validées le 4/12) : des pages où il parle déjà dans sa bulle
+// (sans dessin ni nom : il n'en a pas encore), « Retour » sur chacune. suite : { nom : une 4ᵉ page pour son nom, et
+// l'avancement « 1/4 » à « 4/4 » (inscription, retour du 4/12) ; ok : libellé du dernier bouton ; must : sans retour
+// possible (ancienne sauvegarde sans compagnon) ; fin(d) }.
+// Le brouillon d : { t : chat ou chien, m : silhouette (SILHOUETTES), robe : indice dans ROBES[t], name }.
+const brouillonCompagnon = (t, c = {}) => ({ t, m: c.m || ALIAS[t], robe: c.robe || 0, name: c.name || '' });
+// Le compagnon debout, sur son pré (fonds des cases, règles §7).
+const compagnonSurPre = (m, robe) => surPre(surDessin(animalSVG(m, 'debout', robe)));
+// Un toucher choisit : le bouton touché marqué, ses voisins non (sans redessiner la page : la liste garde sa place).
+const choisirBouton = b => b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+const pageCompagnon = (suite, etape, html, foot, bind) => ({
+  title: COMPAGNON.titre,
+  cls: 'aere',
+  close: false,
+  must: !!suite.must,
+  html: () => (suite.nom ? avancement(etape, 4, COMPAGNON.titre) : '') + html(),
+  foot: () => `<button class="btn wide" id="${foot}">${foot === 'compOk' && suite.ok ? suite.ok : 'Suivant'}</button>`,
+  bind: () => {
+    $$('#pgBody .fa-pre svg.sur-pre').forEach(cadrerSurPre);
+    bind();
+  }
+});
+// 1. Chat ou chien ; changer d'espèce reprend sa silhouette d'office et sa première robe, et un nom de son espèce (sauf
+// un nom écrit à la main).
+function compEspece(d, suite) {
+  page(
+    pageCompagnon(
+      suite,
+      1,
+      () =>
+        `${say(COMPAGNON.espece, null)}<div class="pick choix-comp">${['chat', 'chien']
+          .map(k => `<button class="item" data-esp="${k}" aria-pressed="${d.t === k}">${compagnonSurPre(ALIAS[k], 0)}<b>${SPEC[k].n}</b></button>`)
+          .join('')}</div>`,
+      'compEsp',
+      () => {
+        $$('[data-esp]').forEach(
+          b =>
+            (b.onclick = () => {
+              choisirBouton(b);
+              if (d.t !== b.dataset.esp) Object.assign(d, brouillonCompagnon(b.dataset.esp, d.nomMain ? { name: d.name } : {}));
+            })
+        );
+        $('compEsp').onclick = () => compForme(d, suite);
+      }
+    )
+  );
 }
-// La règle du jeu en un écran (règles §5) : le compagnon une fois ; titre et 3 consignes (lune, patte, maison) dans sa
-// bulle.
-function rulePage(draft, replace) {
+// 2. Sa forme : poil court ou long (chat) ; petit, moyen ou grand (chien), dans sa robe du moment.
+function compForme(d, suite) {
+  const L = SILHOUETTES[d.t];
+  page(
+    pageCompagnon(
+      suite,
+      2,
+      () =>
+        `${say(COMPAGNON.forme, null)}<div class="pick choix-comp${L.length === 3 ? ' p3' : ''}">${L.map(
+          ([m, n]) => `<button class="item" data-sil="${m}" aria-pressed="${d.m === m}">${compagnonSurPre(m, d.robe)}<b>${n}</b></button>`
+        ).join('')}</div>`,
+      'compForme',
+      () => {
+        $$('[data-sil]').forEach(b => (b.onclick = () => (choisirBouton(b), (d.m = b.dataset.sil))));
+        $('compForme').onclick = () => compRobe(d, suite);
+      }
+    )
+  );
+}
+// 3. Sa robe : le compagnon en grand, ses robes en petits carrés de pelage, un toucher l'habille (autant d'essais qu'on
+// veut) ; puis son nom (suite.nom), sinon la fin.
+const apercuCompagnon = d => `${compagnonSurPre(d.m, d.robe)}<b>${ROBES[d.t][d.robe].n}</b>`;
+function compRobe(d, suite) {
+  const fin = suite.nom ? 'compRobe' : 'compOk';
+  page(
+    pageCompagnon(
+      suite,
+      3,
+      () =>
+        `${say(COMPAGNON.robe, null)}<div class="apercu-comp" id="apercu">${apercuCompagnon(d)}</div><div class="robes-comp">${ROBES[d.t]
+          .map((r, i) => `<button data-robe="${i}" aria-pressed="${i === d.robe}">${carreRobe(r)}<i>${r.n}</i></button>`)
+          .join('')}</div>`,
+      fin,
+      () => {
+        $$('[data-robe]').forEach(
+          b =>
+            (b.onclick = () => {
+              choisirBouton(b);
+              d.robe = +b.dataset.robe;
+              $('apercu').innerHTML = apercuCompagnon(d);
+              cadrerSurPre($('apercu').querySelector('svg.sur-pre'));
+            })
+        );
+        $(fin).onclick = () => (suite.nom ? compNom(d, suite) : suite.fin(d));
+      }
+    )
+  );
+}
+// 4. Son nom : le compagnon dans sa robe, le nom proposé d'office (un nom écrit à la main est gardé en revenant).
+function compNom(d, suite) {
+  page(
+    pageCompagnon(
+      suite,
+      4,
+      () => `${say(COMPAGNON.nom, null)}<div class="apercu-comp">${apercuCompagnon(d)}</div>${nameField(d.t, d.name, d.m, '')}`,
+      'compOk',
+      () => {
+        bindName();
+        d.name = $('nm').value;
+        $('nm').oninput = () => ((d.name = $('nm').value), (d.nomMain = true));
+        $('compOk').onclick = () => {
+          const name = takeName();
+          if (name) suite.fin(Object.assign(d, { name }));
+        };
+      }
+    )
+  );
+}
+// Ancienne sauvegarde sans compagnon : les quatre pages, puis le monde.
+function compagnonManquant() {
+  compEspece(brouillonCompagnon('chat'), {
+    nom: true,
+    must: true,
+    fin: d => {
+      addCompanion(S, d);
+      save();
+      render();
+      home();
+      toast(`Quelle joie pour ${d.name} !`);
+    }
+  });
+}
+// « Félicitations ! » (maquettes validées le 4/12 : le moment de l'attachement) : la scène de la découverte, ses rayons
+// sur toute la page (couche « decouv-plein ») ; le compagnon apparaît et réagit comme à une caresse (il sourit, bondit,
+// des cœurs) ; ses phrases l'une après l'autre (COMPAGNON) ; pendant la 4e, les animaux viennent doucement autour de lui
+// et deviennent une couronne de cœurs au-dessus de sa tête ; une dernière réaction, puis « Allons-y ! » vers la règle du
+// jeu. Un toucher passe l'animation ; mouvement réduit ou animations rapides : l'état final aussitôt.
+function felicitations(d) {
+  const T = COMPAGNON.temps,
+    niv = 'c',
+    n = CELEB.length,
+    px = v => `${v.toFixed(0)}px`,
+    items = CELEB.map((t, i) => {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2,
+        h = Math.PI * (1.08 + (i * 0.84) / (n - 1)),
+        cx = Math.cos(a) * 64,
+        cy = Math.sin(a) * 42 - 34,
+        m = (T.couronne + 1.6 + i * 0.32).toFixed(2);
+      return `<g class="gath" style="--sx:${px(Math.cos(a) * 120)};--sy:${px(Math.sin(a) * 100 - 22)};--cx:${px(cx)};--cy:${px(cy)};--d:${(T.couronne + i * 0.12).toFixed(2)}s"><g class="fade" style="--m:${m}s"><g class="sil"><g transform="scale(.66)">${ART[t]()}</g></g></g></g><g class="light" style="--cx:${px(cx)};--cy:${px(cy - 10)};--hx:${px(Math.cos(h) * 30)};--hy:${px(Math.sin(h) * 12 - 80)};--m:${m}s"><circle r="3.2" class="dot"/><g class="hrt"><g transform="scale(.85)">${HEART}</g></g></g>`;
+    }).join(''),
+    dessin = pose => `<g transform="scale(2.3)">${artOf(d, pose)}</g>`,
+    oterPlein = () => document.querySelectorAll('.decouv-plein.entier').forEach(x => x.remove());
+  let tm = [];
+  page({
+    title: COMPAGNON.bravo,
+    cls: 'decouv-page bravo-comp',
+    must: true,
+    html: () =>
+      `<div class="decouv bienvenue" data-niv="${niv}" id="bravoScene" style="--arrive:${T.arrive}s;--halo:${T.couronne + 2.4}s"><div class="decouv-rayons"></div>${confettis(niv, Math.round(CONFETTIS.niveau[niv] / 2))}<div class="celebox"><svg viewBox="-66 -100 132 132"><ellipse class="halo-comp" cx="0" cy="-30" rx="38" ry="34"/>${items}<g class="comp-arrive"><g id="bravoComp">${dessin('debout')}</g></g></svg></div></div><div class="say big"><div class="bub" style="--bulle:${T.bulle}s">${COMPAGNON.phrases
+        .map((t, i) => `<span class="phr-comp" style="--d:${T.phrases[i]}s">${insecables(t.replace('{n}', esc(d.name)))}</span>`)
+        .join('')}</div></div>`,
+    foot: () => `<button class="btn wide" id="bravoOk" hidden>${COMPAGNON.allonsY}</button>`,
+    bind: () => {
+      const corps = $('pgBody'),
+        sc = $('bravoScene'),
+        g = $('bravoComp'),
+        rc = sc.getBoundingClientRect(),
+        couche = document.createElement('div');
+      corps.dataset.niv = niv;
+      corps.classList.add('decouv-fond');
+      // Les rayons sur toute la page, partis du compagnon.
+      oterPlein();
+      couche.className = 'decouv-plein entier';
+      couche.dataset.niv = niv;
+      couche.style.cssText = `--cx:${Math.round(rc.left + rc.width / 2)}px;--cy:${Math.round(rc.top + rc.height / 2)}px`;
+      couche.innerHTML = `<div class="decouv-rayons"></div>${confettis(niv, CONFETTIS.niveau[niv])}`;
+      document.body.appendChild(couche);
+      // Réaction de joie, comme à une caresse (reagit, fiche d'un animal) : il sourit, son animation, des cœurs.
+      const joie = (anim, retour) => {
+        g.innerHTML = dessin('sourit');
+        g.classList.remove('re-saut', 're-fretille');
+        void g.getBoundingClientRect();
+        g.classList.add('re-' + anim);
+        const r = sc.getBoundingClientRect();
+        hearts(sc, r.width / 2, r.height * 0.42, 6);
+        if (retour) tm.push(setTimeout(() => (g.innerHTML = dessin('debout')), 1300));
+      };
+      const fin = () => {
+        tm.forEach(clearTimeout);
+        corps.classList.add('skip');
+        g.innerHTML = dessin('sourit');
+        $('bravoOk').hidden = false;
+      };
+      if (reducedMotion() || S.rapide) fin();
+      else {
+        tm.push(setTimeout(() => joie('saut', true), T.reagit * 1000));
+        tm.push(setTimeout(() => (joie('fretille'), ($('bravoOk').hidden = false)), T.fin * 1000));
+        corps.onclick = e => !e.target.closest('button') && fin();
+      }
+      $('bravoOk').onclick = () => (tm.forEach(clearTimeout), oterPlein(), delete corps.dataset.niv, rulePage(d, true));
+    }
+  });
+}
+// La règle du jeu en un écran (règles §5) : le compagnon choisi, plus grand, debout, son nom sur sa bulle ; « Voici
+// comment ça marche ! », le titre et 3 consignes à la première personne (lune, patte, maison).
+function rulePage(d, replace) {
   page(
     {
       title: 'La règle du jeu',
@@ -71,64 +231,46 @@ function rulePage(draft, replace) {
       cls: 'regle',
       html: () =>
         say(
-          `<span class="regle-t">${REGLE_TITRE}</span><ol class="rules">${REGLE.map(([i, t]) => `<li><span class="ri ri-${i}">${ruleIcon(i)}</span><span>${phrases(t)}</span></li>`).join('')}</ol>`,
-          draft,
+          `<span class="regle-intro">${REGLE_INTRO}</span><span class="regle-t">${REGLE_TITRE}</span><ol class="rules">${REGLE.map(([i, t]) => `<li><span class="ri ri-${i}">${ruleIcon(i)}</span><span>${phrases(t)}</span></li>`).join('')}</ol>`,
+          d,
           true
         ),
       foot: () => `<button class="btn wide" id="regleOk">Suivant</button>`,
-      bind: () => ($('regleOk').onclick = () => habitsPage(draft))
+      bind: () => ($('regleOk').onclick = () => habitPage(d))
     },
     replace
   );
 }
-// Célébration du choix (≈ 5,5 s, un toucher pour passer) : les silhouettes d'animaux arrivent doucement des bords et se
-// rangent en cercle autour du compagnon, sans jamais aller vers lui ; une à une, elles deviennent de petites lumières
-// qui montent et forment la couronne de cœurs au-dessus de sa tête ; puis « Bravo ! » et le feu d'artifice des
-// libérations.
-// Dessins existants (ART) en silhouette ; tout le mouvement est en CSS.
-function celebration(draft) {
-  let tm = null;
-  // Fin de l'animation (ou toucher pendant) : tout se pose à l'état final et « Suivant » apparaît ; jamais de passage
-  // automatique.
-  const finish = () => {
-    clearTimeout(tm);
-    const c = $('celeb');
-    if (c) c.classList.add('skip');
-    const b = $('celebOk');
-    if (b) b.hidden = false;
-  };
-  const n = CELEB.length,
-    step = 0.4,
-    m0 = 2,
-    rise = 0.9,
-    end = m0 + (n - 1) * step + rise + 0.1;
-  const items = CELEB.map((t, i) => {
-    const a = (i / n) * Math.PI * 2 - Math.PI / 2,
-      cx = Math.cos(a) * 54,
-      cy = Math.sin(a) * 38 - 12,
-      sx = Math.cos(a) * 120,
-      sy = Math.sin(a) * 95 - 12,
-      h = Math.PI * (1.08 + (i * 0.84) / (n - 1)),
-      hx = Math.cos(h) * 26,
-      hy = Math.sin(h) * 13 - 38,
-      m = (m0 + i * step).toFixed(2),
-      px = v => `${v.toFixed(0)}px`;
-    return `<g class="gath" style="--sx:${px(sx)};--sy:${px(sy)};--cx:${px(cx)};--cy:${px(cy)};--d:${(i * 0.12).toFixed(2)}s"><g class="fade" style="--m:${m}s"><g class="sil"><g transform="scale(.72)">${ART[t]()}</g></g></g></g>
-   <g class="light" style="--cx:${px(cx)};--cy:${px(cy - 10)};--hx:${px(hx)};--hy:${px(hy)};--m:${m}s"><circle r="3.2" class="dot"/><g class="hrt"><g transform="scale(.75)">${HEART}</g></g></g>`;
-  }).join('');
+// Page proposée une fois aux parties commencées avant la fiche 26 (allureDue, regles.js) : un chat reste un chat, un
+// chien un chien ; « Choisir » ouvre sa forme, puis sa robe, sans le nom (gardé), « Valider » ; « Plus tard » ne la
+// remontre jamais.
+function pageAllure() {
+  const c = comp(S),
+    A = COMPAGNON.allure,
+    L = SILHOUETTES[c.t],
+    vue = () => ((S.allure = true), save());
   page({
-    title: '',
+    title: A.titre,
+    cls: 'aere',
+    close: false,
     must: true,
-    cls: 'celeb',
-    html: () =>
-      `<p class="celeb-t">${CELEB_TXT}</p><div class="celebox" id="celeb" style="--end:${end.toFixed(2)}s;--fwd:${(end - 1.4).toFixed(2)}s"><svg viewBox="-80 -80 160 120"><g class="fw">${fireworks()}</g>${items}<g class="comp"><circle r="16" cy="-12" class="glow"/>${ART[draft.t]()}</g><text class="bravo" y="30">Bravo !</text></svg></div>`,
-    foot: () => `<button class="btn wide" id="celebOk" hidden>Suivant</button>`,
+    html: () => `${say(A.bulle, c)}<div class="allures n${L.length}">${L.map(([m]) => compagnonSurPre(m, A.apercu[m])).join('')}</div>`,
+    foot: () => `<button class="btn wide" id="choisir">${A.choisir}</button><button class="btn alt wide" id="tard">${A.tard}</button>`,
     bind: () => {
-      $('celeb').onclick = finish;
-      $('celebOk').onclick = () => rulePage(draft, true);
+      $$('#pgBody .fa-pre svg.sur-pre').forEach(cadrerSurPre);
+      $('choisir').onclick = () =>
+        compForme(brouillonCompagnon(c.t, c), {
+          ok: A.valider,
+          fin: d => {
+            changeAllure(S, d.m, d.robe);
+            save();
+            render();
+            home();
+          }
+        });
+      $('tard').onclick = () => (vue(), home());
     }
   });
-  tm = setTimeout(finish, reducedMotion() ? 300 : (end + 0.8) * 1000);
 }
 // Habitudes (fiche 01, temps 2 ; maquettes validées le 3/12) : une carte par catégorie, teintée (t-oeufs…), « J'en mange »
 // (combien par semaine) ou « Plus du tout » ; le détail montre toutes les lignes, les rares sous « Plus rares ». Les
@@ -160,64 +302,73 @@ const enteteHabitude = (c, titre) => `<i class="hab-ico"><svg viewBox="-16 -30 3
 // Une ligne-lien de la carte (« Détailler », « Voir le détail » avec un chevron ; « Revenir à un total » sans).
 const ligneLien = (attr, texte, chevron = true) =>
   `<button type="button" class="hab-lien${chevron ? '' : ' doux'}" ${attr}><span>${texte}</span>${chevron ? '<i aria-hidden="true">›</i>' : ''}</button>`;
-function habitsPage(draft) {
+// Une page par catégorie (fiche 26, maquettes validées le 4/12) : l'avancement (« 1/4 »…), la question du compagnon
+// dans sa bulle, la carte de la catégorie (« J'en mange » et combien, ou « Plus du tout » ; « Détailler »). Puis le nom
+// du premier sanctuaire (fiche 10) et « Créer mon monde » (Retour : les habitudes).
+const avancement = (i, n, titre) =>
+  `<div class="avance" role="progressbar" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${i}" aria-label="${titre} : ${i} sur ${n}"><div class="avance-traits">${Array.from({ length: n }, (_, j) => `<i${j < i ? ' class="on"' : ''}></i>`).join('')}</div><span>${i}/${n}</span></div>`;
+const HABITUDES_TITRE = 'Vos habitudes';
+function habitPage(draft, i = 0) {
+  const c = CATS[i],
+    eats = () => stillEats(S, c.k);
   const p = {
-    title: 'Vos habitudes',
+    title: HABITUDES_TITRE,
+    cls: 'aere',
     close: false,
     html: () =>
-      `<p class="soft">Où en êtes-vous ?</p>${CATS.map(c => {
-        const eats = stillEats(S, c.k);
-        return `<section class="hab t-${c.k}"><h3 class="hab-t">${enteteHabitude(c, c.l)}</h3><div class="hab-c"><div class="hab-choix"><button class="chip" data-eat="${c.k}" aria-pressed="${eats}">J'en mange</button><button class="chip" data-no="${c.k}" aria-pressed="${!eats}">Plus du tout</button></div>${
-          !eats
-            ? ''
-            : S.mode[c.k] === 'd'
-              ? `<p class="hab-det">Détaillé<small>${totalHabitude(c, catTotal(c.k, S.base))}</small></p>${ligneLien(`data-det="${c.k}"`, 'Voir le détail')}${ligneLien(`data-simple="${c.k}"`, 'Revenir à un total', false)}`
-              : stepper(c.k, S.total[c.k], 'Combien ?', frequenceRare(S.total[c.k]) ? c.uu : c.u) +
-                (c.subs.length > 1 ? ligneLien(`data-det="${c.k}"`, 'Détailler') : '')
-        }</div></section>`;
-      }).join('')}`,
+      `${avancement(i + 1, CATS.length, HABITUDES_TITRE)}${say(HABITUDES_Q[c.k], draft)}<section class="hab t-${c.k}"><h3 class="hab-t">${enteteHabitude(c, c.l)}</h3><div class="hab-c"><div class="hab-choix"><button class="chip" data-eat="${c.k}" aria-pressed="${eats()}">J'en mange</button><button class="chip" data-no="${c.k}" aria-pressed="${!eats()}">Plus du tout</button></div>${
+        !eats()
+          ? ''
+          : S.mode[c.k] === 'd'
+            ? `<p class="hab-det">Détaillé<small>${totalHabitude(c, catTotal(c.k, S.base))}</small></p>${ligneLien(`data-det="${c.k}"`, 'Voir le détail')}${ligneLien(`data-simple="${c.k}"`, 'Revenir à un total', false)}`
+            : stepper(c.k, S.total[c.k], 'Combien ?', frequenceRare(S.total[c.k]) ? c.uu : c.u) + (c.subs.length > 1 ? ligneLien(`data-det="${c.k}"`, 'Détailler') : '')
+      }</div></section>`,
     foot: () => `<button class="btn wide" id="go">Suivant</button>`,
     bind: () => {
       bindSteps(p);
       $$('[data-eat]').forEach(
         b =>
           (b.onclick = () => {
-            const k = b.dataset.eat;
-            if (!stillEats(S, k)) setTotal(S, k, catOf(k).def);
+            if (!eats()) setTotal(S, c.k, c.def);
             redraw(p);
           })
       );
       $$('[data-no]').forEach(
         b =>
           (b.onclick = () => {
-            setTotal(S, b.dataset.no, 0);
+            setTotal(S, c.k, 0);
             redraw(p);
           })
       );
-      $$('[data-det]').forEach(b => (b.onclick = () => habitDetail(b.dataset.det)));
+      $$('[data-det]').forEach(b => (b.onclick = () => habitDetail(c.k)));
       $$('[data-simple]').forEach(
         b =>
           (b.onclick = () => {
-            const k = b.dataset.simple;
-            setTotal(S, k, auCran(catTotal(k, S.base), 30));
+            setTotal(S, c.k, auCran(catTotal(c.k, S.base), 30));
             redraw(p);
           })
       );
-      // Le premier sanctuaire reçoit son nom (fiche 10), puis « Créer mon monde » (Retour : les habitudes).
       $('go').onclick = () =>
-        page({
-          ...nomLieu(S.zone.ferme, LIEU.creer, () => {
-            S.onb = true;
-            S.tuto = true;
-            addCompanion(S, draft);
-            save();
-            render();
-            home();
-            guideStart('monde');
-          }, LIEU.intro),
-          must: false,
-          close: false
-        });
+        i + 1 < CATS.length
+          ? habitPage(draft, i + 1)
+          : page({
+              ...nomLieu(
+                S.zone.ferme,
+                LIEU.creer,
+                () => {
+                  S.onb = true;
+                  S.tuto = true;
+                  addCompanion(S, draft);
+                  save();
+                  render();
+                  home();
+                  guideStart('monde');
+                },
+                LIEU.intro
+              ),
+              must: false,
+              close: false
+            });
     }
   };
   page(p);

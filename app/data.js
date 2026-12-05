@@ -886,7 +886,14 @@ const COEURS = { perte: 6 };
 // Espèces du jeu dont le nom n'est pas celui d'un membre dessiné (dessin.js, FAMILLES) : leur membre par défaut. Le
 // cochon est la truie, le mouton le bélier ; l'espèce « Colin » du jeu est le merlu, le colin du commerce (décision du
 // 26/11 ; le lieu noir est l'espèce Lieu).
-const ALIAS = { cochon: 'truie', mouton: 'belier', colin: 'merlu' };
+// Le chat et le chien d'une partie commencée avant la fiche 26 dessinent le chat à poil court et le chien moyen.
+const ALIAS = { cochon: 'truie', mouton: 'belier', colin: 'merlu', chat: 'chatCourt', chien: 'chienTombant' };
+// Silhouettes du compagnon (fiche 26) : [dessin (dessin.js, FAMILLES), nom affiché], dans l'ordre de leur page ; elles
+// portent toutes les robes de leur espèce (ROBES.chat, ROBES.chien). Celle d'office : ALIAS.
+const SILHOUETTES = {
+  chat: [['chatCourt', 'Poil court'], ['chatLong', 'Poil long']],
+  chien: [['chienPetit', 'Petit'], ['chienTombant', 'Moyen'], ['chienBerger', 'Grand']]
+};
 // Nom de chaque membre dessiné (dessin.js, FAMILLES), avec son article : le nom affiché est celui du membre dessiné
 // (« C'est une truie ! » ; fiche de l'animal : « Truie · Large White », avec le nom de la robe). Le tirage du membre :
 // fiche 01, temps 2 (une espèce du jeu dessine aujourd'hui un seul membre : ALIAS).
@@ -917,6 +924,7 @@ const NOM_MEMBRE = {
   renard: 'un gentil renard', oiseau: 'un oiseau', abeille: 'une abeille', tortue: 'une tortue de mer', hippo: 'un hippocampe',
   etoile: 'une étoile de mer', chat: 'un chat', chien: 'un chien'
 };
+Object.entries(SILHOUETTES).forEach(([e, L]) => L.forEach(([m]) => (NOM_MEMBRE[m] = NOM_MEMBRE[e])));
 
 /* ================= progression v3 (fiche 01, temps 1) ================= */
 // Règle des repas évités (règles §2, sim/sim5.py et sim6.py). Unité : le repas, 2 par jour, 14 par semaine.
@@ -1105,8 +1113,39 @@ const ROBES = {
   tortue: [{ n: 'Verte', b: '#9fd1a8', l: '#5f9a6c', sp: '#6fae7f' }],
   hippo: [{ n: 'Doré', b: '#ffbd6a', l: '#d08a3a', sp: '#f6a24a' }],
   etoile: [{ n: 'Corail', b: '#ff9a6a', l: '#d9683c', sp: '#fff2e0' }],
-  chat: [{ n: 'Roux tigré', b: '#f4a85e', l: '#c4783a', sp: '#d9823a', pat: 'tigre', head: 'tigre', head2: 'masque', pat2: 'plastron', sp2: '#fffaf3', ear: '#f4a85e', chaussette: '#fffaf3' }],
-  chien: [{ n: 'Fauve', b: '#e3b17f', l: '#a8744a', ear: '#a86c3c', sp2: '#fffaf3', pat: 'plastron', head: 'masque', chaussette: '#fffaf3' }]
+  // Robes du compagnon (fiche 26, planches validées le 3/12 : docs/style/compagnons.html) : les mêmes pour toutes les
+  // silhouettes d'une espèce (SILHOUETTES) ; des couleurs et des motifs, jamais une forme ; toutes gratuites. La première :
+  // celle des parties commencées avant (Roux tigré, Sable).
+  chat: [
+    { n: 'Roux tigré', b: '#f4a85e', l: '#c4783a', sp: '#d9823a', pat: 'tigre', head: 'tigre', head2: 'masque', pat2: 'plastron', sp2: '#fffaf3', ear: '#f4a85e', chaussette: '#fffaf3' },
+    { n: 'Tigré brun', b: '#b98b5e', l: '#7d5a3a', sp: '#6b4a30', pat: 'tigre', head: 'tigre', head2: 'masque', pat2: 'plastron', sp2: '#fff3e2', ear: '#b98b5e', chaussette: '#fff3e2' },
+    { n: 'Tigré gris', b: '#a9a39b', l: '#6f675e', sp: '#5c544c', pat: 'tigre', head: 'tigre', head2: 'masque', pat2: 'plastron', sp2: '#f7f2ea', ear: '#a9a39b', chaussette: '#f7f2ea' },
+    { n: 'Noir', b: '#3a3438', l: '#221e21', ear: '#3a3438', earIn: '#7a5a63', nez: '#6a5a60', sp2: '#4a4347', dark: true },
+    { n: 'Blanc', b: '#fffdf8', l: '#c7b9aa', ear: '#fffdf8', sp2: '#fffdf8' },
+    { n: 'Gris bleu', b: '#a7b1bd', l: '#77828f', ear: '#a7b1bd', earIn: '#c9a9b2', nez: '#8b95a3', sp2: '#c4ccd5' },
+    { n: 'Crème', b: '#f6e3c4', l: '#c9a97e', sp: '#ecce9f', pat: 'tigre', head: 'tigre', sp2: '#fff6e6', ear: '#f6e3c4' },
+    { n: 'Noir et blanc', b: '#fffdf8', l: '#b8aba0', sp: '#3a3438', sp2: '#fffdf8', pat: 'grandes', head: 'noire', ear: '#3a3438', queueC: '#3a3438', patteLoin: '#f1ebe3' },
+    { n: 'Tricolore', b: '#fffdf8', l: '#c0a690', sp: '#f0a35a', sp3: '#3a3438', sp2: '#fffdf8', pat: 'calico', head: 'tache', ear: '#f0a35a', queueC: '#f0a35a' },
+    { n: 'Écaille de tortue', b: '#3f3236', l: '#241b1e', sp: '#d98a45', sp3: '#9a5a32', sp2: '#4e3f43', pat: 'ecaille', head: 'ecaille', ear: '#3f3236', earIn: '#8a5a52', queueC: '#4a3a3e', nez: '#7a5a50', dark: true },
+    { n: 'Siamois', b: '#f3e6d3', l: '#b39b80', pt: '#5f4537', ear: '#5f4537', earIn: '#8a6a58', head: 'points', queueC: '#5f4537', chaussette: '#6e5242', nez: '#7a5a4a', sp2: '#fbf3e8' }
+  ],
+  chien: [
+    { n: 'Sable', b: '#e3b17f', l: '#a8744a', ear: '#a86c3c', sp2: '#fffaf3', pat: 'plastron', head: 'masque', chaussette: '#fffaf3' },
+    { n: 'Doré', b: '#e2a65a', l: '#a26c30', ear: '#cf8c3f', sp2: '#fff0d6', pat: 'plastron', head: 'masque', plumes: '#eebc78' },
+    { n: 'Crème', b: '#f5e2c4', l: '#c4a47c', ear: '#ecd2ab', sp2: '#fff8ec', pat: 'plastron', head: 'masque' },
+    { n: 'Chocolat', b: '#8a5a3c', l: '#5a3824', ear: '#76492f', earTip: '#76492f', sp2: '#e3c3a3', pat: 'plastron', head: 'masque', earIn: '#c98b7f', dark: true },
+    { n: 'Noir', b: '#3a3438', l: '#221e21', ear: '#2c272a', earTip: '#2c272a', sp2: '#4d4549', head: 'masque', earIn: '#7a5a63', dark: true },
+    { n: 'Blanc', b: '#fffdf8', l: '#c7b9aa', ear: '#fffdf8', sp2: '#f6efe6' },
+    { n: 'Noir et feu', b: '#3a3438', l: '#221e21', sp2: '#d99a5b', pat: 'plastron', head: 'masque', head2: 'sourcils', chaussette: '#d99a5b', ear: '#3a3438', earTip: '#3a3438', earIn: '#8a5a52', bout: '#d99a5b', dark: true },
+    { n: 'Noir et blanc', b: '#2f2a2d', l: '#1d191b', sp2: '#fffdf8', pat: 'plastron', head: 'masque', head2: 'listeB', ear: '#2f2a2d', earTip: '#2f2a2d', earIn: '#6b4a52', chaussette: '#fffdf8', bout: '#fffdf8', dark: true },
+    { n: 'Blanc taché', b: '#fffdf8', l: '#b9a796', sp: '#c9874a', sp2: '#fffdf8', pat: 'taches', head: 'tache', ear: '#c9874a', earTip: '#c9874a' },
+    { n: 'Caille', b: '#fffdf8', l: '#b4a596', sp: '#3a3438', sp2: '#f1e8de', head: 'tache', pat: 'grandes', ear: '#3a3438', earTip: '#3a3438', earIn: '#c98b8f' },
+    { n: 'Tricolore', b: '#d9a066', l: '#9c6a3a', sp3: '#3a3438', pat: 'selle', pat2: 'plastron', sp2: '#fffdf8', head: 'masque', head2: 'listeB', chaussette: '#fffdf8', ear: '#c48a4f', earTip: '#c48a4f', bout: '#fffdf8' },
+    { n: 'Bleu merle', b: '#b8bfc8', l: '#6f7782', sp: '#3b3e46', sp2: '#fffdf8', pat: 'taches', pat2: 'plastron', head: 'tache', head2: 'listeB', ear: '#3b3e46', earTip: '#3b3e46', chaussette: '#fffdf8', bout: '#3b3e46' },
+    { n: 'Rouge merle', b: '#e6c8ad', l: '#a77a58', sp: '#a8603c', sp2: '#fffdf8', pat: 'taches', pat2: 'plastron', head: 'tache', head2: 'listeB', ear: '#a8603c', earTip: '#a8603c', chaussette: '#fffdf8', bout: '#a8603c' },
+    { n: 'Fauve et blanc', b: '#d79a5c', l: '#9a6634', sp2: '#fffdf8', pat: 'plastron', head: 'masque', head2: 'listeB', chaussette: '#fffdf8', ear: '#c4864a', earTip: '#c4864a', bout: '#fffdf8' },
+    { n: 'Gris', b: '#a5a8ae', l: '#6c7076', sp2: '#eceef0', pat: 'plastron', head: 'masque', ear: '#8d9197', earTip: '#8d9197', chaussette: '#eceef0', bout: '#eceef0' }
+  ]
 };
 /* ================= collection (fiche 01, temps 2 ; specs/01) ================= */
 // Membres de chaque espèce de la collection, dans l'ordre de ses vignettes : femelle, mâle, petit ; adulte, bébé en mer
@@ -1438,7 +1477,7 @@ const RETOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.28';
+const VERSION = '0.29';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 const SANS_COMPTE = 'Sans compte, sans e-mail';
@@ -1535,10 +1574,38 @@ const AIDE = [
   'Votre monde ne recule jamais.',
   VIE_PRIVEE.phrase
 ];
-// Choix du compagnon (règles §5) : textes validés, puis la célébration (silhouettes qui se fondent en lui).
-const COMP_INTRO = ['Choisissez votre compagnon.', "C'est lui qui vous guidera dans votre aventure végétale."];
-// Pendant la célébration (les animaux se rassemblent autour du compagnon).
-const CELEB_TXT = 'À lui seul, il représente tous les animaux que vos choix ont déjà aidés.';
+// Choix du compagnon (règles §5 ; fiche 26, maquettes validées le 4/12) : il parle dès la première page, dans sa bulle ;
+// « Félicitations ! » : ses phrases l'une après l'autre ({n} : son nom), les animaux (CELEB) qui viennent autour de lui
+// et deviennent une couronne de cœurs pendant la 4e (couronne) ; page proposée une fois aux parties commencées avant.
+const COMPAGNON = {
+  titre: 'Votre compagnon',
+  espece: 'Il vous faut un compagnon ! Lequel de nous deux ?',
+  forme: 'Quelle forme allez-vous me donner ?',
+  robe: 'Et quelle robe pour moi ?',
+  nom: "Comment allez-vous m'appeler ?",
+  bravo: 'Félicitations !',
+  phrases: [
+    'Wahou ! Je suis donc {n} !',
+    "Quel bonheur que vous m'ayez choisi !",
+    'Nous allons faire un grand chemin ensemble.',
+    'Moi, je représente déjà tous les animaux que vos choix 100\u00a0% végétaux ont aidés.',
+    "Et je sais que nous allons en aider beaucoup d'autres à partir d'aujourd'hui.",
+    'Je vous montre comment ?'
+  ],
+  allonsY: 'Allons-y !',
+  // Temps de « Félicitations ! » (s) : il arrive, réagit comme à une caresse, sa bulle, chaque phrase, la couronne (les
+  // animaux viennent autour de lui), sa dernière réaction et « Allons-y ! » (fin).
+  temps: { arrive: 0.2, reagit: 0.9, bulle: 1.7, phrases: [1.9, 3.3, 4.7, 6.1, 10.2, 11.8], couronne: 6.3, fin: 13 },
+  // « Du nouveau ! » : chaque silhouette de son espèce montrée dans une robe (indice dans ROBES.chat ou ROBES.chien).
+  allure: {
+    titre: 'Du nouveau !',
+    bulle: 'Envie de me choisir une nouvelle allure ? Je garde mon nom et nos souvenirs.',
+    choisir: 'Choisir',
+    tard: 'Plus tard',
+    valider: 'Valider',
+    apercu: { chatCourt: 2, chatLong: 8, chienPetit: 6, chienTombant: 1, chienBerger: 11 }
+  }
+};
 const CELEB = ['poule', 'cochon', 'vache', 'mouton', 'saumon', 'crevette'];
 // Tutoriels (règles §6 ; une seule mécanique, tutoriel.js) : étapes { t: texte du compagnon, hl: élément mis en lumière
 // (clé de HIGHLIGHT),
@@ -1571,14 +1638,22 @@ const MISSIONS = {
   feed: ['Et si on offrait un petit plaisir à {n} ?', "J'ai un petit creux…"],
   decor: ['Et si on ajoutait un décor ?']
 };
-// La règle en un écran (textes validés, règles §5) : un titre et 3 consignes avec leur icône (clé de ruleIcon,
-// ecran-accueil.js), dans la bulle du compagnon.
+// La règle en un écran (textes validés, règles §5 ; à la première personne, fiche 26) : une introduction, un titre et
+// 3 consignes avec leur icône (clé de ruleIcon, ecran-accueil.js), dans la bulle du compagnon.
+const REGLE_INTRO = 'Voici comment ça marche !';
 const REGLE_TITRE = 'Chacun de vos choix végétaux devient visible et célébré !';
 const REGLE = [
-  ['soir', 'Chaque soir, racontez-moi votre journée. Même les jours moins végétaux, votre visite est récompensée.'],
-  ['patte', "Chaque repas végétal vous rapproche du sauvetage d'un animal."],
-  ['maison', 'Ensemble, on lui offre un refuge où il sera heureux.']
+  ['soir', 'Chaque soir, venez me raconter votre journée. Même les jours moins végétaux, votre visite est récompensée.'],
+  ['patte', "Chaque repas végétal nous rapproche du sauvetage d'un animal."],
+  ['maison', 'Ensemble, nous lui offrons un refuge où il sera heureux.']
 ];
+// Habitudes, une page par catégorie (fiche 26, maquettes validées le 4/12) : la question du compagnon dans sa bulle.
+const HABITUDES_Q = {
+  oeufs: 'Parlez-moi de vos habitudes ! Les œufs, pour commencer ?',
+  laitiers: "Et qu'en est-il des produits laitiers ?",
+  viande: 'Et pour les produits carnés ?',
+  poisson: 'Pour terminer, le poisson et les fruits de mer ?'
+};
 // Rattrapage de la veille (textes du 24/11) : titre et bulle de la page, bouton pour ne pas le faire, bulle d'après.
 const VEILLE = {
   titre: 'Enregistrer hier',

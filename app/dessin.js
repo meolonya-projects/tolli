@@ -133,7 +133,21 @@ const MOTIF = {
   },
   // Cochon Fleuri : fleurs, volutes et petits points bleus peints, double filet sous le ventre.
   faience: (cx, cy, rx) =>
-    corpsK(cx, cy, rx, fleurL(-8, -3, 3.6, '#3f6fb5', '#f6c443') + fleurL(2, 3, 2.4, '#3f6fb5', '#fffaf3') + volute(-14, 4, 2.6, '#3f6fb5', 1) + volute(-3, -8, 2.2, '#3f6fb5', 1) + volute(4, -5, 1.8, '#6e96cf', 0.9) + points([[-12, -6], [-4, 5], [-15, -1], [5, 8]], 0.8, '#3f6fb5') + `<path d="M-18 8.6Q0 5.2 18 8.6" stroke="#3f6fb5" stroke-width="1.3" fill="none"/><path d="M-18 10.4Q0 7 18 10.4" stroke="#6e96cf" stroke-width=".7" fill="none"/>`)
+    corpsK(cx, cy, rx, fleurL(-8, -3, 3.6, '#3f6fb5', '#f6c443') + fleurL(2, 3, 2.4, '#3f6fb5', '#fffaf3') + volute(-14, 4, 2.6, '#3f6fb5', 1) + volute(-3, -8, 2.2, '#3f6fb5', 1) + volute(4, -5, 1.8, '#6e96cf', 0.9) + points([[-12, -6], [-4, 5], [-15, -1], [5, 8]], 0.8, '#3f6fb5') + `<path d="M-18 8.6Q0 5.2 18 8.6" stroke="#3f6fb5" stroke-width="1.3" fill="none"/><path d="M-18 10.4Q0 7 18 10.4" stroke="#6e96cf" stroke-width=".7" fill="none"/>`),
+  // Compagnon (fiche 26) : tricolore, deux couleurs de taches (r.sp, r.sp3) ; selle sombre sur le dos (r.sp3) ; écaille
+  // de tortue, marbrures rousses et brunes sur fond sombre.
+  calico: (cx, cy, rx, ry, r) =>
+    corpsK(cx, cy, rx, `<path d="M-16 -9q6-6 11-2 2 6-4 9-7 1-7-7z" fill="${r.sp}"/><path d="M2 -12q7-2 10 4-2 5-8 4-4-2-2-8z" fill="${r.sp3}"/><path d="M-8 -3q5-3 8 1-1 5-5 5-4-1-3-6z" fill="${r.sp3}"/><path d="M6 2q6-2 8 3-2 5-6 4-3-2-2-7z" fill="${r.sp}"/>`),
+  selle: (cx, cy, rx, ry, r) => `${ell(cx - rx * 0.12, cy - ry * 0.72, rx * 0.78, ry * 0.62)} fill="${r.sp3}"/>`,
+  ecaille: (cx, cy, rx, ry, r) =>
+    corpsK(
+      cx,
+      cy,
+      rx,
+      [[-13, -6, 4, r.sp], [-6, -9, 3, r.sp3], [1, -5, 4.2, r.sp], [8, -9, 3, r.sp3], [-9, 2, 3.4, r.sp3], [4, 3, 3.6, r.sp], [11, -2, 2.6, r.sp], [-2, 6, 2.4, r.sp]]
+        .map(([x, y, k, c]) => `<path d="M${x - k} ${y}q${k * 0.4} ${-k} ${k} ${-k * 0.9}t${k} ${k * 0.8}q-${k * 0.3} ${k} -${k} ${k}t-${k} -${k * 0.9}z" fill="${c}"/>`)
+        .join('')
+    )
 };
 const VISAGE = {
   tache: (hx, hy, hr, ey, r) => `<path d="M${r2(hx - hr)} ${r2(hy - 6)}q3-9 10-7 3 5-1 10-6 3-9-3z" fill="${r.sp}"/>`,
@@ -151,7 +165,13 @@ const VISAGE = {
   // Rayures du chat sur le front.
   tigre: (hx, hy, hr, ey, r) => [-3, 0, 3].map(d => `<path d="M${r2(hx + d)} ${r2(hy - hr)}v${r2(hr * 0.42)}" stroke="${r.sp}" stroke-width="1.6" stroke-linecap="round"/>`).join(''),
   // Petite fleur bleue sur le front (cochon Fleuri).
-  fleurFaience: (hx, hy, hr) => fleurL(hx + 5, hy - hr * 0.62, 2.2, '#3f6fb5', '#f6c443')
+  fleurFaience: (hx, hy, hr) => fleurL(hx + 5, hy - hr * 0.62, 2.2, '#3f6fb5', '#f6c443'),
+  // Compagnon (fiche 26) : bande claire sur le chanfrein (r.sp2) ; masque sombre des « points » du siamois (r.pt) ;
+  // sourcils feu (r.sp2) ; visage partagé en deux de l'écaille de tortue.
+  listeB: (hx, hy, hr, ey, r) => `<path d="M${r2(hx - 1.6)} ${r2(hy - hr)}h3.2l1.6 ${r2(hr * 0.8)}h-6.4z" fill="${r.sp2}"/>`,
+  points: (hx, hy, hr, ey, r) => `${ell(hx, hy + 4.4, hr * 0.62, hr * 0.5)} fill="${r.pt}" opacity=".28"/>${ell(hx, hy + 5.4, hr * 0.42, hr * 0.36)} fill="${r.pt}" opacity=".8"/>`,
+  sourcils: (hx, hy, hr, ey, r) => [-1, 1].map(s => `${ell(hx + s * 5.2 * (hr / 13), ey - 4.8, 1.7, 1.2)} fill="${r.sp2}"/>`).join(''),
+  ecaille: (hx, hy, hr, ey, r) => `<path d="M${r2(hx - hr)} ${r2(hy - hr)}H${r2(hx - 0.4)}V${r2(hy + hr)}H${r2(hx - hr)}z" fill="${r.sp}"/>${ell(hx + 6, hy - hr * 0.6, 3, 2)} fill="${r.sp3}"/>`
 };
 
 /* ---------- base quadrupède (préréglages vache et cochon) ---------- */
@@ -186,14 +206,37 @@ const OREILLES = {
     paire(hx, `<path d="M${r2(hx + 4)} ${r2(hy - 10.5)}Q${r2(hx + 9)} ${r2(hy - 17)} ${r2(hx + 14)} ${r2(hy - 16)}Q${r2(hx + 13.5)} ${r2(hy - 10)} ${r2(hx + 11)} ${r2(hy - 6)}Z" fill="${r.ear || r.b}" ${S}/><path d="M${r2(hx + 6.5)} ${r2(hy - 10.5)}Q${r2(hx + 9.5)} ${r2(hy - 14)} ${r2(hx + 12.2)} ${r2(hy - 14)}Q${r2(hx + 12)} ${r2(hy - 10.5)} ${r2(hx + 10.5)} ${r2(hy - 8)}Z" fill="#f4a9ae" opacity=".7"/>`),
     ''
   ],
-  // Chat, renard (plus grandes, dos sombre), cheval : droites et pointues.
+  // Chat, renard (plus grandes, dos sombre), cheval : droites et pointues ; petits plumets au bout pour le chat à poil
+  // long (F.plumets).
   pointues: (hx, hy, hr, r, S, F) => {
-    const g = F.oreille || 1;
+    const g = F.oreille || 1,
+      x = hx + 6 + 4 * g,
+      y = hy - hr - 8 * g;
     return [
-      paire(hx, `<path d="M${r2(hx + 3)} ${r2(hy - hr * 0.8)}L${r2(hx + 6 + 4 * g)} ${r2(hy - hr - 8 * g)}L${r2(hx + hr * 0.95)} ${r2(hy - hr * 0.35)}Z" fill="${r.ear || r.b}" ${S}/><path d="M${r2(hx + 5)} ${r2(hy - hr * 0.78)}L${r2(hx + 6.4 + 3.6 * g)} ${r2(hy - hr - 5.6 * g)}L${r2(hx + hr * 0.82)} ${r2(hy - hr * 0.45)}Z" fill="${r.earIn || '#f4b1b4'}" opacity=".8"/>`),
+      paire(
+        hx,
+        `<path d="M${r2(hx + 3)} ${r2(hy - hr * 0.8)}L${r2(x)} ${r2(y)}L${r2(hx + hr * 0.95)} ${r2(hy - hr * 0.35)}Z" fill="${r.ear || r.b}" ${S}/><path d="M${r2(hx + 5)} ${r2(hy - hr * 0.78)}L${r2(hx + 6.4 + 3.6 * g)} ${r2(hy - hr - 5.6 * g)}L${r2(hx + hr * 0.82)} ${r2(hy - hr * 0.45)}Z" fill="${r.earIn || '#f4b1b4'}" opacity=".8"/>` +
+          (F.plumets ? `<path d="M${r2(x)} ${r2(y + 0.6)}l-.3-2M${r2(x)} ${r2(y + 0.6)}l.9-1.8M${r2(x)} ${r2(y + 0.6)}l1.6-1" stroke="${r.l}" stroke-width="1" stroke-linecap="round"/>` : '')
+      ),
       ''
     ];
   },
+  // Grand chien : mi-dressées, le bout replié vers l'avant.
+  semi: (hx, hy, hr, r, S) => [
+    paire(
+      hx,
+      `<path d="M${r2(hx + 3)} ${r2(hy - hr * 0.8)}L${r2(hx + 8.6)} ${r2(hy - hr - 4.6)}L${r2(hx + hr * 0.95)} ${r2(hy - hr * 0.35)}Z" fill="${r.ear || r.b}" ${S}/><path d="M${r2(hx + 5)} ${r2(hy - hr * 0.78)}L${r2(hx + 8.4)} ${r2(hy - hr - 2.4)}L${r2(hx + hr * 0.82)} ${r2(hy - hr * 0.45)}Z" fill="${r.earIn || '#f4b1b4'}" opacity=".7"/><path d="M${r2(hx + 6.4)} ${r2(hy - hr - 2.2)}L${r2(hx + 8.6)} ${r2(hy - hr - 4.6)}L${r2(hx + 12.6)} ${r2(hy - hr - 0.6)}Q${r2(hx + 10.2)} ${r2(hy - hr + 0.6)} ${r2(hx + 6.4)} ${r2(hy - hr - 2.2)}Z" fill="${r.earTip || r.ear || r.b}" ${S}/>`
+    ),
+    ''
+  ],
+  // Petit chien : grandes oreilles droites, larges, au bout arrondi, un peu écartées.
+  chauve: (hx, hy, hr, r, S) => [
+    paire(
+      hx,
+      `<path d="M${r2(hx + 2.4)} ${r2(hy - hr * 0.78)}Q${r2(hx + 4)} ${r2(hy - hr - 9.5)} ${r2(hx + hr * 0.9)} ${r2(hy - hr - 8)}Q${r2(hx + hr * 1.3)} ${r2(hy - hr - 6.5)} ${r2(hx + hr * 0.96)} ${r2(hy - hr * 0.25)}Z" fill="${r.ear || r.b}" ${S}/><path d="M${r2(hx + 4.6)} ${r2(hy - hr * 0.76)}Q${r2(hx + 5.6)} ${r2(hy - hr - 6.6)} ${r2(hx + hr * 0.86)} ${r2(hy - hr - 5.4)}Q${r2(hx + hr * 1.1)} ${r2(hy - hr - 4)} ${r2(hx + hr * 0.84)} ${r2(hy - hr * 0.42)}Z" fill="${r.earIn || '#f4b1b4'}" opacity=".75"/>`
+    ),
+    ''
+  ],
   // Chien : oreilles tombantes, devant la tête.
   tombantes: (hx, hy, hr, r, S) => [
     '',
@@ -271,6 +314,11 @@ const MECHE = {
   // Petite touffe du chat et du chien.
   poil: (hx, hy, hr, ry, r) => `<path d="M${r2(hx - 2)} ${r2(hy - ry + 0.4)}l1-2.6 1 1.6 1.2-2.2.8 2.6" fill="none" stroke="${r.l}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>`
 };
+// Queue du compagnon : un trait épais (le contour), un trait intérieur (r.queueC, sinon le pelage) ; rayures d'une robe
+// tigrée en pointillé sur le trait intérieur (même tracé, même largeur) : elles restent toujours dans la queue.
+const queueTrait = (d, r, w1, w2) =>
+  `<path d="${d}" fill="none" stroke="${r.l}" stroke-width="${w1}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${r.queueC || r.b}" stroke-width="${w2}" stroke-linecap="round" stroke-linejoin="round"/>` +
+  (r.pat === 'tigre' && !r.queueC ? `<path d="${d}" fill="none" stroke="${r.sp}" stroke-width="${w2}" stroke-dasharray="1.5 3.6" stroke-dashoffset="-2.4" stroke-linecap="butt"/>` : '');
 // Queue (cx, cy : centre du corps ; rx, ry : sa taille).
 const QUEUE = {
   vache: (cx, cy, rx, ry, r) => `<path d="M${r2(cx - rx + 2)} ${r2(cy - 1)}q-6 1-5 8" fill="none" stroke="${r.l}" stroke-width="1.7" stroke-linecap="round"/>${ell(cx - rx - 3, cy + 8, 2.1, 2.6)} fill="${r.tail || r.l}"/>`,
@@ -282,9 +330,28 @@ const QUEUE = {
   // Crins : longue queue (cheval) ; touffe au bout (âne).
   cheval: (cx, cy, rx, ry, r, S) => `<path d="M${r2(cx - rx + 2)} ${r2(cy - 3)}q-7 0-8 6-1 6 1 10 1-5 3-7 2 3 3 6 0-6 1-9z" fill="${r.crin}" ${S}/>`,
   pompon: (cx, cy, rx, ry, r, S) => `${fuzzy(cx - rx, cy - 1, 3.6, 3.6, 9, 0.6)} fill="${r.queue || '#fffaf3'}" ${S}/>`,
-  // Chat : longue queue relevée (rayée pour le tigré).
-  chat: (cx, cy, rx, ry, r) => `<path d="M${r2(cx - rx + 2)} ${r2(cy)}q-9-2-8-12q.4-4 3-5" fill="none" stroke="${r.l}" stroke-width="5.4" stroke-linecap="round"/><path d="M${r2(cx - rx + 2)} ${r2(cy)}q-9-2-8-12q.4-4 3-5" fill="none" stroke="${r.b}" stroke-width="3.6" stroke-linecap="round"/>${r.sp ? `<path d="M${r2(cx - rx - 4.6)} ${r2(cy - 3.4)}l2.4-1M${r2(cx - rx - 5.8)} ${r2(cy - 8)}l2.6.2" stroke="${r.sp}" stroke-width="1.5" stroke-linecap="round"/>` : ''}`,
-  chien: (cx, cy, rx, ry, r) => `<path d="M${r2(cx - rx + 2)} ${r2(cy - 2)}q-6-2-6-9" fill="none" stroke="${r.l}" stroke-width="4.4" stroke-linecap="round"/><path d="M${r2(cx - rx + 2)} ${r2(cy - 2)}q-6-2-6-9" fill="none" stroke="${r.b}" stroke-width="2.8" stroke-linecap="round"/>`,
+  // Compagnon (fiche 26) : chat à poil court, queue relevée ; à poil long, grosse queue en panache ; petit chien, queue
+  // fine en faucille ; chien moyen, queue relevée (frangée : r.plumes) ; grand chien, touffue, portée bas, le bout clair.
+  chatC: (cx, cy, rx, ry, r) => queueTrait(`M${r2(cx - rx + 2)} ${r2(cy)}q-9-2-8-12q.4-4 3-5`, r, 5.4, 3.6),
+  panache: (cx, cy, rx, ry, r) => {
+    const x = cx - rx + 3;
+    return (
+      queueTrait(`M${r2(x)} ${r2(cy)}q-8-2-7-12q.4-4 3.6-5.4`, r, 10.4, 8.6) +
+      [[-5.6, -2], [-8, -7], [-7.6, -12.6], [-4.4, -16.8]].map(([dx, dy]) => `<path d="M${r2(x + dx)} ${r2(cy + dy)}l-2.2 -.6" stroke="${r.l}" stroke-width=".9" stroke-linecap="round" opacity=".7"/>`).join('')
+    );
+  },
+  faucille: (cx, cy, rx, ry, r) => queueTrait(`M${r2(cx - rx + 2)} ${r2(cy - 2)}q-5-1-5-6q.4-3 3-3`, r, 4.2, 2.6),
+  chienC: (cx, cy, rx, ry, r) => {
+    const x = cx - rx + 2,
+      y = cy - 2;
+    return (r.plumes ? queueTrait(`M${r2(x - 0.6)} ${r2(y + 1.2)}q-6.4-2-6.8-9`, Object.assign({}, r, { queueC: r.plumes }), 7.8, 6.2) : '') + queueTrait(`M${r2(x)} ${r2(y)}q-6-2-6-9`, r, 4.4, 2.8);
+  },
+  berger: (cx, cy, rx, ry, r) => {
+    const x = cx - rx + 2;
+    // Queue qui part près du sol (couché) : elle se pose par terre et s'enroule vers l'avant.
+    if (cy > -8) return queueTrait(`M${r2(x + 2)} ${r2(cy)}q-5 3-1 4.2q4 .4 7.6-.6`, r, 8, 6.2) + (r.bout ? `${ell(x + 8.6, cy + 3.4, 2.6, 2.2)} fill="${r.bout}"/>` : '');
+    return queueTrait(`M${r2(x)} ${r2(cy - 1)}q-6 1-7.6 8.4q-.4 2.6 .8 4`, r, 8.4, 6.6) + (r.bout ? `${ell(x - 7, cy + 10.4, 3, 2.6)} fill="${r.bout}"/>` : '');
+  },
   // Renard : grosse queue touffue au bout blanc.
   renard: (cx, cy, rx, ry, r, S) => {
     const id = 'cl' + ++nClip,
@@ -306,8 +373,9 @@ function patte(F, r, x, top, bot = 0) {
   return h;
 }
 // Corps d'un quadrupède (laine ondulée pour le mouton), ses motifs et la lumière douce sous le ventre.
+// Poil long (chat à poil long) : contour doux et ondulé, moins frisé que la laine.
 function corpsQ(F, r, cx, cy, rx, ry, rot) {
-  const sh = F.laine ? fuzzy(cx, cy, rx, ry, 26, 1.1) : ell(cx, cy, rx, ry),
+  const sh = F.laine ? fuzzy(cx, cy, rx, ry, 26, 1.1) : F.poil ? fuzzy(cx, cy, rx, ry, 16, 0.95) : ell(cx, cy, rx, ry),
     m = (r.pat ? MOTIF[r.pat](cx, cy, rx, ry, r) : '') + (r.pat2 ? MOTIF[r.pat2](cx, cy, rx, ry, r) : '') + `${ell(cx, cy + ry * 0.75, rx * 0.7, ry * 0.35)} fill="#fff" opacity=".18"/>`,
     h = rempli(sh, F.laine ? r.laine : r.b, m, r.l);
   return rot ? `<g transform="rotate(${rot} ${r2(cx)} ${r2(cy)})">${h}</g>` : h;
@@ -340,15 +408,20 @@ function teteQ(F, r, hx, hy, yk, smile, M) {
   h += joues([hx - 9.6 * f, hx + 9.6 * f], ey + 4, dark);
   return h;
 }
-// Scaphandre du compagnon dans le lagon : une bulle de verre autour de la tête, son reflet et son col.
+// Scaphandre du compagnon dans le lagon : une bulle de verre autour de la tête, son reflet et son col ; sa taille selon la
+// silhouette (F.casqueK : les grandes oreilles y tiennent).
 const casque = (x, y, hr) => {
   const r = hr * 1.32;
   return `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" fill="#cdeffd" fill-opacity=".35" stroke="#eefaff" stroke-width="1.6"/><path d="M${r2(x - r * 0.6)} ${r2(y - r * 0.35)}a${r2(r * 0.7)} ${r2(r * 0.7)} 0 0 1 ${r2(r * 0.55)} ${r2(-r * 0.45)}" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".9"/><rect x="${r2(x - r * 0.7)}" y="${r2(y + r * 0.78)}" width="${r2(r * 1.4)}" height="3.4" rx="1.7" fill="#9aa6ad"/>`;
 };
+const casqueDe = (F, M, hx, hy) => (M.casque ? casque(hx, hy, F.hr * (F.casqueK || 1)) : '');
 // Un quadrupède dans une pose. M : ce qui distingue le membre de la famille (cornes, barbe, défenses…) et l'option casque.
 // Poses de tous : debout, sourit, couche, geste (broute, fouille ou renifle). Poses des mascottes en plus : assis, boule, etire,
 // joue, saute, beau.
 function quad(F, r, pose, M) {
+  // Le compagnon assis et qui s'étire : ses poses à lui (fiche 26).
+  if (F.compagnon && pose === 'assis') return assisC(F, r, M);
+  if (F.compagnon && pose === 'etire') return etireC(F, r, M);
   // Un petit : corps et pattes plus courts, la tête garde sa taille (elle paraît plus grande une fois réduit).
   if (M.petit) F = Object.assign({}, F, { corps: [F.corps[0] * 0.8, F.corps[1] * 0.82], patte: F.patte * 0.9 });
   // Un mâle peut avoir une tête plus large (M.tete).
@@ -367,7 +440,7 @@ function quad(F, r, pose, M) {
     yk = 'ouvert',
     smile = false,
     dos = [cx - 2, cy - ry];
-  const tete = () => criniere(F, r, hx, hy, cx, cy, ry) + teteQ(F, r, hx, hy, M.yeux || yk, smile, M) + accroche('tete', hx, hy - F.hr * 0.93) + accroche('cou', hx - F.hr * 0.35, hy + F.hr * 0.85) + (M.casque ? casque(hx, hy, F.hr) : '');
+  const tete = () => criniere(F, r, hx, hy, cx, cy, ry) + teteQ(F, r, hx, hy, M.yeux || yk, smile, M) + accroche('tete', hx, hy - F.hr * 0.93) + accroche('cou', hx - F.hr * 0.35, hy + F.hr * 0.85) + casqueDe(F, M, hx, hy);
   // Ce qui distingue le mâle et la femelle, sur le corps : garrot musclé et cou épais (taureau, étalon…), crête de poils
   // sur le dos (bouc, sanglier) ; pis rose entre les pattes arrière, comme en réalité (vache, chèvre, brebis…), tétines
   // (truie, laie).
@@ -404,7 +477,7 @@ function quad(F, r, pose, M) {
       h += F.geste === 'fouille' ? [14, 19, 24].map(x => `${ell(x, -0.4, 1.6, 0.9)} fill="#a88a68" opacity=".7"/>`).join('') : F.geste === 'renifle' ? fleur(31, 0, 1.6) : herbe([12, 17, 22]);
       hx = cx + 20;
       hy = -F.hr * 0.83;
-      h += `<g transform="rotate(10 ${r2(hx)} ${r2(hy)})">${teteQ(F, r, hx, hy, 'ferme', false, M)}${F.geste === 'broute' ? bouchee(hx + 4, hy + F.hr * 0.95) : ''}${M.casque ? casque(hx, hy, F.hr) : ''}</g>`;
+      h += `<g transform="rotate(10 ${r2(hx)} ${r2(hy)})">${teteQ(F, r, hx, hy, 'ferme', false, M)}${F.geste === 'broute' ? bouchee(hx + 4, hy + F.hr * 0.95) : ''}${casqueDe(F, M, hx, hy)}</g>`;
       break;
     }
     // Mascottes : assis sur son arrière-train, pattes avant droites.
@@ -436,7 +509,7 @@ function quad(F, r, pose, M) {
       yk = 'repos';
       dos = [cx, -18.5];
       h += tete();
-      h += `<path d="M${r2(cx - rx * 0.8)} -3q4 4 ${r2(rx * 0.8)} 3" fill="none" stroke="${r.l}" stroke-width="5.6" stroke-linecap="round"/><path d="M${r2(cx - rx * 0.8)} -3q4 4 ${r2(rx * 0.8)} 3" fill="none" stroke="${r.b}" stroke-width="3.8" stroke-linecap="round"/>`;
+      h += queueTrait(`M${r2(cx - rx * 0.8)} -3q4 4 ${r2(rx * 0.8)} 3`, r, F.poil ? 9.4 : 5.6, F.poil ? 7.6 : 3.8);
       break;
     }
     // S'étire ou joue : l'arrière en l'air, les pattes avant allongées ; pour jouer, yeux ouverts et un jouet.
@@ -475,6 +548,99 @@ function quad(F, r, pose, M) {
       h += tete();
   }
   return h + accroche('dos', dos[0], dos[1]);
+}
+
+// Compagnon assis (fiche 26, planches validées le 3/12) : de profil, la tête vers nous. Le corps = l'arrière-train rond
+// posé au sol et le poitrail dressé, fondus en une seule forme (un seul contour) ; les deux pattes avant droites sous le
+// poitrail (on n'en voit que le bas) ; la cuisse ronde sur le côté et le pied arrière devant elle ; la queue part du bas
+// du dos et se pose au sol, son bout relevé devant les pattes avant (chats, grand chien), ou reste derrière (petit et
+// moyen chien). Le poil long garde un contour lisse ; il se lit à la collerette, au panache et à quelques mèches.
+const forme = (cx, cy, rx, ry, rot = 0) => ell(cx, cy, rx, ry) + (rot ? ` transform="rotate(${rot} ${r2(cx)} ${r2(cy)})"` : '');
+function unionSh(L, fill, l, motifs) {
+  // L : formes (« <ellipse … ») ; un seul contour autour de leur union, les motifs découpés dedans.
+  const id = 'un' + ++nClip;
+  return (
+    L.map(f => `${f} fill="${l}" stroke="${l}" stroke-width="2.4" stroke-linejoin="round"/>`).join('') +
+    L.map(f => `${f} fill="${fill}"/>`).join('') +
+    (motifs ? `<clipPath id="${id}">${L.map(f => f + '/>').join('')}</clipPath><g clip-path="url(#${id})">${motifs}</g>` : '')
+  );
+}
+function assisC(F, r, M) {
+  const S = tr(r.l),
+    kx = F.corps[0] / 15,
+    ky = Math.min(F.corps[1] / 9.5, 1.04),
+    w = F.lw,
+    tq = F.queue;
+  const H = { cx: -3 * kx, cy: -8 * ky, rx: 9.6 * kx, ry: 8 * ky },
+    P = { cx: 4.4 * kx, cy: -16.6 * ky, rx: 6.9 * kx, ry: 8.8 * ky },
+    T = { cx: H.cx - 1.2 * kx, cy: -5.6 * ky, rx: 6.2 * kx, ry: 5.2 * ky },
+    B = { cx: 0.5 * kx, cy: -12 * ky, rx: 12 * kx, ry: 12 * ky }; // ellipse englobante, pour les motifs de la robe
+  const bib = r.pat === 'plastron' || r.pat2 === 'plastron' ? `${ell(P.cx + 2.6 * kx, P.cy + 1.6 * ky, 4.2 * kx, 7.4 * ky)} fill="${r.sp2 || r.sp}"/>` : '';
+  const raie = (x, y, d, e) => `<path d="M${r2(x)} ${r2(y)}${d}" stroke="${r.sp}" stroke-width="${e}" fill="none" stroke-linecap="round"/>`;
+  const tigreDos = () =>
+    [-0.55, -0.2, 0.15].map(t => raie(H.cx + t * H.rx, H.cy - H.ry - 1, `q${r2(-1.4 * kx)} ${r2(H.ry * 0.45)} ${r2(0.2 * kx)} ${r2(H.ry * 0.85)}`, 1.8)).join('') +
+    [0.15, 0.5].map(t => raie(P.cx - P.rx * 0.9, P.cy - P.ry * t, `q${r2(2 * kx)} .6 ${r2(3.2 * kx)} 2`, 1.6)).join('');
+  const motif = m => (m === 'tigre' ? tigreDos() : m && m !== 'plastron' ? MOTIF[m](B.cx, B.cy, B.rx, B.ry, r) : '');
+  const xL1 = P.cx - 2.6 * kx,
+    xL2 = P.cx + 1.3 * kx;
+  let h = ombre(14 * kx + 2);
+  // Queue derrière (petit et moyen chien) : avant le corps, sa base est cachée.
+  const x0 = H.cx - H.rx + 2.2,
+    y0 = -3.2;
+  if (tq === 'faucille') h += queueTrait(`M${r2(x0 + 2)} ${r2(y0)}q-6-1-6.6-6q.2-3 3-3`, r, 4.2, 2.6);
+  if (tq === 'chienC')
+    h += (r.plumes ? queueTrait(`M${r2(x0 + 2)} ${r2(y0 + 0.4)}q-6 3.4-9 -1.6`, Object.assign({}, r, { queueC: r.plumes }), 7.4, 5.8) : '') + queueTrait(`M${r2(x0 + 2)} ${r2(y0)}q-6 3.4-9 -1.8`, r, 4.4, 2.8);
+  // Queue au sol (chats, grand chien) : derrière le corps, les pattes et la cuisse ; son arc à l'arrière, son bout devant.
+  if (tq === 'chatC' || tq === 'panache' || tq === 'berger') {
+    const g = tq === 'chatC' ? [5.2, 3.6] : tq === 'panache' ? [8.4, 6.8] : [7.6, 6],
+      fin = 10.4,
+      rec = 1.6;
+    h +=
+      queueTrait(`M${r2(H.cx - H.rx * 0.55)} -2.2C${r2(H.cx - H.rx * 1.25 - rec)} .4 ${r2(H.cx - 2 - rec)} 2.2 ${r2(P.cx - 2 - rec)} 1.2S${r2(P.cx + (fin - 1.6) * kx)} 1 ${r2(P.cx + fin * kx)} -2.4`, r, g[0], g[1]) +
+      (r.bout ? `${ell(P.cx + (fin - 0.4) * kx, -2, 2.6, 2.2)} fill="${r.bout}"/>` : '');
+  }
+  // Pattes avant, derrière le poitrail ; la plus lointaine un peu plus sombre.
+  h += patte(F, Object.assign({}, r, { b: r.patteLoin || r.b }), xL2, P.cy, 0) + patte(F, r, xL1, P.cy, 0);
+  h += unionSh([forme(H.cx, H.cy, H.rx, H.ry), forme(P.cx, P.cy, P.rx, P.ry, -8)], r.b, r.l, motif(r.pat) + motif(r.pat2) + bib + `${ell(P.cx + 1, -3 * ky, 9 * kx, 3 * ky)} fill="#fff" opacity=".16"/>`);
+  // Cuisse et pied arrière, devant le corps.
+  const rayCuisse = r.pat === 'tigre' ? [-0.35, 0.15].map(t => `<path d="M${r2(T.cx + t * T.rx)} ${r2(T.cy - T.ry - 0.5)}q1.6 ${r2(T.ry * 0.5)} .4 ${r2(T.ry * 0.9)}" stroke="${r.sp}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`).join('') : '';
+  h += rempli(forme(T.cx, T.cy, T.rx, T.ry, -10), r.b, rayCuisse + (r.cuisse ? `${ell(T.cx, T.cy, T.rx, T.ry)} fill="${r.cuisse}"/>` : ''), r.l);
+  h += `${ell(T.cx + T.rx * 0.95, -1.7, 3.8 * kx, 1.9)} fill="${r.chaussette || r.b}" ${S}/>`;
+  if (F.poil)
+    h += [[P.cx + P.rx * 0.95, P.cy + 1], [P.cx + P.rx * 0.85, P.cy + 4.4], [T.cx - T.rx * 0.95, T.cy - 1.4], [H.cx - H.rx * 0.98, H.cy - 2]]
+      .map(([x, y], i) => `<path d="M${r2(x)} ${r2(y - 1.6)}l${i < 2 ? 1.4 : -1.4} 1.6l${i < 2 ? -1.4 : 1.4} 1.6" fill="${r.b}" ${tr(r.l, 1)}/>`)
+      .join('');
+  // Petits doigts sur les pattes avant.
+  h += [xL1, xL2].map(x => `<path d="M${r2(x + w * 0.35)} -1.6v1.4M${r2(x + w * 0.65)} -1.6v1.4" stroke="${r.l}" stroke-width=".6" opacity=".55" stroke-linecap="round"/>`).join('');
+  const hx = P.cx + 0.6 * kx,
+    hy = P.cy - P.ry - F.hr * 0.28;
+  return h + teteQ(F, r, hx, hy, M.yeux || 'ouvert', false, M) + casqueDe(F, M, hx, hy);
+}
+// Compagnon qui s'étire (révérence du chat) : l'arrière-train haut sur une grande patte arrière tendue (l'autre cachée
+// derrière le corps), le poitrail bas, les pattes avant allongées à plat devant, la tête posée juste au-dessus (yeux
+// fermés, sourire), la queue dressée qui part du haut de l'arrière-train.
+function etireC(F, r, M) {
+  const S = tr(r.l),
+    rx = F.corps[0],
+    ry = F.corps[1] * 0.92,
+    w = F.lw,
+    rot = 40,
+    a = (rot * Math.PI) / 180,
+    cx = -2,
+    cy = -(rx * 0.9 * Math.sin(a) + ry * 0.3 * Math.cos(a)) - 4.5,
+    P = (dx, dy) => [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)];
+  const hx = cx + rx * 0.98 + 1,
+    hy = -F.hr - 2.6,
+    avant0 = cx + rx * 0.35;
+  const [qx, qy] = P(-rx * 0.86, -ry * 0.5),
+    [tx, ty] = P(-rx * 0.6, ry * 0.25);
+  let h = ombre(rx + 6) + QUEUE[F.queue](qx + rx - 2, qy + 0.6, rx, ry, r, S, F);
+  h += `<rect x="${r2(avant0)}" y="-4.6" width="${r2(hx + 9 - avant0)}" height="4.6" rx="2.3" fill="${r.patteLoin || r.b}" ${S}/>`;
+  h += patte(F, r, tx - w / 2, ty, 0);
+  h += corpsQ(F, r, cx, cy, rx, ry, rot);
+  const x1 = avant0 + 3;
+  h += `<rect x="${r2(x1)}" y="-4.6" width="${r2(hx + 11 - x1)}" height="4.6" rx="2.3" fill="${r.chaussette || r.b}" ${S}/><rect x="${r2(x1)}" y="-4.6" width="${r2(hx + 7 - x1)}" height="4.6" rx="2.3" fill="${r.b}"/><path d="M${r2(x1)} -4.6h${r2(hx + 7 - x1)}" stroke="${r.l}" stroke-width="1.2"/>`;
+  return h + teteQ(F, r, hx, hy, 'ferme', true, M) + casqueDe(F, M, hx, hy);
 }
 
 // Lapin, lièvre (petit animal rond) : ramassé en boule, grosse cuisse et long pied arrière posés au sol, petites pattes
@@ -991,6 +1157,7 @@ const VACHE = { base: quad, forme: { hr: 14.5, corps: [17, 10], patte: 9, lw: 5.
 const COCHON = { base: quad, forme: { hr: 14.5, hry: 0.9, oy: -2.5, corps: [16.5, 11], patte: 7, lw: 5.4, pied: 'onglon', oreilles: 'cochon', museau: 'groin', meche: 'boucle', queue: 'tire', geste: 'fouille' } };
 const POULE = { base: oiseau, forme: { hr: 11, corps: [13, 9.5], crete: 'poule', queue: 'poule' } };
 const SAUMON = { base: poisson, forme: { lx: 1, hy: 1 } };
+const BASE_COMPAGNON = { base: quad, forme: { pied: 'patte', meche: 'poil', geste: 'renifle', mascotte: 1, compagnon: 1 } };
 const famille = (B, forme, membres) => ({ base: B.base, forme: Object.assign({}, B.forme, forme), membres });
 const PETIT = { k: 0.72, petit: 1 };
 const FAMILLES = {
@@ -1070,10 +1237,18 @@ const FAMILLES = {
   tortue: { base: SIMPLE.tortue, forme: {}, membres: { tortue: { k: 1.05 } } },
   hippo: { base: SIMPLE.hippocampe, forme: {}, membres: { hippo: { k: 1.3 } } },
   etoile: { base: SIMPLE.etoile, forme: {}, membres: { etoile: { k: 1 } } },
-  // Mascottes : dessin plus riche (rayures, plastron, moustaches), toutes leurs poses, points d'accroche des vêtements.
-  chat: famille(COCHON, { corps: [15, 9.5], patte: 8, lw: 4.8, pied: 'patte', oreilles: 'pointues', oreille: 0.85, museau: 'chat', moustaches: 1, meche: 'poil', queue: 'chat', hr: 14, mascotte: 1, geste: 'renifle', jouet: 'pelote' }, { chat: {} }),
-  chien: famille(COCHON, { corps: [16, 10], patte: 9, lw: 5.2, pied: 'patte', oreilles: 'tombantes', museau: 'chien', meche: 'poil', queue: 'chien', hr: 14.5, mascotte: 1, geste: 'renifle', jouet: 'balle' }, { chien: {} })
+  // Compagnon (fiche 26, planches validées le 3/12 : docs/style/compagnons.html) : cinq silhouettes, dessin plus riche
+  // (rayures, plastron, moustaches), toutes les poses des mascottes, ses poses propres (assis, s'étire). Ce qui change
+  // d'une silhouette à l'autre : corps, pattes, oreilles, queue, poil, collerette, taille (k) ; leurs robes : ROBES.chat
+  // et ROBES.chien (data.js), les mêmes pour toutes les silhouettes d'une espèce (SILHOUETTES).
+  chatCourt: famille(BASE_COMPAGNON, { corps: [15, 9.5], patte: 8, lw: 4.8, oreilles: 'pointues', oreille: 0.85, museau: 'chat', moustaches: 1, queue: 'chatC', hr: 14, jouet: 'pelote', casqueK: 1.12 }, { chatCourt: {} }),
+  chatLong: famille(BASE_COMPAGNON, { corps: [15.5, 10.5], patte: 7.5, lw: 5, oreilles: 'pointues', oreille: 0.9, museau: 'chat', moustaches: 1, queue: 'panache', hr: 14.5, poil: 1, plumets: 1, jouet: 'pelote', casqueK: 1.15 }, { chatLong: { k: 1.04, collerette: 1 } }),
+  chienPetit: famille(BASE_COMPAGNON, { corps: [12.5, 8.5], patte: 6.5, lw: 4.4, oreilles: 'chauve', museau: 'chien', queue: 'faucille', hr: 14, jouet: 'balle', casqueK: 1.2 }, { chienPetit: { k: 0.86 } }),
+  chienTombant: famille(BASE_COMPAGNON, { corps: [16, 10], patte: 9, lw: 5.2, oreilles: 'tombantes', museau: 'chien', queue: 'chienC', hr: 14.5, jouet: 'balle' }, { chienTombant: {} }),
+  chienBerger: famille(BASE_COMPAGNON, { corps: [17, 10.5], patte: 9.5, lw: 5.2, oreilles: 'semi', oreille: 1, museau: 'chien', queue: 'berger', hr: 14.5, jouet: 'balle', casqueK: 1.08 }, { chienBerger: { k: 1.06, collerette: 1.05 } })
 };
+// Les silhouettes d'une espèce portent les robes de l'espèce (une seule liste par espèce, data.js).
+Object.entries(SILHOUETTES).forEach(([e, L]) => L.forEach(([f]) => (ROBES[f] = ROBES[e])));
 // Poses : de tous (debout, couche, sourit, geste : celui de l'espèce) ; des mascottes en plus.
 const POSES = ['debout', 'couche', 'sourit', 'geste'];
 const POSES_MASCOTTE = ['assis', 'boule', 'etire', 'joue', 'saute', 'beau'];
@@ -1638,6 +1813,20 @@ const CADRE_BULLE = '-18.5 -31.5 34 34';
 const artOf = (a, pose, o = {}) => animalSVG(membreDe(a), pose, a.robe, Object.assign({ casque: isComp(a) && scaphandre(S) }, o));
 // La robe d'un animal (couleurs, nom du catalogue), avec les retouches de son membre.
 const robeAnimal = a => robeDe(membreDe(a), a.robe);
+// Une robe du compagnon en petit carré de pelage (sa page « Sa robe », fiche 26) : sa couleur, ses motifs, ce qui se voit
+// de son visage (points du siamois, tête noire, moitié rousse de l'écaille), un coin de plastron clair.
+function carreRobe(r) {
+  const id = 'ca' + ++nClip,
+    motif = p => (p && p !== 'plastron' ? MOTIF[p](0, 0, 17, 11, r) : ''),
+    m =
+      motif(r.pat) +
+      motif(r.pat2) +
+      (r.head === 'points' ? `<rect x="-18" y="4" width="36" height="10" fill="${r.pt}"/>` : '') +
+      (r.head === 'noire' ? `<rect x="-18" y="-14" width="36" height="9" fill="${r.sp}"/>` : '') +
+      (r.head === 'ecaille' ? `<rect x="-18" y="-14" width="18" height="28" fill="${r.sp}" opacity=".9"/>` : '') +
+      (r.head2 === 'sourcils' || (r.pat === 'plastron' && r.dark) || r.pat2 === 'plastron' ? `<path d="M6 14q2-8 12-9v9z" fill="${r.sp2}"/>` : '');
+  return `<svg viewBox="-16 -12 32 24" aria-hidden="true"><clipPath id="${id}"><rect x="-16" y="-12" width="32" height="24" rx="6"/></clipPath><g clip-path="url(#${id})"><rect x="-16" y="-12" width="32" height="24" fill="${r.b}"/>${m}</g><rect x="-15.5" y="-11.5" width="31" height="23" rx="5.6" fill="none" stroke="${r.l}" stroke-width="1"/></svg>`;
+}
 // Icône d'une jauge : l'animal qui représente la catégorie (CATS.jg, data.js).
 const gaugeIcon = c => ART[c.jg]();
 const catIcon = c => ART[c.ico || c.subs[0].sp[0]]();

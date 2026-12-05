@@ -1006,9 +1006,23 @@ const greenOf = (s, i = s.zone[s.world]) => {
   const z = s.zones[i];
   return Math.min(1, z.v0 + ((z.fin ? z.sf : s.soirs) - z.s0) / 14);
 };
+// Le compagnon (fiche 26) : son espèce (t : chat ou chien), sa silhouette (m, SILHOUETTES) et sa robe (indice dans
+// ROBES de son espèce).
 function addCompanion(s, d) {
   const [x, y] = spot('walk', s.world);
-  s.animals.push(mk(s, { id: s.id++, t: d.t, name: d.name, x, y, day: aujourdhui(s), comp: 1 }));
+  s.animals.push(mk(s, { id: s.id++, t: d.t, m: d.m, robe: d.robe, name: d.name, x, y, day: aujourdhui(s), comp: 1 }));
+}
+// Partie commencée avant la fiche 26 : son compagnon n'a pas de silhouette ; la page « Du nouveau ! » lui est proposée
+// une seule fois (s.allure : true une fois proposée, ou une allure choisie). Son nom et son histoire sont gardés.
+const allureDue = s => {
+  const c = comp(s);
+  return !!c && c.m == null && !s.allure;
+};
+function changeAllure(s, m, robe) {
+  const c = comp(s);
+  c.m = m;
+  c.robe = robe;
+  s.allure = true;
 }
 // Habitudes : total par semaine d'une catégorie (0 à 30, réparti en sous-catégories), ou détail d'une sous-catégorie
 // (0 à 21).

@@ -78,14 +78,20 @@ function lancer() {
   }
   requestAnimationFrame(tick);
   mesureInstallation();
-  // Au chargement : accueil ; compagnon manquant (ancienne sauvegarde) ; soirée en cours ; veille à rattraper.
+  // Au chargement : accueil ; compagnon manquant (ancienne sauvegarde) ; soirée en cours ; fête ; « Du nouveau ! » ;
+  // veille à rattraper.
   if (!S.onb) onboarding();
-  else if (!comp(S)) compPage({ t: 'chat', name: '' }, true);
+  else if (!comp(S)) compagnonManquant();
   else if (S.soiree)
     setTimeout(() => {
       if (!pages.length && S.soiree) soireeReprend();
     }, 600);
   else if (sanctuaireDu(S)) setTimeout(feteDue, 600);
+  // Partie commencée avant la fiche 26 : « Du nouveau ! », une seule fois (allureDue, regles.js).
+  else if (allureDue(S) && !S.guide)
+    setTimeout(() => {
+      if (!pages.length && allureDue(S)) pageAllure();
+    }, 600);
   else if (veilleDue())
     setTimeout(() => {
       if (veilleDue()) evening();
