@@ -242,7 +242,7 @@ addEventListener('popstate', () => {
 pushHist();
 // Composant unique pour nommer un animal (compagnon compris ; m : son membre, pour le prénom proposé) ou un lieu (val : nom proposé) : la question, le nom
 // proposé dans un encart, un crayon pour le modifier. Le bouton « Suivant » est ajouté par la page. Le nom reste définitif (règles §3), sans le dire.
-const nameField = (t, val, m, q = "Comment allez-vous l'appeler ?") =>
+const nameField = (t, val, m, q = "Comment vas-tu l'appeler ?") =>
   `<div class="nomq">${q ? `<h3>${insecables(q)}</h3>` : ''}<div class="namebox"><input type="text" id="nm" maxlength="14" readonly value="${esc(val || suggest(S, t, m))}" aria-label="Nom"><button class="nav" id="nmEdit" aria-label="Modifier le nom">${PENCIL}</button></div><p class="nmsg" id="nmsg" aria-live="polite"></p></div>`;
 // Ouvre le clavier : toucher le nom ou le crayon. Le toucher sur le nom l'a déjà sélectionné en lecture seule (sans
 // clavier, sur iPhone) : on le relâche avant de le reprendre, pour que le clavier s'ouvre.
@@ -387,9 +387,10 @@ const phrases = t => {
         .join('')
     : u;
 };
-const say = (txt, c = comp(S), big) =>
+// joie (bulles du tutoriel, retour du 19/12) : il sourit et fait un petit sautillement à l'apparition de la bulle.
+const say = (txt, c = comp(S), big, joie) =>
   big
     ? `<div class="say big"><svg viewBox="-16 -30 36 36">${artOf(c)}</svg><div class="bub"><span class="nom">${esc(c.name)}</span>${phrases(txt)}</div></div>`
     : c
-      ? `<div class="say"><div class="bub"><svg class="pose" viewBox="${CADRE_BULLE}" aria-hidden="true">${artOf(c, 'assis')}</svg><span class="nom">${esc(c.name)}</span><div class="dit">${phrases(txt)}</div></div></div>`
+      ? `<div class="say${joie ? ' joie' : ''}"><div class="bub"><svg class="pose" viewBox="${CADRE_BULLE}" aria-hidden="true">${artOf(c, 'assis', { sourit: !!joie })}</svg><span class="nom">${esc(c.name)}</span><div class="dit">${phrases(txt)}</div></div></div>`
       : `<div class="say solo"><div class="bub">${phrases(txt)}</div></div>`;

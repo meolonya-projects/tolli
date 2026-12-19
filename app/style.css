@@ -253,11 +253,12 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
    La place au-dessus de la bulle ne bloque pas la carte : seuls la bulle et le dessin du compagnon répondent au toucher. */
 .say{position:relative;margin:6px 0 var(--bloc);padding-top:62px;pointer-events:none}
 .say .bub{position:relative;pointer-events:auto;margin:0!important;background:var(--card);color:var(--ink)!important;border:2px solid var(--second);border-radius:22px;padding:18px 16px 14px 110px;min-height:84px;font-size:var(--t-m);line-height:1.4;box-shadow:0 6px 18px rgba(0,0,0,.08);animation:pop .35s ease both}
+.say.joie .pose{animation:re-saut .7s ease .1s}.calme .say.joie .pose{animation:none}
 .say .pose{position:absolute;left:-20px;top:-62px;width:132px;height:132px;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.14))}.say .pose *{pointer-events:visiblePainted}
 .say .nom{position:absolute;left:104px;top:-15px;background:var(--accent);color:var(--on-accent);font:600 var(--t-s)/1.4 Fredoka,sans-serif;padding:3px 12px;border-radius:999px;border:2px solid var(--card);white-space:nowrap}
 .say.solo{padding-top:0;pointer-events:auto}.say.solo .bub{padding-left:16px;min-height:0}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}}
-.talk,.flot>.talk{padding:0 12px 6px;cursor:pointer;pointer-events:none}.talk .say{margin:0}.talk.msg .say .bub{border-color:var(--second)}
+.talk,.flot>.talk{padding:0 12px 6px;cursor:pointer;pointer-events:none}.talk.suite .say .bub{animation:none}.talk .say{margin:0}.talk.msg .say .bub{border-color:var(--second)}
 /* Gain de pièces : icône de pièce + nombre, partout le même. */
 .gainc{display:inline-flex;align-items:center;gap:4px;font-weight:700;white-space:nowrap;vertical-align:middle}.gainc .coin{width:16px;height:16px}
 .gain .gainc{font:600 var(--t-xl) Fredoka,sans-serif}.gain .gainc .coin{width:22px;height:22px}
@@ -319,7 +320,7 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .dock.world .talk{padding:0 12px 8px}
 /* Accueil : le logo « tölli » en gros en haut (charte/logo.svg, au moins 24 px de haut : charte), le reste centré verticalement ; la règle en bulles qui arrivent l'une après l'autre. */
 .hello{min-height:100%;display:flex;flex-direction:column}
-.hello-in{margin:auto 0;text-align:center}.slogan{font:600 var(--t-xl) Fredoka,sans-serif;color:var(--ink)!important;margin:8px 0 0!important}.hello h1.app{text-align:center;margin:10px 0 0;line-height:0}.hello h1.app img{height:72px;width:auto}.sans-compte{color:var(--soft)!important;font-size:var(--t-s);margin:10px 0 0!important}
+.hello-in{margin:auto 0;text-align:center}.slogan{font:600 var(--t-xl) Fredoka,sans-serif;color:var(--ink)!important;margin:8px 0 0!important}.hello h1.app{text-align:center;margin:10px 0 0;line-height:0}.hello h1.app img{height:72px;width:auto}
 /* Nommer un animal : le nom proposé dans un encart, un crayon pour le modifier. */
 .namebox{display:flex;align-items:center;gap:8px;background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:4px 4px 4px 14px;margin:8px 0 4px}
 .namebox input[type=text]{border:0;background:none;margin:0;padding:8px 0;font:600 var(--t-l) Fredoka,sans-serif}.namebox input[readonly]{cursor:pointer}
@@ -350,16 +351,16 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .celebox{width:100%;cursor:pointer}.celebox svg{width:100%;height:auto;overflow:visible;display:block}
 .celebox *{transform-box:view-box}
 .celebox .sil{filter:brightness(0);opacity:.4}
-.celebox .gath{opacity:0;transform:translate(var(--sx),var(--sy));animation:gather 1.6s cubic-bezier(.33,0,.2,1) var(--d) forwards}
+.celebox .gath{opacity:0;transform:translate(var(--sx),var(--sy))}.celebox.couronne .gath{animation:gather 1.6s cubic-bezier(.33,0,.2,1) var(--d) forwards}
 @keyframes gather{30%{opacity:1}to{opacity:1;transform:translate(var(--cx),var(--cy))}}
-.celebox .fade{animation:fadeout .7s ease-in-out var(--m) forwards}
+.celebox.couronne .fade{animation:fadeout .7s ease-in-out var(--m) forwards}
 @keyframes fadeout{to{opacity:0}}
-.celebox .light{opacity:0;transform:translate(var(--cx),var(--cy));animation:rise .9s ease-in-out var(--m) forwards}
+.celebox .light{opacity:0;transform:translate(var(--cx),var(--cy))}.celebox.couronne .light{animation:rise .9s ease-in-out var(--m) forwards}
 @keyframes rise{25%{opacity:1;transform:translate(var(--cx),var(--cy))}to{opacity:1;transform:translate(var(--hx),var(--hy))}}
-.celebox .dot{fill:var(--honey);filter:drop-shadow(0 0 3px var(--honey));animation:fadeout .3s ease calc(var(--m) + .8s) forwards}
-.celebox .hrt{fill:var(--second);opacity:0;animation:fade .35s ease calc(var(--m) + .75s) forwards}
+.celebox .dot{fill:var(--honey);filter:drop-shadow(0 0 3px var(--honey))}.celebox.couronne .dot{animation:fadeout .3s ease calc(var(--m) + .8s) forwards}
+.celebox .hrt{fill:var(--second);opacity:0}.celebox.couronne .hrt{animation:fade .35s ease calc(var(--m) + .75s) forwards}
 @keyframes fade{to{opacity:1}}
-.calme .celebox *{animation:none!important}.calme .celebox .gath{display:none}.calme .celebox .light{opacity:1;transform:translate(var(--hx),var(--hy))}.calme .celebox .dot{display:none}.calme .celebox .hrt{opacity:1}
+.calme .celebox *{animation:none!important}.calme .celebox .gath{display:none}.calme .celebox.couronne .light{opacity:1;transform:translate(var(--hx),var(--hy))}.calme .celebox .dot{display:none}.calme .celebox.couronne .hrt{opacity:1}
 /* Bulles du lagon : elles montent doucement et s'effacent (animation CSS). */
 #bubbles .rise{animation:rise2 5s linear forwards;opacity:.6}@keyframes rise2{to{transform:translateY(-196px);opacity:0}}
 /* Tutoriel : voile léger par-dessus l'app ; la bulle et l'élément en lumière passent au-dessus (le compagnon de la carte
@@ -375,8 +376,6 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 /* Statistiques : le pourcentage sous chaque jauge, puis une seule légende (retour du 28/11). */
 .jauge-c{display:grid;justify-items:center;gap:6px}.jauge-c .pct{font:600 var(--t-l)/1.2 Fredoka,sans-serif;color:var(--ink)}
 .page p.legende{margin:6px 0 14px;text-align:center;font-size:var(--t-s);color:var(--soft)}
-/* Célébration : un toucher termine l'animation (tout à l'état final). */
-.celebox.skip *{animation-delay:0s!important;animation-duration:.01s!important}
 /* Mise en lumière pendant une bulle (« Ma journée », boutique, sélecteur, compagnon, « Nourrir »). */
 g.hl{filter:drop-shadow(0 0 3px var(--honey)) drop-shadow(0 0 7px var(--honey));box-shadow:none;animation:none}
 .hl{border-radius:999px;box-shadow:0 0 0 4px var(--honey);animation:hlp 1.4s ease-in-out infinite}@keyframes hlp{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--honey) 40%,transparent)}}
@@ -543,6 +542,8 @@ g.hl{filter:drop-shadow(0 0 3px var(--honey)) drop-shadow(0 0 7px var(--honey));
    « plein », derrière la page, partis de l'animal (--cx, --cy) ; tout éclate à --E, le cadre au temps --F. */
 body:has(#pgBody.decouv-page) #bar .mid h1{font-size:32px;letter-spacing:.3px;white-space:nowrap;margin-inline:-60px}
 body:has(#pgBody.decouv-page) .pgfoot{background:transparent;border-top-color:transparent}
+/* « Félicitations ! » du compagnon : le titre descend un peu du haut de l'écran (retour du 19/12). */
+body:has(#pgBody.bravo-comp) #bar{padding-top:calc(env(safe-area-inset-top,0px) + 30px)}
 body{transition:background-color .3s ease}
 body:has(#pgBody.decouv-fond[data-niv=p]){background:#EFF8FB}body:has(#pgBody.decouv-fond[data-niv=r]){background:#FFF6E2}body:has(#pgBody.decouv-fond[data-niv=l]){background:#F2EFEF linear-gradient(#FCEAF1,#E8F4F0)}
 .decouv-plein{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;display:none}
@@ -573,11 +574,12 @@ body:has(.decouv-plein.entier) :is(#page,#pgBody,.pgfoot,#bar){background:transp
 .bravo-comp .celebox .comp-arrive{transform-box:fill-box;transform-origin:50% 100%;animation:comp-arrive .7s cubic-bezier(.3,1.5,.5,1) var(--arrive) both}
 .bravo-comp .celebox .comp-arrive>g{transform-box:fill-box;transform-origin:50% 100%}
 @keyframes comp-arrive{from{opacity:0;transform:translateY(18px) scale(.5)}to{opacity:1;transform:none}}
-.bravo-comp .celebox .halo-comp{fill:#fffbe8;opacity:0;animation:fade 1.2s ease var(--halo) forwards}
+.bravo-comp .celebox .halo-comp{fill:#fffbe8;opacity:0}.bravo-comp .celebox.couronne .halo-comp{animation:fade 1.2s ease 2.4s forwards}
 .bravo-comp .say.big{margin-top:16px}.bravo-comp .say.big .bub{padding-top:14px;animation:pop .4s ease var(--bulle) both}
-.bravo-comp .phr-comp{display:block;animation:up .6s ease var(--d) both}
-.bravo-comp .phr-comp:first-child{font:600 var(--t-l)/1.3 Fredoka,sans-serif;color:var(--accent-d)}
-.bravo-comp.skip *{animation-delay:0s!important;animation-duration:.01s!important}
+.bravo-comp .phr-comp{display:none}.bravo-comp .phr-comp.on{display:block;animation:up .4s ease both}
+.bravo-comp .phr-comp:first-child{font:600 var(--t-l)/1.3 Fredoka,sans-serif}
+.calme .bravo-comp .phr-comp.on{animation:none}
+.bravo-comp.skip :is(.comp-arrive,.say.big .bub){animation-delay:0s!important;animation-duration:.01s!important}
 @keyframes rayons-in{from{scale:0}to{scale:1}}
 @keyframes rayons-tour{to{rotate:360deg}}
 @keyframes conf-tombe{from{opacity:0;translate:0 calc(var(--h) * -1);rotate:0deg}15%{opacity:1}to{opacity:1;translate:0 0;rotate:var(--rot)}}

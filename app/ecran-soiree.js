@@ -1,7 +1,7 @@
 // Soirée « Ma journée » : la question, la grille, puis la soirée de célébration (jauges, découvertes, nom, réussite).
 // Message de palier pour la bulle du compagnon : { m, coins }.
 const palMsg = p => ({
-  m: `Palier${p.length > 1 ? 's' : ''} ${p.map(x => x[0]).join(', ')} soirs !${p.some(x => x[2]) ? ' Un décor vous attend dans vos cadeaux.' : ''}`,
+  m: `Palier${p.length > 1 ? 's' : ''} ${p.map(x => x[0]).join(', ')} soirs !${p.some(x => x[2]) ? ' Un décor t\'attend dans tes cadeaux.' : ''}`,
   coins: palCoins(p)
 });
 const plantTxt = w => `Une plante a poussé ${esc(dansLieu(S, S.zone[w]))} !`;
@@ -9,10 +9,10 @@ const plantTxt = w => `Une plante a poussé ${esc(dansLieu(S, S.zone[w]))} !`;
 const SURPRISE_TXT = {
   objet: r =>
     r.l
-      ? `${esc(r.who)} revient de balade : ${esc(BALADE.objet.replace('{l}', r.l))} ${r.d} (dans vos cadeaux)`
-      : `Surprise : ${esc(r.who)} a trouvé un objet ! ${r.d} (dans vos cadeaux)`,
+      ? `${esc(r.who)} revient de balade : ${esc(BALADE.objet.replace('{l}', r.l))} ${r.d} (dans tes cadeaux)`
+      : `Surprise : ${esc(r.who)} a trouvé un objet ! ${r.d} (dans tes cadeaux)`,
   graine: () => 'Surprise : une graine a germé, une plante a poussé !',
-  visiteur: r => `Surprise : ${un(r.t)} ${SPEC[r.t].n.toLowerCase()} passe la nuit chez vous !`,
+  visiteur: r => `Surprise : ${un(r.t)} ${SPEC[r.t].n.toLowerCase()} passe la nuit chez toi !`,
   souvenir: r => `Surprise : un souvenir pour ${esc(r.who)} : « ${r.txt.toLowerCase()} » (dans son journal)`,
   amitie: r => `Surprise : une nouvelle amitié entre ${esc(r.a)} et ${esc(r.b)} !`,
   pieces: r => `Surprise : ${esc(r.who)} a trouvé des pièces ! ${gain(r.n)}`

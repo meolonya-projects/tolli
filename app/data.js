@@ -1459,28 +1459,27 @@ const VIE = {
   maquereau: 17, cabillaud: 25, colin: 20, sole: 27, truite: 11, crevette: 5, crabe: 30, moule: 24, huitre: 7, poulpe: 2
 };
 const COMP_HI = [
-  'Bonsoir ! Quel plaisir de vous voir.',
-  'Vous voilà ! Tout le monde vous attendait.',
+  'Bonsoir ! Quel plaisir de te voir.',
+  'Te voilà ! Tout le monde t\'attendait.',
   'Bonsoir ! Tout est calme ce soir.',
-  'Coucou ! On vous a gardé une place.',
+  'Coucou ! On t\'a gardé une place.',
   'Bonsoir ! Les étoiles sont jolies.'
 ];
 // Nouvelles au retour après au moins 2 jours d'absence (fiche 11, point 7 ; textes validés le 29/11) : une chose vraie,
 // sans effet sur le jeu (rien ne se passe pendant l'absence) : deux amis ({a}, {b}), sinon un animal ({n}), sinon le
 // compagnon seul (nouvelleRetour, regles.js).
 const RETOUR = {
-  amis: 'Vous revoilà ! {a} et {b} ont joué ensemble.',
-  animal: 'Vous revoilà ! {n} a fait de belles siestes.',
-  seul: "Vous revoilà ! J'ai bien gardé votre monde."
+  amis: 'Te revoilà ! {a} et {b} ont joué ensemble.',
+  animal: 'Te revoilà ! {n} a fait de belles siestes.',
+  seul: "Te revoilà ! J'ai bien gardé ton monde."
 };
 // Textes (fiche 02, charte « Droit au but ») : une phrase courte par écran, compagnon en 10 mots au plus.
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.29';
+const VERSION = '0.30';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
-const SANS_COMPTE = 'Sans compte, sans e-mail';
 // Liens de l'app (fiche 11), chacun une seule valeur : l'adresse de contact (« Une idée, un souci ? », points 5) et le
 // questionnaire des testeurs (point 8). Vide = son bouton ou son invitation ne s'affiche pas.
 const LIENS = {
@@ -1491,9 +1490,9 @@ const LIENS = {
 // rien de la partie n'est envoyé au questionnaire (note : la phrase de « Vie privée », fiche 21).
 const AVIS = {
   soirs: [7, 14],
-  titre: 'Votre avis',
-  phrase: 'Votre avis compte : un petit questionnaire ?',
-  note: 'Facultatif, une minute. Vos enregistrements restent sur votre téléphone.',
+  titre: 'Ton avis',
+  phrase: 'Ton avis compte : un petit questionnaire ?',
+  note: 'Facultatif, une minute. Tes enregistrements restent sur ton téléphone.',
   repondre: 'Répondre',
   plusTard: 'Plus tard'
 };
@@ -1510,40 +1509,40 @@ const MESURES = {
 // MESURES, la visite en premier), par qui, et le choix de ne plus être compté.
 const VIE_PRIVEE = {
   titre: 'Vie privée',
-  phrase: 'Vos enregistrements restent sur votre téléphone. Nous comptons seulement les visites, sans savoir qui vous êtes.',
+  phrase: 'Tes enregistrements restent sur ton téléphone. Nous comptons seulement les visites, sans savoir qui tu es.',
   compte: 'Ce qui est compté',
   moments: [
-    "Quand vous ouvrez l'app",
-    'Quand vous enregistrez une soirée, jamais ce que vous avez mangé',
+    "Quand tu ouvres l'app",
+    'Quand tu enregistres une soirée, jamais ce que tu as mangé',
     'Quand un animal arrive',
     'Quand un sanctuaire est complet',
     "Quand l'app est ajoutée à l'écran d'accueil"
   ],
   qui: 'Compté par Umami, sans cookies.',
   refuser: 'Ne plus compter mes visites',
-  refuse: 'Vos visites ne sont plus comptées.',
+  refuse: 'Tes visites ne sont plus comptées.',
   recompter: 'Compter de nouveau'
 };
 // Sauvegarder et retrouver sa partie (fiche 11, point 3 ; rappel et partie mise de côté : textes validés le 29/11).
 const PARTIE = {
   sauver: 'Sauvegarder ma partie',
-  sauverIntro: 'Une copie de votre partie, à garder où vous voulez.',
+  sauverIntro: 'Une copie de ta partie, à garder où tu veux.',
   copier: 'Copier le code',
   copie: 'Code copié !',
-  copierMain: 'Copiez ce code :',
+  copierMain: 'Copie ce code :',
   fichier: 'Enregistrer',
   fichierPret: 'Fichier prêt !',
   retrouver: 'Retrouver ma partie',
-  coller: 'Collez votre code',
+  coller: 'Colle ton code',
   choisir: 'Choisir un fichier',
   reprendre: 'Reprendre',
   invalide: 'Ce code ne ressemble pas à une partie.',
   abri: "Gardées à l'abri",
   illisible: 'Illisible pour le moment, mais bien gardée.',
-  remplace: "Votre partie actuelle sera gardée à l'abri.",
-  retour: 'Votre partie est de retour !',
+  remplace: "Ta partie actuelle sera gardée à l'abri.",
+  retour: 'Ta partie est de retour !',
   rappel: 'Une copie de notre partie, par prudence ?',
-  misDeCote: "Votre partie précédente est gardée à l'abri."
+  misDeCote: "Ta partie précédente est gardée à l'abri."
 };
 // Guide d'ajout à l'écran d'accueil (fiche 11, point 2 ; titre et phrase validés le 29/11) : une fois, juste après le
 // tutoriel, jamais quand l'app est déjà installée ; retrouvable dans les Réglages. {n} = le nom du dernier animal
@@ -1556,46 +1555,56 @@ const INSTALL = {
     ['android', 'Android']
   ],
   iphone: [
-    'Dans Safari, touchez {partager} « Partager » (parfois dans le menu ⋯).',
-    "Choisissez « Sur l'écran d'accueil ».",
-    'Touchez « Ajouter ».'
+    'Dans Safari, touche {partager} « Partager » (parfois dans le menu ⋯).',
+    "Choisis « Sur l'écran d'accueil ».",
+    'Touche « Ajouter ».'
   ],
-  android: ['Dans Chrome, touchez {menu} en haut à droite.', "Choisissez « Ajouter à l'écran d'accueil » ou « Installer »."],
+  android: ['Dans Chrome, touche {menu} en haut à droite.', "Choisis « Ajouter à l'écran d'accueil » ou « Installer »."],
   installer: 'Installer',
   ok: "C'est noté"
 };
-const SLOGAN = 'Un monde à votre image';
+const SLOGAN = 'Un monde à ton image';
 // Derrière ⓘ « Comment ça marche » (accueil, barres, bilan).
 const AIDE = [
   'Chaque repas végétal rapproche le prochain animal.',
-  'Chaque repas compte, par rapport à vos habitudes.',
-  'Si vous en mangiez peu ou plus du tout : repère des habitudes moyennes en France.',
+  'Chaque repas compte, par rapport à tes habitudes.',
+  'Si tu en mangeais peu ou plus du tout : repère des habitudes moyennes en France.',
   "Sur l'île, ce sont des symboles. Les vrais chiffres sont dans Statistiques.",
-  'Votre monde ne recule jamais.',
+  'Ton monde ne recule jamais.',
   VIE_PRIVEE.phrase
 ];
 // Choix du compagnon (règles §5 ; fiche 26, maquettes validées le 4/12) : il parle dès la première page, dans sa bulle ;
-// « Félicitations ! » : ses phrases l'une après l'autre ({n} : son nom), les animaux (CELEB) qui viennent autour de lui
-// et deviennent une couronne de cœurs pendant la 4e (couronne) ; page proposée une fois aux parties commencées avant.
+// « Félicitations ! » : ses phrases une à une, « Suivant » entre chacune ({n} : son nom), les animaux (CELEB) qui viennent
+// autour de lui et deviennent une couronne de cœurs avec la 4e (couronne : son indice) ; page proposée une fois aux parties commencées avant.
 const COMPAGNON = {
-  titre: 'Votre compagnon',
-  espece: 'Il vous faut un compagnon ! Lequel de nous deux ?',
-  forme: 'Quelle forme allez-vous me donner ?',
+  titre: 'Ton compagnon',
+  espece: 'Il te faut un compagnon ! Lequel de nous deux ?',
+  forme: 'Quelle forme vas-tu me donner ?',
   robe: 'Et quelle robe pour moi ?',
-  nom: "Comment allez-vous m'appeler ?",
+  nom: "Comment vas-tu m'appeler ?",
   bravo: 'Félicitations !',
   phrases: [
     'Wahou ! Je suis donc {n} !',
-    "Quel bonheur que vous m'ayez choisi !",
+    "Quel bonheur que tu m'aies choisi !",
     'Nous allons faire un grand chemin ensemble.',
-    'Moi, je représente déjà tous les animaux que vos choix 100\u00a0% végétaux ont aidés.',
+    'Moi, je représente déjà tous les animaux que tes choix 100\u00a0% végétaux ont aidés.',
     "Et je sais que nous allons en aider beaucoup d'autres à partir d'aujourd'hui.",
-    'Je vous montre comment ?'
+    'Je te montre comment ?'
   ],
   allonsY: 'Allons-y !',
-  // Temps de « Félicitations ! » (s) : il arrive, réagit comme à une caresse, sa bulle, chaque phrase, la couronne (les
-  // animaux viennent autour de lui), sa dernière réaction et « Allons-y ! » (fin).
-  temps: { arrive: 0.2, reagit: 0.9, bulle: 1.7, phrases: [1.9, 3.3, 4.7, 6.1, 10.2, 11.8], couronne: 6.3, fin: 13 },
+  couronne: 3,
+  // Son expression à chaque phrase (retour du 19/12 : pas toujours la même) : sourit (yeux plissés de bonheur) ou debout
+  // (yeux ouverts), et s'il sautille. La 1re est sa réaction à son arrivée.
+  expressions: [
+    { pose: 'sourit', saut: true },
+    { pose: 'sourit' },
+    { pose: 'debout' },
+    { pose: 'debout' },
+    { pose: 'sourit' },
+    { pose: 'debout', saut: true }
+  ],
+  // Temps de « Félicitations ! » (s) : il arrive, réagit comme à une caresse, puis sa bulle et sa première phrase.
+  temps: { arrive: 0.2, reagit: 0.9, bulle: 1.7 },
   // « Du nouveau ! » : chaque silhouette de son espèce montrée dans une robe (indice dans ROBES.chat ou ROBES.chien).
   allure: {
     titre: 'Du nouveau !',
@@ -1615,20 +1624,20 @@ const CELEB = ['poule', 'cochon', 'vache', 'mouton', 'saumon', 'crevette'];
 // 'compagnon' (toucher le compagnon : sa fiche s'ouvre avec « Nourrir » en lumière et une friandise offerte) }.
 const TUTOS = {
   monde: [
-    { t: 'Bienvenue dans votre monde !' },
-    { t: "C'est ici que vivent les animaux que vous sauvez." },
+    { t: 'Bienvenue dans ton monde !', joie: true },
+    { t: "C'est ici que vivent les animaux que tu sauves." },
     { t: "Pour l'instant, la terre est aride. Elle verdira un peu plus à chaque journée enregistrée." },
-    { t: 'Pour enregistrer une journée, touchez « Ma journée ».', hl: 'soir', wait: 'soir' },
-    { t: 'Commençons par hier : racontez-moi votre journée !', wait: 'soiree' },
-    { t: "Ces jauges se remplissent avec vos repas végétaux. Quand l'une est pleine, un animal arrive !", wait: 'bilan' },
-    { t: 'Décorez votre monde à votre goût : touchez « Objets ».', hl: 'objets' },
-    { t: 'Prenez soin de vos animaux avec de la nourriture et des caresses.' },
-    { t: "Essayez avec moi ! J'ai un petit creux…", hl: 'compagnon', wait: 'compagnon' }
+    { t: 'Pour enregistrer une journée, touche « Ma journée ».', hl: 'soir', wait: 'soir' },
+    { t: 'Commençons par hier : raconte-moi ta journée !', wait: 'soiree' },
+    { t: "Ces jauges se remplissent avec tes repas végétaux. Quand l'une est pleine, un animal arrive !", wait: 'bilan' },
+    { t: 'Décore ton monde à ton goût : touche « Objets ».', hl: 'objets' },
+    { t: 'Prends soin de tes animaux avec de la nourriture et des caresses.' },
+    { t: "Essaie avec moi ! J'ai un petit creux…", hl: 'compagnon', wait: 'compagnon' }
   ],
   lagon: [
-    { t: 'Bienvenue sous la mer !' },
-    { t: "C'est ici que vivront les animaux marins que vous sauvez." },
-    { t: "Pour revenir sur la terre, touchez l'arbre.", hl: 'zone' }
+    { t: 'Bienvenue sous la mer !', joie: true },
+    { t: "C'est ici que vivront les animaux marins que tu sauves." },
+    { t: "Pour revenir sur la terre, touche l'arbre.", hl: 'zone' }
   ]
 };
 // Missions : invitations douces ; [pour un animal ({n} = son nom), pour le compagnon lui-même (à la première
@@ -1641,15 +1650,15 @@ const MISSIONS = {
 // La règle en un écran (textes validés, règles §5 ; à la première personne, fiche 26) : une introduction, un titre et
 // 3 consignes avec leur icône (clé de ruleIcon, ecran-accueil.js), dans la bulle du compagnon.
 const REGLE_INTRO = 'Voici comment ça marche !';
-const REGLE_TITRE = 'Chacun de vos choix végétaux devient visible et célébré !';
+const REGLE_TITRE = 'Chacun de tes choix végétaux devient visible et célébré !';
 const REGLE = [
-  ['soir', 'Chaque soir, venez me raconter votre journée. Même les jours moins végétaux, votre visite est récompensée.'],
+  ['soir', 'Chaque soir, viens me raconter ta journée. Même les jours moins végétaux, ta visite est récompensée.'],
   ['patte', "Chaque repas végétal nous rapproche du sauvetage d'un animal."],
-  ['maison', 'Ensemble, nous lui offrons un refuge où il sera heureux.']
+  ['maison', 'Ensemble, nous lui offrons un refuge plein de bonheur.']
 ];
 // Habitudes, une page par catégorie (fiche 26, maquettes validées le 4/12) : la question du compagnon dans sa bulle.
 const HABITUDES_Q = {
-  oeufs: 'Parlez-moi de vos habitudes ! Les œufs, pour commencer ?',
+  oeufs: 'Parle-moi de tes habitudes ! Les œufs, pour commencer ?',
   laitiers: "Et qu'en est-il des produits laitiers ?",
   viande: 'Et pour les produits carnés ?',
   poisson: 'Pour terminer, le poisson et les fruits de mer ?'
@@ -1657,7 +1666,7 @@ const HABITUDES_Q = {
 // Rattrapage de la veille (textes du 24/11) : titre et bulle de la page, bouton pour ne pas le faire, bulle d'après.
 const VEILLE = {
   titre: 'Enregistrer hier',
-  bulle: "Vous n'avez pas enregistré votre journée d'hier. Rien n'est perdu. Vous pouvez le faire maintenant.",
+  bulle: "Tu n'as pas enregistré ta journée d'hier. Rien n'est perdu. Tu peux le faire maintenant.",
   passer: 'Ne pas enregistrer hier',
   apres: "Super, la journée d'hier est enregistrée. Et pour aujourd'hui alors ?"
 };
@@ -1667,7 +1676,7 @@ const VEILLE = {
 // variables).
 const POLICES = ['600 16px Fredoka', '400 16px Nunito'];
 const SAUVEGARDE_ECHEC = "Ce téléphone ne garde pas notre partie pour l'instant.";
-// La question du soir (règles §2, libellé du 27/11) ; la ligne du bonus de « Belle soirée ! » reste « Journée végétale »
+// La question du soir (règles §2, libellé du 27/11) ; la ligne du bonus de « Belle soirée ! » dit « Journée 100 % végétale » (décision du 19/12)
 // (SOIREE.pieces.vege).
 const SOIR_QUESTION = 'Journée 100 % végétale ?';
 const JOUR_TITRE = 'Enregistrer ma journée';
@@ -1684,23 +1693,23 @@ const SOIREE = {
   nouvelles: 'Et aussi…',
   merci1: 'Merci pour {n} !',
   merci: 'Merci pour eux !',
-  pieces: { soir: 'Soirée', vege: 'Journée végétale', libre: 'Libérations', palier: 'Palier' }
+  pieces: { soir: 'Soirée', vege: 'Journée 100 % végétale', libre: 'Libérations', palier: 'Palier' }
 };
 // Réserve de phrases du compagnon : féliciter (quelque chose d'évité) et réconforter. Jamais ce qui a été mangé.
 const PRAISE = [
   'Bravo ! Chaque geste compte.',
   'Quelle belle journée !',
-  'Votre monde vous dit merci.',
+  'Ton monde te dit merci.',
   'Quelle fierté !',
-  'Tout pousse grâce à vous.',
+  'Tout pousse grâce à toi.',
   'Un pas de plus, ça se fête !'
 ];
 const COMFORT = [
   "Merci d'être là ce soir.",
   'Chaque soir ensemble est précieux.',
-  'Tout doux, votre monde vous attend.',
-  'Votre présence me fait plaisir.',
-  'On avance à votre rythme.'
+  'Tout doux, ton monde t\'attend.',
+  'Ta présence me fait plaisir.',
+  'On avance à ton rythme.'
 ];
 // Soirée « Ma journée » : moments de la journée (règles §2).
 const MOMENTS = [
@@ -1729,22 +1738,22 @@ const REACTIONS = {
     rare: ['{n} fait une petite danse des plumes !', 'tour']
   },
   ruminant: {
-    caresse: [['{n} plisse les yeux de bonheur', 'penche'], ['{n} pose sa tête contre vous', 'penche'], ['{n} remue la queue doucement', 'fretille']],
+    caresse: [['{n} plisse les yeux de bonheur', 'penche'], ['{n} pose sa tête contre toi', 'penche'], ['{n} remue la queue doucement', 'fretille']],
     repas: [["{n} mâchonne, l'air content", 'penche'], ['Crunch ! {n} adore ça', 'saut'], ['{n} se lèche le museau', 'fretille']],
     rare: ['{n} fait une cabriole surprise !', 'tour']
   },
   cochon: {
-    caresse: [['{n} grogne de plaisir', 'fretille'], ['{n} se roule sur le dos', 'tour'], ['{n} frotte son groin contre vous', 'penche']],
+    caresse: [['{n} grogne de plaisir', 'fretille'], ['{n} se roule sur le dos', 'tour'], ['{n} frotte son groin contre toi', 'penche']],
     repas: [['{n} croque à pleines dents', 'penche'], ['Scrunch ! {n} se régale', 'saut'], ['{n} remue sa queue en tire-bouchon', 'fretille']],
     rare: ["{n} fait une glissade dans l'herbe !", 'tour']
   },
   lapin: {
-    caresse: [['{n} fait vibrer son petit nez', 'fretille'], ["{n} s'allonge tout contre vous", 'penche'], ['{n} remue les oreilles', 'fretille']],
+    caresse: [['{n} fait vibrer son petit nez', 'fretille'], ["{n} s'allonge tout contre toi", 'penche'], ['{n} remue les oreilles', 'fretille']],
     repas: [['{n} grignote à toute vitesse', 'fretille'], ['Crac ! {n} croque avec délice', 'saut'], ['{n} garde une miette pour plus tard', 'penche']],
     rare: ["{n} fait un grand saut de joie en l'air !", 'saut']
   },
   poisson: {
-    caresse: [['{n} fait des bulles de bonheur', 'fretille'], ['{n} tourne autour de votre main', 'tour'], ['{n} frétille de joie', 'fretille']],
+    caresse: [['{n} fait des bulles de bonheur', 'fretille'], ['{n} tourne autour de ta main', 'tour'], ['{n} frétille de joie', 'fretille']],
     repas: [["{n} gobe tout en un clin d'œil", 'saut'], ['Bloup ! {n} se régale', 'fretille'], ['{n} fait une pirouette gourmande', 'tour']],
     rare: ['{n} dessine un cœur en bulles !', 'eclat']
   },
@@ -1759,31 +1768,31 @@ const REACTIONS = {
     rare: ['{n} brille comme une perle !', 'eclat']
   },
   poulpe: {
-    caresse: [['{n} vous serre la main… huit fois', 'tour'], ['{n} prend une jolie couleur rose', 'eclat'], ['{n} enroule un bras autour de vous', 'penche']],
+    caresse: [['{n} te serre la main… huit fois', 'tour'], ['{n} prend une jolie couleur rose', 'eclat'], ['{n} enroule un bras autour de toi', 'penche']],
     repas: [['{n} goûte avec tous ses bras', 'fretille'], ['{n} fait des ronds de joie', 'tour'], ['Miam ! {n} change de couleur', 'eclat']],
     rare: ['{n} jongle avec trois coquillages !', 'saut']
   },
   chat: {
-    caresse: [['{n} ronronne très fort', 'fretille'], ['{n} vous fait des yeux doux', 'penche'], ['{n} se roule en boule', 'tour']],
+    caresse: [['{n} ronronne très fort', 'fretille'], ['{n} te fait des yeux doux', 'penche'], ['{n} se roule en boule', 'tour']],
     repas: [['{n} croque avec de petits bruits', 'penche'], ['{n} se lèche les moustaches', 'fretille'], ['Miam ! {n} en redemande', 'saut']],
-    rare: ["{n} vous offre son plus beau clin d'œil", 'eclat']
+    rare: ["{n} t'offre son plus beau clin d'œil", 'eclat']
   },
   chien: {
-    caresse: [['{n} remue la queue à toute allure', 'fretille'], ['{n} vous donne la patte', 'penche'], ['{n} se roule sur le dos', 'tour']],
+    caresse: [['{n} remue la queue à toute allure', 'fretille'], ['{n} te donne la patte', 'penche'], ['{n} se roule sur le dos', 'tour']],
     repas: [['{n} engloutit tout en un instant', 'saut'], ["{n} lèche sa gamelle jusqu'au bout", 'penche'], ['{n} jappe un petit merci', 'fretille']],
-    rare: ['{n} tourne trois fois pour vous remercier !', 'tour']
+    rare: ['{n} tourne trois fois pour te remercier !', 'tour']
   }
 };
 // Chance d'une réaction rare (1 sur 20) ; la première fois, une ligne dans le journal de l'animal.
 const REACTION_RARE = 0.05,
-  REACTION_JOURNAL = 'Un moment rare, rien que pour vous';
+  REACTION_JOURNAL = 'Un moment rare, rien que pour toi';
 // Balade du compagnon (fiche 13) : où il a trouvé les pièces ou l'objet de la surprise du soir, choisi d'après la date
 // (aucun tirage en plus : les gains ne changent pas). {n} = son nom, {l} = l'endroit.
 const BALADE = {
   ferme: ['sous un buisson', 'au bord de la mare', 'dans les hautes herbes', 'derrière la clôture', 'près des fleurs'],
   lagon: ['sous un rocher', 'dans un coquillage', 'entre deux algues', 'au fond du sable', 'près du corail'],
   pieces: '{n} a trouvé des pièces {l}',
-  objet: "« Regardez ce que j'ai trouvé {l} ! »"
+  objet: "« Regarde ce que j'ai trouvé {l} ! »"
 };
 // Anniversaires d'arrivée (fiche 20) : une seule bulle du compagnon par jour, qui les regroupe. {n} : le nom, {k} : le
 // nombre d'anniversaires, {p} : les pièces trouvées (COINS.anniv chacun).
@@ -1796,11 +1805,11 @@ const ANNIV = {
 const SOUVENIRS_COMP = {
   ami: [['Hier, une belle amitié est née : {a} et {b}.', 'Hier, nouvelle amitié pour moi avec {b} !'], ["Je repense à l'amitié de {a} et {b}, née hier.", 'Depuis hier, {b} et moi, quelle belle amitié !']],
   arrivee: [['Hier, {a} a découvert son nouveau chez-soi.'], ['Je pense à {a}, avec nous depuis hier.']],
-  caresse: [["{a} parle encore de votre câlin d'hier.", "Votre câlin d'hier m'a fait tant de bien."], ["Hier, votre câlin a fait du bien à {a}.", "Je repense à votre câlin d'hier."]],
+  caresse: [["{a} parle encore de ton câlin d'hier.", "Ton câlin d'hier m'a fait tant de bien."], ["Hier, ton câlin a fait du bien à {a}.", "Je repense à ton câlin d'hier."]],
   friandise: [["Hier, {a} a adoré sa friandise.", "Ma friandise d'hier était délicieuse !"]]
 };
 const SOUVENIRS = [
-  'A regardé les étoiles avec vous',
+  'A regardé les étoiles avec toi',
   'A fait une longue sieste au soleil',
   'A trouvé un joli caillou',
   'A chanté (à sa façon) toute la soirée',
@@ -2551,21 +2560,21 @@ const ZONE_VERT0 = 0.35;
 // nom du lieu. Le mot « zone » n'est jamais affiché : on dit le nom choisi, et « sanctuaire » dans les explications.
 const SANCT = {
   bravo: 'Félicitations !',
-  sauves: '{lieu} a ses {n} habitants. Ils sont tous heureux : plus besoin de vous en occuper.',
-  revenir: 'Vous pouvez toujours venir les voir, décorer ou les changer de lieu.',
+  sauves: '{lieu} a ses {n} habitants. Tout le monde y est heureux : plus besoin de t\'en occuper.',
+  revenir: 'Tu peux toujours venir les voir, décorer ou les changer de lieu.',
   nouveau: 'Un nouveau sanctuaire !',
-  arrivee: 'Vos prochains animaux arriveront ici, à découvrir et à décorer.',
+  arrivee: 'Tes prochains animaux arriveront ici, à découvrir et à décorer.',
   parti: "C'est parti !"
 };
 // Nommer un lieu (fiche 10) : à l'inscription, à l'ouverture du lagon, et pour le lieu qui suit un sanctuaire. Le nom
 // est définitif ; deux lieux ne portent jamais le même. Noms proposés d'office : au singulier, 14 lettres au plus, sans
 // nom générique (ferme, lagon…). Sous la mer : titre de l'ouverture du lagon.
 const LIEU = {
-  titre: 'Votre sanctuaire',
+  titre: 'Ton sanctuaire',
   pris: 'Un sanctuaire porte déjà ce joli nom.',
   creer: 'Créer mon monde',
   // À l'inscription, au-dessus de la question (retour du 25/11).
-  intro: "Voici l'endroit où vivront les animaux que vous sauverez.",
+  intro: "Voici l'endroit où vivront les animaux que tu sauveras.",
   mer: 'Sous la mer',
   // Lieu pas encore nommé (lagon encore caché) : où il se trouve.
   dans: { ferme: 'sur terre', lagon: 'sous la mer' }
@@ -2712,7 +2721,7 @@ const MENU = [
 const STATS_TITRE = 'Statistiques';
 const JAUGES_LEGENDE = 'vers le prochain animal';
 // Les lieux d'un monde (fiche 18) : liste ouverte depuis la bascule ; tous sont des sanctuaires.
-const LIEUX_TITRE = 'Vos sanctuaires';
+const LIEUX_TITRE = 'Tes sanctuaires';
 // Fiche du compagnon (fiche 09) : la mission du soir, tant qu'elle n'est pas faite.
 const MISSION_SOIR = 'Mission du soir';
 // Fiche d'un animal (retour du 25/11) : le reste (caractère, amis, journal…) replié derrière ce titre.
@@ -2721,7 +2730,7 @@ const MISSION_SOIR = 'Mission du soir';
 const SOINS = { calinRecu: 'Câlin reçu ♥', pleins: 'Cœurs remplis' };
 // Fiche d'un animal (fiche 23, maquettes validées le 2/12) : ses trois cartes, ses amis, son journal.
 const FICHE = {
-  frotter: 'Frottez du doigt pour caresser',
+  frotter: 'Frotte du doigt pour caresser',
   caractere: 'Caractère',
   adore: 'Adore',
   liberation: 'Libération',
@@ -2742,7 +2751,7 @@ const FICHE = {
 // selon le niveau (récompense variable) : F, chute des confettis (finie avant F), tour des rayons (s).
 const DECOUVERTE = {
   titre: 'Nouvelle arrivée !',
-  sauve: 'Vous avez sauvé un animal !',
+  sauve: 'Tu as sauvé un animal !',
   bravo: 'Félicitations !',
   robe: 'Robe',
   vignette: 'Vignette',
@@ -2781,7 +2790,7 @@ const ALBUM = {
   robes: 'Les robes',
   robesIntro: 'Chaque nouvelle arrivée porte une robe, plus ou moins rare.',
   chances: { c: '6 fois sur 10', p: '3 fois sur 10', r: '1 fois sur 10', l: '3 fois sur 100' },
-  vosAnimaux: 'Vos animaux',
+  vosAnimaux: 'Tes animaux',
   trier: 'Trier',
   tris: [
     ['date', "Date d'arrivée"],
@@ -2829,7 +2838,7 @@ const SAC = {
     ['decor', 'Décors'],
     ['food', 'Nourriture']
   ],
-  vide: 'Votre sac est vide pour le moment.',
+  vide: 'Ton sac est vide pour le moment.',
   aPoser: 'À poser',
   poser: 'Poser',
   ranger: 'Ranger',
@@ -2845,7 +2854,7 @@ const OBJETS = {
   acheter: 'Acheter',
   rayon: 'Rayon',
   tous: 'Tous les rayons',
-  aide: 'Touchez le lieu pour y placer l’objet',
+  aide: 'Touche le lieu pour y placer l’objet',
   pour: (f, n) => `${f} pour ${n}`,
   fermer: 'Fermer'
 };
@@ -2876,6 +2885,6 @@ const TILE_INFO = {
   ]
 };
 // Statistiques (règles §8) : phrase au-dessus des tuiles.
-const STATS_INTRO = 'Depuis vos débuts, par rapport à vos habitudes de départ, vos choix ont évité :';
+const STATS_INTRO = 'Depuis tes débuts, par rapport à tes habitudes de départ, tes choix ont évité :';
 // Durée d'une bulle du compagnon (ms) ; un toucher la ferme plus tôt.
 const TALK_MS = 5000;

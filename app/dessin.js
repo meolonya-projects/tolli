@@ -614,7 +614,8 @@ function assisC(F, r, M) {
   h += [xL1, xL2].map(x => `<path d="M${r2(x + w * 0.35)} -1.6v1.4M${r2(x + w * 0.65)} -1.6v1.4" stroke="${r.l}" stroke-width=".6" opacity=".55" stroke-linecap="round"/>`).join('');
   const hx = P.cx + 0.6 * kx,
     hy = P.cy - P.ry - F.hr * 0.28;
-  return h + teteQ(F, r, hx, hy, M.yeux || 'ouvert', false, M) + casqueDe(F, M, hx, hy);
+  // Option sourit (bulles du tutoriel, retour du 19/12) : le même dessin, les yeux plissés de bonheur et le sourire.
+  return h + teteQ(F, r, hx, hy, M.sourit ? 'ferme' : M.yeux || 'ouvert', !!M.sourit, M) + casqueDe(F, M, hx, hy);
 }
 // Compagnon qui s'étire (révérence du chat) : l'arrière-train haut sur une grande patte arrière tendue (l'autre cachée
 // derrière le corps), le poitrail bas, les pattes avant allongées à plat devant, la tête posée juste au-dessus (yeux

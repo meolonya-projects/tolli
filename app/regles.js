@@ -450,7 +450,7 @@ function mk(s, a) {
       {
         d: a.day,
         t: isComp(a)
-          ? 'Devient votre compagnon'
+          ? 'Devient ton compagnon'
           : a.saved
             ? ARRIVEE
             : 'Adoption en boutique',

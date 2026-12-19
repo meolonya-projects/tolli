@@ -9,7 +9,7 @@ function onboarding() {
     must: true,
     cls: 'hello',
     html: () =>
-      `<h1 class="app"><img src="${LOGO}" alt="${APP}"></h1><div class="hello-in"><div class="hero">${['poule', 'vache', 'saumon'].map(t => `<svg viewBox="-20 -30 44 36">${ART[t]()}</svg>`).join('')}</div><p class="slogan">${SLOGAN}</p><p class="sans-compte">${SANS_COMPTE}</p></div>${
+      `<h1 class="app"><img src="${LOGO}" alt="${APP}"></h1><div class="hello-in"><div class="hero">${['poule', 'vache', 'saumon'].map(t => `<svg viewBox="-20 -30 44 36">${ART[t]()}</svg>`).join('')}</div><p class="slogan">${SLOGAN}</p></div>${
         store.misesDeCote().length
           ? `<div class="abri"><p>${PARTIE.misDeCote}</p><button class="btn alt wide" id="abri">${PARTIE.retrouver}</button></div>`
           : ''
@@ -150,24 +150,49 @@ function compagnonManquant() {
     }
   });
 }
-// « Félicitations ! » (maquettes validées le 4/12 : le moment de l'attachement) : la scène de la découverte, ses rayons
-// sur toute la page (couche « decouv-plein ») ; le compagnon apparaît et réagit comme à une caresse (il sourit, bondit,
-// des cœurs) ; ses phrases l'une après l'autre (COMPAGNON) ; pendant la 4e, les animaux viennent doucement autour de lui
-// et deviennent une couronne de cœurs au-dessus de sa tête ; une dernière réaction, puis « Allons-y ! » vers la règle du
-// jeu. Un toucher passe l'animation ; mouvement réduit ou animations rapides : l'état final aussitôt.
+// La ronde de « Félicitations ! » (retour du 19/12) : centrée sur le dessin du compagnon (sa silhouette mesurée, de la
+// plus petite à la plus grande), les animaux posés autour de lui sur un ovale, deux en haut, deux sur les côtés, deux
+// en bas, jamais sur lui ni sous ses pattes ; chacun centré sur sa propre silhouette ; le halo et la couronne de cœurs
+// au-dessus de sa tête suivent le même centre.
+function ronde(svg, comp) {
+  const b = comp.getBBox(),
+    cx = b.x + b.width / 2,
+    cy = b.y + b.height / 2,
+    rx = b.width / 2 + 24,
+    ry = b.height / 2 + 18,
+    n = CELEB.length,
+    px = v => `${v.toFixed(1)}px`,
+    halo = svg.querySelector('.halo-comp'),
+    lights = svg.querySelectorAll('.light');
+  Object.entries({ cx, cy, rx: b.width / 2 + 9, ry: b.height / 2 + 2 }).forEach(([k, v]) => halo.setAttribute(k, v.toFixed(1)));
+  svg.querySelectorAll('.gath').forEach((el, i) => {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2 + Math.PI / n,
+      h = Math.PI * (1.08 + (i * 0.84) / (n - 1)),
+      s = el.querySelector('.sil').getBBox(),
+      x = cx + Math.cos(a) * rx,
+      y = cy + Math.sin(a) * ry,
+      m = `${(1.6 + i * 0.32).toFixed(2)}s`,
+      dx = x - (s.x + s.width / 2),
+      dy = y - (s.y + s.height / 2);
+    el.style.cssText = `--sx:${px(dx + Math.cos(a) * 60)};--sy:${px(dy + Math.sin(a) * 60)};--cx:${px(dx)};--cy:${px(dy)};--d:${(i * 0.12).toFixed(2)}s`;
+    el.querySelector('.fade').style.setProperty('--m', m);
+    lights[i].style.cssText = `--cx:${px(x)};--cy:${px(y)};--hx:${px(cx + Math.cos(h) * 30)};--hy:${px(b.y - 21 + Math.sin(h) * 12)};--m:${m}`;
+  });
+}
+// « Félicitations ! » (maquettes validées le 4/12 : le moment de l'attachement ; une phrase à la fois depuis les
+// maquettes validées le 19/12) : la scène de la découverte, ses rayons sur toute la page (couche « decouv-plein ») ; le
+// compagnon apparaît et réagit comme à une caresse (il sourit, bondit, des cœurs) ; puis sa bulle, une phrase à la fois
+// (COMPAGNON), « Suivant » ou un toucher n'importe où pour avancer ; à chaque phrase il sourit et sautille ; avec la
+// 4e, les animaux viennent doucement autour de lui et deviennent une couronne de cœurs au-dessus de sa tête ; à la
+// dernière, « Allons-y ! » vers la règle du jeu. Un toucher pendant son arrivée montre aussitôt sa bulle ; mouvement
+// réduit ou animations rapides : la bulle tout de suite, sans animation.
 function felicitations(d) {
   const T = COMPAGNON.temps,
     niv = 'c',
-    n = CELEB.length,
-    px = v => `${v.toFixed(0)}px`,
-    items = CELEB.map((t, i) => {
-      const a = (i / n) * Math.PI * 2 - Math.PI / 2,
-        h = Math.PI * (1.08 + (i * 0.84) / (n - 1)),
-        cx = Math.cos(a) * 64,
-        cy = Math.sin(a) * 42 - 34,
-        m = (T.couronne + 1.6 + i * 0.32).toFixed(2);
-      return `<g class="gath" style="--sx:${px(Math.cos(a) * 120)};--sy:${px(Math.sin(a) * 100 - 22)};--cx:${px(cx)};--cy:${px(cy)};--d:${(T.couronne + i * 0.12).toFixed(2)}s"><g class="fade" style="--m:${m}s"><g class="sil"><g transform="scale(.66)">${ART[t]()}</g></g></g></g><g class="light" style="--cx:${px(cx)};--cy:${px(cy - 10)};--hx:${px(Math.cos(h) * 30)};--hy:${px(Math.sin(h) * 12 - 80)};--m:${m}s"><circle r="3.2" class="dot"/><g class="hrt"><g transform="scale(.85)">${HEART}</g></g></g>`;
-    }).join(''),
+    items = CELEB.map(
+      t =>
+        `<g class="gath"><g class="fade"><g class="sil"><g transform="scale(.66)">${ART[t]()}</g></g></g></g><g class="light"><circle r="3.2" class="dot"/><g class="hrt"><g transform="scale(.85)">${HEART}</g></g></g>`
+    ).join(''),
     dessin = pose => `<g transform="scale(2.3)">${artOf(d, pose)}</g>`,
     oterPlein = () => document.querySelectorAll('.decouv-plein.entier').forEach(x => x.remove());
   let tm = [];
@@ -176,16 +201,18 @@ function felicitations(d) {
     cls: 'decouv-page bravo-comp',
     must: true,
     html: () =>
-      `<div class="decouv bienvenue" data-niv="${niv}" id="bravoScene" style="--arrive:${T.arrive}s;--halo:${T.couronne + 2.4}s"><div class="decouv-rayons"></div>${confettis(niv, Math.round(CONFETTIS.niveau[niv] / 2))}<div class="celebox"><svg viewBox="-66 -100 132 132"><ellipse class="halo-comp" cx="0" cy="-30" rx="38" ry="34"/>${items}<g class="comp-arrive"><g id="bravoComp">${dessin('debout')}</g></g></svg></div></div><div class="say big"><div class="bub" style="--bulle:${T.bulle}s">${COMPAGNON.phrases
-        .map((t, i) => `<span class="phr-comp" style="--d:${T.phrases[i]}s">${insecables(t.replace('{n}', esc(d.name)))}</span>`)
-        .join('')}</div></div>`,
+      `<div class="decouv bienvenue" data-niv="${niv}" id="bravoScene" style="--arrive:${T.arrive}s"><div class="decouv-rayons"></div>${confettis(niv, Math.round(CONFETTIS.niveau[niv] / 2))}<div class="celebox"><svg viewBox="-66 -100 132 132"><ellipse class="halo-comp"/>${items}<g class="comp-arrive"><g id="bravoComp">${dessin('debout')}</g></g></svg></div></div><div class="say big"><div class="bub" style="--bulle:${T.bulle}s"><div class="phr-pile">${COMPAGNON.phrases
+        .map(t => `<span class="phr-comp">${insecables(t.replace('{n}', esc(d.name)))}</span>`)
+        .join('')}</div><button class="bub-next" id="bravoNext">Suivant</button></div></div>`,
     foot: () => `<button class="btn wide" id="bravoOk" hidden>${COMPAGNON.allonsY}</button>`,
     bind: () => {
       const corps = $('pgBody'),
         sc = $('bravoScene'),
         g = $('bravoComp'),
         rc = sc.getBoundingClientRect(),
-        couche = document.createElement('div');
+        couche = document.createElement('div'),
+        P = [...corps.querySelectorAll('.phr-comp')];
+      ronde(sc.querySelector('svg'), g);
       corps.dataset.niv = niv;
       corps.classList.add('decouv-fond');
       // Les rayons sur toute la page, partis du compagnon.
@@ -196,27 +223,44 @@ function felicitations(d) {
       couche.innerHTML = `<div class="decouv-rayons"></div>${confettis(niv, CONFETTIS.niveau[niv])}`;
       document.body.appendChild(couche);
       // Réaction de joie, comme à une caresse (reagit, fiche d'un animal) : il sourit, son animation, des cœurs.
-      const joie = (anim, retour) => {
-        g.innerHTML = dessin('sourit');
-        g.classList.remove('re-saut', 're-fretille');
+      // Son expression (COMPAGNON.expressions) : sourit ou yeux ouverts ; s'il sautille, des cœurs aussi.
+      const joie = ({ pose, saut }) => {
+        g.innerHTML = dessin(pose);
+        g.classList.remove('re-saut');
+        if (!saut) return;
         void g.getBoundingClientRect();
-        g.classList.add('re-' + anim);
+        if (!reducedMotion()) g.classList.add('re-saut');
         const r = sc.getBoundingClientRect();
         hearts(sc, r.width / 2, r.height * 0.42, 6);
-        if (retour) tm.push(setTimeout(() => (g.innerHTML = dessin('debout')), 1300));
       };
-      const fin = () => {
+      let i = 0,
+        pret = false;
+      // Son arrivée finie d'un coup (toucher pendant l'arrivée, mouvement réduit, animations rapides) : sa bulle tout de suite.
+      const arrivee = () => {
+        if (pret) return;
+        pret = true;
         tm.forEach(clearTimeout);
         corps.classList.add('skip');
-        g.innerHTML = dessin('sourit');
-        $('bravoOk').hidden = false;
+        g.innerHTML = dessin(COMPAGNON.expressions[0].pose);
       };
-      if (reducedMotion() || S.rapide) fin();
+      // Une phrase à la fois (la bulle prend la taille de sa phrase, retour du 19/12) ; la couronne avec la 4e ; « Allons-y ! » à la fin.
+      const montrer = k => {
+        i = k;
+        P.forEach((p, j) => p.classList.toggle('on', j === k));
+        if (k === COMPAGNON.couronne) sc.querySelector('.celebox').classList.add('couronne');
+        $('bravoNext').hidden = k === P.length - 1;
+        $('bravoOk').hidden = k < P.length - 1;
+        if (k) joie(COMPAGNON.expressions[k]);
+      };
+      const suivant = () => (arrivee(), i < P.length - 1 && montrer(i + 1));
+      montrer(0);
+      if (reducedMotion() || S.rapide) arrivee();
       else {
-        tm.push(setTimeout(() => joie('saut', true), T.reagit * 1000));
-        tm.push(setTimeout(() => (joie('fretille'), ($('bravoOk').hidden = false)), T.fin * 1000));
-        corps.onclick = e => !e.target.closest('button') && fin();
+        tm.push(setTimeout(() => joie(COMPAGNON.expressions[0]), T.reagit * 1000));
+        tm.push(setTimeout(() => (pret = true), (T.bulle + 0.4) * 1000));
       }
+      $('bravoNext').onclick = suivant;
+      corps.onclick = e => !e.target.closest('button') && (pret ? suivant() : arrivee());
       $('bravoOk').onclick = () => (tm.forEach(clearTimeout), oterPlein(), delete corps.dataset.niv, rulePage(d, true));
     }
   });
@@ -307,7 +351,7 @@ const ligneLien = (attr, texte, chevron = true) =>
 // du premier sanctuaire (fiche 10) et « Créer mon monde » (Retour : les habitudes).
 const avancement = (i, n, titre) =>
   `<div class="avance" role="progressbar" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${i}" aria-label="${titre} : ${i} sur ${n}"><div class="avance-traits">${Array.from({ length: n }, (_, j) => `<i${j < i ? ' class="on"' : ''}></i>`).join('')}</div><span>${i}/${n}</span></div>`;
-const HABITUDES_TITRE = 'Vos habitudes';
+const HABITUDES_TITRE = 'Tes habitudes';
 function habitPage(draft, i = 0) {
   const c = CATS[i],
     eats = () => stillEats(S, c.k);

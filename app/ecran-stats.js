@@ -4,7 +4,7 @@
 // évitée (repas, œufs ou portions : CATS[].ev) ; « Bientôt ! » tant que rien n'est évité.
 function choiceLine(c, t) {
   if (isEst(S, c))
-    return `<span class="cat-n">${c.s}</span> : vous n'en mangez plus <span class="heart-s">${HEART_SVG}</span>`;
+    return `<span class="cat-n">${c.s}</span> : tu n'en manges plus <span class="heart-s">${HEART_SVG}</span>`;
   const depart = catTotal(c.k, S.base),
     start = Math.round(depart),
     w = weekNow(S, c),
@@ -13,7 +13,7 @@ function choiceLine(c, t) {
     rare = depart > 0 && depart < 1 && enMoisOuAn(depart),
     debuts = rare ? `${rare[0]} ${FREQUENCE_MOT[rare[1]][1]}` : `${fmt(start)} ${c.uu} par semaine`;
   if (now != null && now < (rare ? depart : start))
-    return `<span class="cat-n">${c.s}</span> : ${debuts} à vos débuts → ${fmt(now)} cette semaine`;
+    return `<span class="cat-n">${c.s}</span> : ${debuts} à tes débuts → ${fmt(now)} cette semaine`;
   const n = Math.round(avoidedIn(t, c));
   return n ? `<b>${fmt(n)}</b> ${c.ev[n >= 2 ? 1 : 0]}` : `<span class="cat-n">${c.s}</span> : Bientôt !`;
 }
@@ -77,9 +77,9 @@ function bindJauges() {
 // Contenu de Statistiques ; ses ⓘ sont des sous-pages, en plein écran, avec « Retour ».
 const statsHtml = () => {
   const t = avoidedTally(S);
-  return `${aventure()}${jaugesHtml()}${S.soirs ? '' : '<p>Validez votre première soirée pour voir apparaître votre impact.</p>'}
- <div class="ch"><p class="intro">${STATS_INTRO}</p><button class="info" id="methode" aria-label="Méthode et limites">ⓘ</button></div>${impactKpis(imp(t))}${CATS.some(c => isEst(S, c)) ? '<p class="note">Comprend une estimation pour ce que vous ne mangiez déjà plus.</p>' : ''}
- <h4>Vos choix</h4><ul class="choix">${CATS.map(c => `<li><svg viewBox="-16 -30 36 36">${gaugeIcon(c)}</svg><span>${choiceLine(c, t)}</span></li>`).join('')}</ul>`;
+  return `${aventure()}${jaugesHtml()}${S.soirs ? '' : '<p>Valide ta première soirée pour voir apparaître ton impact.</p>'}
+ <div class="ch"><p class="intro">${STATS_INTRO}</p><button class="info" id="methode" aria-label="Méthode et limites">ⓘ</button></div>${impactKpis(imp(t))}${CATS.some(c => isEst(S, c)) ? '<p class="note">Comprend une estimation pour ce que tu ne mangeais déjà plus.</p>' : ''}
+ <h4>Tes choix</h4><ul class="choix">${CATS.map(c => `<li><svg viewBox="-16 -30 36 36">${gaugeIcon(c)}</svg><span>${choiceLine(c, t)}</span></li>`).join('')}</ul>`;
 };
 const stats = () => page({ title: STATS_TITRE, html: statsHtml, bind: bindStats });
 function bindStats() {
@@ -94,9 +94,9 @@ const methode = () =>
     sous: true,
     // une phrase par ligne dans chaque point (phrases, pages.js)
     html: () => `<h4>Calcul</h4><ul class="aide">
- <li>Ce que vous n'avez pas mangé chaque soir est compté par rapport à vos habitudes de départ (par semaine ÷ 7) ; un repas évité compte pour la moitié d'une journée.</li>
- <li>Pour ce que vous ne mangiez déjà plus, on utilise le repère des habitudes moyennes en France (par semaine : ${fmt(FAVG.oeufs, 1)} œufs, ${fmt(FAVG.viande, 1)} repas carnés, ${fmt(FAVG.poisson, 1)} de poisson, ${fmt(FAVG.laitiers)} portions de laitiers) : c'est une estimation.</li>
- <li>« Cette semaine » : la moyenne de vos 7 derniers soirs enregistrés.</li></ul>
+ <li>Ce que tu n'as pas mangé chaque soir est compté par rapport à tes habitudes de départ (par semaine ÷ 7) ; un repas évité compte pour la moitié d'une journée.</li>
+ <li>Pour ce que tu ne mangeais déjà plus, on utilise le repère des habitudes moyennes en France (par semaine : ${fmt(FAVG.oeufs, 1)} œufs, ${fmt(FAVG.viande, 1)} repas carnés, ${fmt(FAVG.poisson, 1)} de poisson, ${fmt(FAVG.laitiers)} portions de laitiers) : c'est une estimation.</li>
+ <li>« Cette semaine » : la moyenne de tes 7 derniers soirs enregistrés.</li></ul>
  <h4>Sources</h4><ul class="aide">
  <li>Une portion : 120 g de produit carné ou de poisson, un œuf de 60 g ; pour les laitiers, 150 ml de lait, 125 g de yaourt ou 30 g de fromage (Santé publique France, étude Esteban).</li>
  <li>Impacts par kg : ordres de grandeur d'après Poore et Nemecek (2018), via Our World in Data.</li>
@@ -107,5 +107,5 @@ const methode = () =>
  <li>Moules et huîtres ne sont pas comptées dans le CO₂, l'eau et les terres (pas de source).</li>
  <li>Poisson pêché (thon, sardine, maquereau, cabillaud, colin, sole, crabe, poulpe, calamar) : eau douce et terres à 0, puisque la pêche en mer n'en utilise pas ; CO₂ non compté faute de source fiable : on préfère sous-estimer. Le saumon, la truite et les crevettes, surtout d'élevage, gardent les chiffres de Poore et Nemecek.</li>
  <li>Ce sont des ordres de grandeur ; les chiffres au repère sont des estimations.</li>
- <li>Les animaux de vos mondes suivent une règle de jeu symbolique, à partir de vos repas végétaux.</li></ul>`.replace(/<li>(.*?)<\/li>/g, (m, t) => `<li>${phrases(t)}</li>`)
+ <li>Les animaux de tes mondes suivent une règle de jeu symbolique, à partir de tes repas végétaux.</li></ul>`.replace(/<li>(.*?)<\/li>/g, (m, t) => `<li>${phrases(t)}</li>`)
   });

@@ -69,7 +69,8 @@ function guideShow() {
   clearTimeout(tT);
   tOn = true;
   gOn = true;
-  talk({ m: st.t, hl: st.hl }, (st.wait || 'next') === 'next');
+  // Le compagnon sourit et sautille pour souhaiter la bienvenue (retours de la porteuse du 19/12).
+  talk({ m: st.t, hl: st.hl, joie: st.joie }, (st.wait || 'next') === 'next');
   veil(true);
 }
 // Voile du tutoriel : tout le reste est inaccessible ; la bulle et l'élément en lumière passent au-dessus.

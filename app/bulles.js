@@ -59,8 +59,11 @@ function talk(m, step) {
   tNow = m != null ? o : null;
   const h =
     m != null
-      ? say(esc(o.m) + (o.coins ? ' ' + gain(o.coins) : '') + (step ? '<button class="bub-next">Suivant</button>' : ''))
+      ? say(esc(o.m) + (o.coins ? ' ' + gain(o.coins) : '') + (step ? '<button class="bub-next">Suivant</button>' : ''), undefined, false, o.joie)
       : '';
+  // Une bulle qui en remplace une autre (étapes du tutoriel, file de messages) ne rejoue pas son apparition : sinon elle
+  // repasse un instant en transparence entre les deux (retour de la porteuse du 19/12).
+  el.classList.toggle('suite', !!h && !el.hidden && !!el.innerHTML);
   el.innerHTML = h;
   el.hidden = !h;
   el.classList.toggle('msg', m != null);

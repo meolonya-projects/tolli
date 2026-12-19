@@ -4,7 +4,7 @@ const postcard = () =>
   page({
     title: 'Carte postale',
     html: () =>
-      `<div class="postcard"><div class="pic" id="pic"></div><p><span>${APP} · ${esc(nomEnCours(S, S.world))}</span><small>${dateTxt(aujourdhui(S))}</small></p></div><p class="tip">Faites une capture d'écran pour garder votre carte postale</p>`,
+      `<div class="postcard"><div class="pic" id="pic"></div><p><span>${APP} · ${esc(nomEnCours(S, S.world))}</span><small>${dateTxt(aujourdhui(S))}</small></p></div><p class="tip">Fais une capture d'écran pour garder ta carte postale</p>`,
     bind: () => {
       const c = svg.cloneNode(true);
       c.removeAttribute('id');
@@ -386,7 +386,7 @@ const DEMO = {
       deuxLieuxPasPleins(S);
       save();
       render();
-      toast('Prêt : touchez « Jour suivant »');
+      toast('Prêt : touche « Jour suivant »');
     }
   ],
   year: [
@@ -395,7 +395,7 @@ const DEMO = {
       avancer(S, 365);
       save();
       render();
-      toast('Un an plus tard… regardez les fiches de vos animaux');
+      toast('Un an plus tard… regarde les fiches de tes animaux');
     }
   ],
   reset: [
