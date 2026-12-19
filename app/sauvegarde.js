@@ -116,7 +116,7 @@ function toNoms(s) {
   });
   s.animals.forEach(a =>
     (a.journal || []).forEach(e => {
-      if (/^Libération et arrivée /.test(e.t) && a.z != null) Object.assign(e, { t: ARRIVEE, z: a.z });
+      if (/^Libération et arrivée /.test(e.t) && a.z != null) Object.assign(e, { t: JOURNAL.arrivee, z: a.z });
     })
   );
   s.v = 10;

@@ -1797,7 +1797,25 @@ function groundSea(i, h) {
   const rays = [60, 130, 210, 290]
     .map(x => `<path d="M${x} 0l24 0-40 230-24 0z" fill="#fff" opacity="${(g * 0.12).toFixed(2)}"/>`)
     .join('');
-  return `<defs>${TEX.sand}<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(...P.mer[0], g)}"/><stop offset="1" stop-color="${mix(...P.mer[1], g)}"/></linearGradient></defs>${sky(0, h)}<rect y="0" width="360" height="${yb}" fill="url(#sea)"/><path d="M0 1q22-5 45 0t45 0 45 0 45 0 45 0 45 0 45 0 45 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".6"/>${rays}<path d="M0 240q45-12 90-2t90 0 90-4 90 4V${yb}H0z" fill="${mix(...P.sable, g)}"/><path d="M0 240q45-12 90-2t90 0 90-4 90 4V${yb}H0z" fill="url(#sand)" opacity=".8"/><path d="M0 250q60-8 120 0t120-2 120 2" stroke="#fff" stroke-width="1" fill="none" opacity=".3"/>${fondDe(Z)}${auto}<rect y="0" width="360" height="${yb}" fill="${CARTE.voile}" opacity="${((1 - g) * 0.28).toFixed(2)}" pointer-events="none"/>`;
+  // Eau du lagon (finitions du 19/12) : turquoise lumineux en surface qui fonce vers le fond, lueur du soleil, reflets qui
+  // ondulent et quelques bulles, plus vifs à mesure que le lieu embellit.
+  const reflets = `<pattern id="reflets" width="90" height="46" patternUnits="userSpaceOnUse"><path d="M4 12q10-8 20 0t20 0M50 30q10-8 20 0t20 0M-6 38q8-6 16 0M30 4q8-6 16 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></pattern>`,
+    bulles = [
+      [46, 205, 3.2],
+      [53, 180, 2.2],
+      [48, 158, 1.5],
+      [302, 216, 3],
+      [309, 192, 2],
+      [300, 170, 1.4],
+      [168, 130, 2],
+      [175, 112, 1.3]
+    ]
+      .map(
+        ([x, y, r]) =>
+          `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="1.2" opacity="${(0.3 + g * 0.5).toFixed(2)}"/>`
+      )
+      .join('');
+  return `<defs>${TEX.sand}${reflets}<linearGradient id="sea" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="250"><stop offset="0" stop-color="${mix(...P.mer[0], g)}"/><stop offset=".5" stop-color="${mix(...P.milieu, g)}"/><stop offset="1" stop-color="${mix(...P.mer[1], g)}"/></linearGradient><radialGradient id="lueur" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>${sky(0, h)}<rect y="0" width="360" height="${yb}" fill="url(#sea)"/><rect y="0" width="360" height="240" fill="url(#lueur)" opacity="${g.toFixed(2)}"/><rect y="6" width="360" height="234" fill="url(#reflets)" opacity="${(g * 0.13).toFixed(2)}"/>${bulles}<path d="M0 1q22-5 45 0t45 0 45 0 45 0 45 0 45 0 45 0 45 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".6"/>${rays}<path d="M0 240q45-12 90-2t90 0 90-4 90 4V${yb}H0z" fill="${mix(...P.sable, g)}"/><path d="M0 240q45-12 90-2t90 0 90-4 90 4V${yb}H0z" fill="url(#sand)" opacity=".8"/><path d="M0 250q60-8 120 0t120-2 120 2" stroke="#fff" stroke-width="1" fill="none" opacity=".3"/>${fondDe(Z)}${auto}<rect y="0" width="360" height="${yb}" fill="${CARTE.voile}" opacity="${((1 - g) * 0.28).toFixed(2)}" pointer-events="none"/>`;
 }
 
 // Plusieurs dessins de carte dans la même page (cartes postales) : leurs identifiants (dégradés, motifs) suffixés x.

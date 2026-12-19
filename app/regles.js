@@ -327,7 +327,7 @@ function changerDeLieu(s, id, i, t) {
   a.z = i;
   if (avant != null) decombler(s, avant, t);
   [a.x, a.y] = spot(SPEC[a.t].mv, s.zones[i].w);
-  note(s, a, NOUVEAU_FOYER, undefined, { z: i });
+  note(s, a, 'foyer', {}, undefined, { z: i });
   arriveeDans(s, i);
   return true;
 }
@@ -341,8 +341,8 @@ const isComp = a => !!SPEC[a.t].comp;
 function befriend(s, p, q) {
   p.friends.push(q.id);
   q.friends.push(p.id);
-  note(s, p, `Nouvelle amitié avec ${q.name}`, undefined, { ami: q.id });
-  note(s, q, `Nouvelle amitié avec ${p.name}`, undefined, { ami: p.id });
+  note(s, p, 'amitie', { nom: q.name }, undefined, { ami: q.id });
+  note(s, q, 'amitie', { nom: p.name }, undefined, { ami: p.id });
   [p, q].forEach(a => premierBonheur(s, a));
   revoirMission(s);
 }
@@ -373,7 +373,7 @@ const comble = (s, a, t) => coeurs(s, a, t) >= MOODS.length;
 function premierBonheur(s, a, t) {
   if (!comble(s, a, t) || a.flags.anges) return;
   a.flags.anges = 1;
-  note(s, a, `${cap(MOODS[MOODS.length - 1])} pour la première fois`, aujourdhui(s, t));
+  note(s, a, 'bonheur', {}, aujourdhui(s, t));
 }
 // Un cœur des soins gagné (câlin, friandise) : les pertes d'abord, puis +1, et l'heure repart ; false s'il n'y a plus
 // rien à remplir (sanctuaire complet compris).
@@ -445,27 +445,36 @@ function mk(s, a) {
   if (a.soins == null) a.soins = 0;
   if (!a.friends) a.friends = [];
   if (!a.flags) a.flags = {};
-  if (!a.journal)
-    a.journal = [
-      {
-        d: a.day,
-        t: isComp(a)
-          ? 'Devient ton compagnon'
-          : a.saved
-            ? ARRIVEE
-            : 'Adoption en boutique',
-        ...(a.saved && !isComp(a) ? { z: zoneDe(s, a) } : {})
-      }
-    ];
+  if (!a.journal) {
+    a.journal = [];
+    const k = isComp(a) ? 'compagnon' : a.saved ? 'arrivee' : 'adoption';
+    note(s, a, k, {}, a.day, k === 'arrivee' ? { z: zoneDe(s, a) } : {});
+  }
   return a;
 }
 // Texte d'une ligne du journal : une arrivée dit où (le nom du lieu, lu à l'affichage : le lagon n'est nommé qu'après
 // son premier habitant).
-const ligneJournal = (s, j) => (j.z != null && s.zones[j.z] ? `${j.t} ${dansLieu(s, j.z)}` : j.t);
-// Une ligne du journal, datée du jour d (aujourd'hui par défaut).
-// plus : détails gardés pour les souvenirs du compagnon (ami : l'autre animal d'une amitié).
-const note = (s, a, t, d = aujourdhui(s), plus) => {
-  a.journal.unshift({ d, t, ...plus });
+const ligneJournal = (s, j) => {
+  const t = j.k ? texteJournal(j.k, j.p) : j.t;
+  return j.z != null && s.zones[j.z] ? `${t} ${dansLieu(s, j.z)}` : t;
+};
+// Valeurs d'une ligne du journal lues dans les textes du jeu (JOURNAL, data.js) ; les autres sont gardées telles quelles.
+const LIRE_JOURNAL = {
+  aliment: p => FIRST[p.f],
+  souvenir: p => SOUVENIRS[p.i],
+  humeur: () => cap(MOODS[MOODS.length - 1])
+};
+// Le texte d'une ligne du journal : sa clé k dans JOURNAL et ses valeurs p.
+const texteJournal = (k, p = {}) => {
+  const m = JOURNAL[k];
+  return (Array.isArray(m) ? m[p.n > 1 ? 1 : 0] : m).replace(/\{(\w+)\}/g, (_, x) =>
+    LIRE_JOURNAL[x] ? LIRE_JOURNAL[x](p) : p[x]
+  );
+};
+// Une ligne du journal (clé k et valeurs p dans JOURNAL), datée du jour d (aujourd'hui par défaut).
+// plus : détails gardés pour les souvenirs du compagnon (ami : l'autre animal d'une amitié) et le lieu (z).
+const note = (s, a, k, p = {}, d = aujourdhui(s), plus) => {
+  a.journal.unshift({ d, k, ...(Object.keys(p).length ? { p } : {}), t: texteJournal(k, p), ...plus });
   if (a.journal.length > 30) a.journal.pop();
 };
 // Années de liberté (ou de compagnie) d'un animal.
@@ -479,7 +488,7 @@ function anniversaires(s, d = aujourdhui(s)) {
     for (let y = 1; y <= yearsWith(s, a, d); y++) {
       if (a.flags['an' + y]) continue;
       a.flags['an' + y] = 1;
-      note(s, a, `${y} an${y > 1 ? 's' : ''} de liberté : joyeux anniversaire !`, a.day + 365 * y);
+      note(s, a, 'anniversaire', { n: y }, a.day + 365 * y);
       s.coins += COINS.anniv;
       fetes.push({ a, y });
     }
@@ -860,8 +869,9 @@ function surprise(s) {
   }
   if (k === 'souvenir') {
     const a = pickOne(others.length ? others : [c]),
-      txt = pickOne(SOUVENIRS);
-    note(s, a, txt);
+      i = Math.floor(Math.random() * SOUVENIRS.length),
+      txt = SOUVENIRS[i];
+    note(s, a, 'souvenir', { i });
     return { k, who: a.name, txt };
   }
   if (k === 'amitie') {
@@ -1131,7 +1141,7 @@ function reaction(s, a, geste) {
     [t, anim] = rare ? R.rare : pickOne(R[geste]);
   if (rare && !a.flags.rare) {
     a.flags.rare = 1;
-    note(s, a, REACTION_JOURNAL);
+    note(s, a, 'rare');
   }
   return { t: t.replace('{n}', a.name), anim, rare };
 }
@@ -1147,7 +1157,7 @@ function petAnimal(s, a, t) {
   }
   if (!a.flags.pet) {
     a.flags.pet = 1;
-    note(s, a, 'Premier câlin');
+    note(s, a, 'calin');
   }
   return Object.assign(reaction(s, a, 'caresse'), { premier });
 }
@@ -1160,7 +1170,7 @@ function feedAnimal(s, a, f, t) {
   gagneCoeur(s, a, t);
   if (!a.flags.fed) {
     a.flags.fed = 1;
-    note(s, a, `A goûté ${FIRST[f]}`);
+    note(s, a, 'gout', { f });
   }
   return reaction(s, a, 'repas');
 }

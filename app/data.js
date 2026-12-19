@@ -1477,7 +1477,7 @@ const RETOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.31';
+const VERSION = '0.32';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 // Liens de l'app (fiche 11), chacun une seule valeur : l'adresse de contact (« Une idée, un souci ? », points 5) et le
@@ -1784,8 +1784,7 @@ const REACTIONS = {
   }
 };
 // Chance d'une réaction rare (1 sur 20) ; la première fois, une ligne dans le journal de l'animal.
-const REACTION_RARE = 0.05,
-  REACTION_JOURNAL = 'Un moment rare, rien que pour toi';
+const REACTION_RARE = 0.05;
 // Balade du compagnon (fiche 13) : où il a trouvé les pièces ou l'objet de la surprise du soir, choisi d'après la date
 // (aucun tirage en plus : les gains ne changent pas). {n} = son nom, {l} = l'endroit.
 const BALADE = {
@@ -1808,6 +1807,8 @@ const SOUVENIRS_COMP = {
   caresse: [["{a} parle encore de ton câlin d'hier.", "Ton câlin d'hier m'a fait tant de bien."], ["Hier, ton câlin a fait du bien à {a}.", "Je repense à ton câlin d'hier."]],
   friandise: [["Hier, {a} a adoré sa friandise.", "Ma friandise d'hier était délicieuse !"]]
 };
+// Le journal garde le numéro du souvenir (JOURNAL.souvenir) : un souvenir nouveau s'ajoute à la fin, aucun n'est retiré
+// ni déplacé.
 const SOUVENIRS = [
   'A regardé les étoiles avec toi',
   'A fait une longue sieste au soleil',
@@ -2446,6 +2447,17 @@ const NAMES = {
 // affichée : chaque lieu porte le nom choisi par la personne, fiche 10), couleurs du sol [terre aride, monde verdi] (mélangées selon le verdissement, greenOf), décor de fond
 // ([dessin, x, y, échelle], derrière tout le reste) et cadeau de bienvenue (décor exclusif, posé à l'ouverture).
 // Un seul code de dessin par monde (groundFarm, groundSea : dessin.js).
+// Une seule base sous la mer (décision du 19/12, finitions) : la même eau et le même sable pour tous les lieux marins.
+// Chaque couleur : [lieu tout neuf, lieu le plus beau], mêlées selon le verdissement (14 soirs). mer : la surface et le
+// fond de l'eau ; milieu : l'eau à mi-hauteur ; sable.
+const SOL_MER = {
+  mer: [
+    ['#a9b5ad', '#c9f4ea'],
+    ['#56645f', '#2f9bb3']
+  ],
+  milieu: ['#7f8c86', '#6fcfcf'],
+  sable: ['#9a917c', '#f4e2b4']
+};
 const ZONES = {
   ferme: [
     {
@@ -2505,25 +2517,13 @@ const ZONES = {
   lagon: [
     {
       k: 'lagon',
-      sol: {
-        mer: [
-          ['#a9b5ad', '#c5e9de'],
-          ['#56645f', '#4e9aa6']
-        ],
-        sable: ['#9a917c', '#f1ddb0']
-      },
+      sol: SOL_MER,
       fond: [],
       cadeau: 'bouee'
     },
     {
       k: 'recif',
-      sol: {
-        mer: [
-          ['#a7b8b4', '#9fe3ea'],
-          ['#55666a', '#2a8db0']
-        ],
-        sable: ['#9a917c', '#f4e3bd']
-      },
+      sol: SOL_MER,
       fond: [
         ['corail', 28, 248, 1.3],
         ['corail', 336, 246, 1.2],
@@ -2535,13 +2535,7 @@ const ZONES = {
     },
     {
       k: 'cote',
-      sol: {
-        mer: [
-          ['#a3aeae', '#c2dde0'],
-          ['#525d63', '#4d7486']
-        ],
-        sable: ['#8f8a7d', '#d9cfb4']
-      },
+      sol: SOL_MER,
       fond: [
         ['rocher', 24, 250, 2.6],
         ['rocher', 338, 248, 2.3],
@@ -2579,9 +2573,24 @@ const LIEU = {
   // Lieu pas encore nommé (lagon encore caché) : où il se trouve.
   dans: { ferme: 'sur terre', lagon: 'sous la mer' }
 };
-// Journal d'un animal sauvé : son arrivée, suivie de « dans » et du nom de son lieu ; de même quand il change de lieu.
-const ARRIVEE = 'Libération et arrivée';
-const NOUVEAU_FOYER = 'Nouveau foyer';
+// Journal d'un animal (textes prêts pour une traduction, finitions du 18/12) : chaque ligne est gardée avec sa clé k et
+// ses valeurs p, lue à l'affichage (texteJournal, regles.js) ; le texte français t reste à côté (lignes écrites avant :
+// t seul). {nom} : un autre animal ; {n} : des années (deux formes : 1 an, 2 ans) ; {aliment}, {souvenir}, {humeur} :
+// lus dans FIRST, SOUVENIRS et MOODS (LIRE_JOURNAL, regles.js). L'arrivée et le changement de lieu sont suivis de
+// « dans » et du nom du lieu (champ z de la ligne).
+const JOURNAL = {
+  compagnon: 'Devient ton compagnon',
+  arrivee: 'Libération et arrivée',
+  adoption: 'Adoption en boutique',
+  foyer: 'Nouveau foyer',
+  amitie: 'Nouvelle amitié avec {nom}',
+  bonheur: '{humeur} pour la première fois',
+  anniversaire: ['{n} an de liberté : joyeux anniversaire !', '{n} ans de liberté : joyeux anniversaire !'],
+  calin: 'Premier câlin',
+  gout: 'A goûté {aliment}',
+  rare: 'Un moment rare, rien que pour toi',
+  souvenir: '{souvenir}'
+};
 // Fiche d'un animal (fiche 18) : bouton qui ouvre la liste des sanctuaires où il peut aller vivre.
 const LIEU_NOMS = {
   ferme: [
