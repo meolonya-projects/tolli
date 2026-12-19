@@ -254,8 +254,9 @@ function reussitePage() {
   };
   return p;
 }
-// Ce qui suit les gains : la surprise du soir (sauf les pièces, déjà comptées), le palier, les plantes ; chacun avec
-// son image, sur le fond de son monde : [dessin, texte, mer].
+// Ce qui suit les gains : la surprise du soir (sauf les pièces, déjà comptées), le palier, un vêtement offert (fiche 26 B),
+// les plantes ; chacun avec son image, sur le fond de son monde : [dessin, texte, mer]. Un vêtement offert se découvre
+// comme une plante, seul sur son pré (le compagnon propose ensuite qu'on le lui mette : invitationVet, bulles.js).
 function nouvelles(R) {
   const sp = R.surprise,
     animal = n => S.animals.find(a => a.name === n),
@@ -276,10 +277,12 @@ function nouvelles(R) {
       amitie: () =>
         `<g transform="translate(-11 0) scale(.72)">${art(animal(sp.a))}</g><g transform="translate(12 0) scale(-.72 .72)">${art(animal(sp.b))}</g>`
     },
-    deco = (R.pals.filter(x => x[2]).pop() || [])[2];
+    deco = (R.pals.filter(x => x[2]).pop() || [])[2],
+    vets = R.vets || [];
   return [
     sp && sp.k !== 'pieces' && [ARTS[sp.k](), surpriseTxt(sp), MERS[sp.k]()],
     R.pals.length && [(ART[deco] || ART.coffre)(), esc(palMsg(R.pals).m), !!deco && decorWorld(deco) === 'lagon'],
+    ...vets.map(([k, c]) => [VET_DESSIN.seul(vetement(k).z, k, c), esc(VET_TXT.cadeau.replace('{n}', comp(S).name).replace('{v}', vetement(k).palier.cadeau)), S.world === 'lagon']),
     ...R.plantes.map(w => [(w === 'lagon' ? ART.corail : ART.fleurs)(), plantTxt(w), w === 'lagon'])
   ].filter(Boolean);
 }
@@ -289,7 +292,9 @@ function nouvellesPage(apres) {
     cls: 'aere',
     must: true,
     html: () =>
-      apres.map(([a, t, m]) => `<div class="nouv seq">${surPre(surDessin(a), m)}<p>${t}</p></div>`).join(''),
+      apres
+        .map(([a, t, m]) => `<div class="nouv seq">${surPre(surDessin(a), m)}<p>${t}</p></div>`)
+        .join(''),
     foot: () => `<button class="btn wide" id="${boutonFin()[0]}">${boutonFin()[1]}</button>`,
     bind: () => {
       $(boutonFin()[0]).onclick = versFin;

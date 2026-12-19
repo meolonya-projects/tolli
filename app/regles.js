@@ -627,8 +627,9 @@ function day(s, meals, veille, t) {
   let grew = null;
   if (j % 3 === 0) grow(s, (grew = j % 6 === 0 && s.lagon ? 'lagon' : 'ferme'), j);
   s.coins += gain;
-  const pals = checkPal(s);
-  return { gain, vege, pals, grew, arrivals };
+  const pals = checkPal(s),
+    vets = cadeauxVet(s);
+  return { gain, vege, pals, grew, arrivals, vets };
 }
 // Repas d'une journée tirée au hasard selon les habitudes déclarées (boutons de test) : chaque repas contient la
 // catégorie avec la probabilité habitude ÷ 14.
@@ -653,7 +654,7 @@ function passDays(s, n, vege, t) {
 /* ================= soirée de célébration (fiche 07) ================= */
 // La soirée en cours (s.soiree) : de pures données, enregistrées avec l'état ; l'affichage ne fait que la lire.
 // de : jauges affichées avant la soirée (%) ; ani : animaux sauvés, à découvrir ; pieces : gains par poste ;
-// pals : paliers atteints ; plantes : mondes où une plante a poussé ; any : au moins un repas évité ;
+// pals : paliers atteints ; vets : vêtements offerts (champ facultatif) ; plantes : mondes où une plante a poussé ; any : au moins un repas évité ;
 // mots : [phrase des jauges, phrase de réussite sans animal] ; etapes et i : le déroulé et l'étape en cours ;
 // libres : animaux nommés ce soir ({ k, name }).
 const soireeNeuve = s => ({
@@ -681,6 +682,7 @@ function soireeJour(s, meals, veille, t) {
   if (r.vege) R.pieces.vege += COINS.vege;
   R.pieces.palier += palCoins(r.pals);
   R.pals.push(...r.pals);
+  R.vets = (R.vets || []).concat(r.vets);
   if (r.grew && !R.plantes.includes(r.grew)) R.plantes.push(r.grew);
   R.any = R.any || CATS.some(c => meals[c.k] > 0);
   return r;
@@ -993,6 +995,74 @@ const decorsEnVente = (w, j, essai) =>
   DECOR[w].filter(([, , , , o = {}]) => !o.aDessiner && (!o.kit || kitOuvert(o.kit, j, essai)) && (!o.lot || j >= jourDate(LOTS[o.lot])));
 // Les décors en vente pour une partie (jour du jeu, interrupteur de test du kit).
 const enVente = (s, w = s.world) => decorsEnVente(w, aujourdhui(s), s.kitTest);
+/* ================= vêtements du compagnon (fiche 26, partie B) ================= */
+// Un vêtement du catalogue (VETEMENTS, data.js), son prix (celui des décors de sa taille, pour chaque couleur).
+const vetement = k => VETEMENTS.find(v => v.k === k);
+const prixVet = k => PRIX_TAILLE[vetement(k).taille];
+// Couleurs d'un vêtement en vente le jour j : ses couleurs de base, les « Plus » si l'offre existe, celle d'un kit
+// pendant ce kit ; aucune pour un vêtement réservé aux paliers, à « Plus » (tant que l'offre n'existe pas) ou d'un kit
+// fermé.
+const couleursVetEnVente = (v, j, essai) =>
+  (v.palier && v.palier.seul) || (v.reserve === 'plus' && !OFFRE_PLUS) || (v.kit && !kitOuvert(v.kit, j, essai))
+    ? []
+    : v.couleurs.concat(OFFRE_PLUS ? v.plus : [], v.kitCouleur && kitOuvert(v.kitCouleur, j, essai) ? [v.kitCouleur] : []);
+// Les vêtements en vente pour une partie (jour du jeu, interrupteur de test du kit), dans l'ordre du catalogue.
+const vetementsEnVente = s => VETEMENTS.filter(v => couleursVetEnVente(v, aujourdhui(s), s.kitTest).length);
+const couleursEnVenteDe = (s, v) => couleursVetEnVente(v, aujourdhui(s), s.kitTest);
+// Vêtements à soi (s.vets : [[forme, couleur]], champ facultatif), seulement ceux que le jeu connaît encore.
+const mesVets = s => (s.vets || []).filter(([k, c]) => vetement(k) && COULEURS_VET[c]);
+const aVet = (s, k, c) => mesVets(s).some(e => e[0] === k && e[1] === c);
+// Ce que porte le compagnon (a.hab : { zone: [forme, couleur] }, champ facultatif) ; porte : ce vêtement dans cette
+// couleur est-il porté ?
+const habDe = s => (comp(s) && comp(s).hab) || {};
+const porte = (s, k, c) => {
+  const e = habDe(s)[vetement(k).z];
+  return !!e && e[0] === k && e[1] === c;
+};
+// Mettre un vêtement à soi (il remplace celui de sa zone), l'enlever.
+function porterVet(s, k, c) {
+  const a = comp(s);
+  a.hab = Object.assign({}, a.hab, { [vetement(k).z]: [k, c] });
+}
+function retirerVet(s, k) {
+  const a = comp(s),
+    z = vetement(k).z;
+  if (!a.hab || !a.hab[z] || a.hab[z][0] !== k) return;
+  a.hab = Object.assign({}, a.hab);
+  delete a.hab[z];
+}
+// Acheter un vêtement dans une couleur en vente : il le porte aussitôt ; false s'il manque des pièces ou s'il est déjà à soi.
+function acheterVet(s, k, c) {
+  const p = prixVet(k);
+  if (aVet(s, k, c) || s.coins < p || !couleursEnVenteDe(s, vetement(k)).includes(c)) return false;
+  s.coins -= p;
+  s.vets = mesVets(s).concat([[k, c]]);
+  porterVet(s, k, c);
+  return true;
+}
+// Vêtements offerts aux soirs 1, 3, 7, 14 et 30 (VETEMENTS : palier) : chacun une fois, dès que la partie compte ce
+// nombre de soirs (une partie qui les a déjà passés les reçoit à la soirée suivante ; un vêtement déjà à soi n'est pas
+// offert de nouveau). Pas portés aussitôt (retour du 19/12) : découverts sur « Surprise ! », puis gardés dans s.aPorter
+// jusqu'à ce que le compagnon propose, sur la carte, qu'on les lui mette (aPorter). Rend [[forme, couleur]].
+function cadeauxVet(s) {
+  if (!comp(s)) return [];
+  const L = VETEMENTS.filter(v => v.palier && v.palier.soir <= s.soirs && !aVet(s, v.k, v.palier.couleur))
+    .sort((a, b) => a.palier.soir - b.palier.soir)
+    .map(v => [v.k, v.palier.couleur]);
+  if (L.length) {
+    s.vets = mesVets(s).concat(L);
+    s.aPorter = aPorter(s).concat(L);
+  }
+  return L;
+}
+// Les cadeaux pas encore proposés par le compagnon (champ facultatif s.aPorter, [] par défaut).
+const aPorter = s => s.aPorter || [];
+// Sa bulle d'invitation, une seule fois (sans pression : elle n'est pas redite) : rend [texte, cadeaux] et vide la liste.
+function inviterVet(s) {
+  const L = aPorter(s);
+  delete s.aPorter;
+  return [L.length > 1 ? VET_TXT.invitePlusieurs : vetement(L[0][0]).palier.invite, L];
+}
 const decorWorld = t => (DECOR.lagon.some(d => d[0] === t) || ZONES.lagon.some(z => z.cadeau === t) ? 'lagon' : 'ferme');
 // Un décor du catalogue (boutique, paliers, cadeaux des lieux) : tout autre décor est gardé hors du jeu (sauvegarde.js).
 const decorConnu = t =>

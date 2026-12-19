@@ -192,6 +192,7 @@ function show(keep) {
       if (avisDu(S) && !S.guide && !pages.length) return invitationAvis();
       guideRetour();
       lagonIntro();
+      invitationVet(); // cadeaux des paliers à lui mettre (fiche 26 B)
     }, 250);
     return;
   }

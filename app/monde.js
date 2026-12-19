@@ -158,6 +158,7 @@ function render() {
   if (curHL) lightOn(curHL);
   souvenirDuJour();
   rappelDuJour();
+  invitationVet();
 }
 // Centre chaque icône de jauge dans son rond d'après sa boîte réelle (le saumon est plus petit et décalé que la vache).
 // Même taille visuelle pour toutes (retour du 26/11) : chaque icône est mise à l'échelle pour couvrir la même surface

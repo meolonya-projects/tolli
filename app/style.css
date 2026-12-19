@@ -254,7 +254,7 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .say{position:relative;margin:6px 0 var(--bloc);padding-top:62px;pointer-events:none}
 .say .bub{position:relative;pointer-events:auto;margin:0!important;background:var(--card);color:var(--ink)!important;border:2px solid var(--second);border-radius:22px;padding:18px 16px 14px 110px;min-height:84px;font-size:var(--t-m);line-height:1.4;box-shadow:0 6px 18px rgba(0,0,0,.08);animation:pop .35s ease both}
 .say.joie .pose{animation:re-saut .7s ease .1s}.calme .say.joie .pose{animation:none}
-.say .pose{position:absolute;left:-20px;top:-62px;width:132px;height:132px;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.14))}.say .pose *{pointer-events:visiblePainted}
+.say .pose{position:absolute;left:-20px;top:-62px;width:132px;height:132px;overflow:visible;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.14))}.say .pose *{pointer-events:visiblePainted}
 .say .nom{position:absolute;left:104px;top:-15px;background:var(--accent);color:var(--on-accent);font:600 var(--t-s)/1.4 Fredoka,sans-serif;padding:3px 12px;border-radius:999px;border:2px solid var(--card);white-space:nowrap}
 .say.solo{padding-top:0;pointer-events:auto}.say.solo .bub{padding-left:16px;min-height:0}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}}
@@ -660,3 +660,11 @@ button.decouv-album{position:relative;display:flex;align-items:center;gap:12px;w
 .sr-livre>p+.sr-txt{margin-top:14px;padding-top:14px;border-top:1px solid #EADFC8}
 .sr-txt{margin:0;line-height:1.55}
 .page .vig-histoire-l{display:flex;justify-content:center;margin:16px 0 0}.vig-histoire{display:inline-flex;align-items:center;gap:8px}.vig-histoire svg{width:28px;height:28px}
+/* Vêtements du compagnon (fiche 26 B, maquettes validées le 19/12) : vêtement seul centré dans sa case ; cabine d'essayage
+   (le compagnon en grand, les zones en pastilles, le vêtement essayé bordé de sauge, Annuler et Valider) ; page d'un
+   vêtement ; cadeau d'un palier sur « Surprise ! ». */
+.fa-ami.obj svg.vet-seul{width:100%;height:100%}
+.feuille .apercu-comp,#pgBody>.apercu-comp{margin:12px 0 0}
+.cats.zones{margin-top:12px;gap:4px}.cats.zones button{flex:1 1 0;padding:4px 2px}
+.apercu-comp.grand .fa-pre{height:min(300px,42vh)}
+.fa-amis.objets>.fa-ami.obj.sel{border:2.5px solid var(--accent);background:#E3F1E3}

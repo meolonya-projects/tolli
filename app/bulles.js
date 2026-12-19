@@ -113,6 +113,19 @@ function rappelDuJour() {
     toast({ m: PARTIE.rappel, ouvre: sauverPartie });
   }, 1200);
 }
+// Cadeaux des paliers (fiche 26 B, retour du 19/12) : découverts en fin de soirée, le compagnon propose ensuite, sur la
+// carte, qu'on les lui mette (jamais pendant le tutoriel, une soirée ou une page ouverte) ; un toucher sur la bulle ouvre
+// la page du vêtement (plusieurs : Mon sac › Vêtements) ; une fois porté, il dit merci.
+const invitationLibre = () => S.onb && !S.guide && !S.soiree && !pages.length && aPorter(S).length;
+function invitationVet() {
+  if (!invitationLibre()) return;
+  setTimeout(() => {
+    if (!invitationLibre()) return;
+    const [m, L] = inviterVet(S);
+    save();
+    toast({ m, ouvre: () => (L.length > 1 ? shop('sac', 'vet', true) : vetPage(L[0][0], L[0][1])) });
+  }, 1400);
+}
 function souvenirDuJour() {
   if (!souvenirLibre()) return;
   setTimeout(() => {

@@ -1477,7 +1477,7 @@ const RETOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.30';
+const VERSION = '0.31';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 // Liens de l'app (fiche 11), chacun une seule valeur : l'adresse de contact (« Une idée, un souci ? », points 5) et le
@@ -2810,7 +2810,8 @@ const MOTS = {
   piece: ['pièce', 'pièces'],
   vignette: ['vignette découverte', 'vignettes découvertes'],
   decor: ['décor', 'décors'],
-  range: ['à poser', 'à poser']
+  range: ['à poser', 'à poser'],
+  vet: ['vêtement', 'vêtements']
 };
 // Statistiques (fiches 09, 17 et 18) : l'aventure, en tête de page (le nombre d'animaux sauvés en grand, la date d'arrivée,
 // puis ces libellés).
@@ -2832,10 +2833,10 @@ const SAC = {
     ['decor', 'Décors'],
     ['vet', 'Vêtements']
   ],
-  // Boutique (passe 4, 28/11) : Vêtements · Décors · Nourriture ; elle s'ouvre sur Décors (les vêtements sont des exemples).
+  // Boutique : Décors · Vêtements · Nourriture (retour du 19/12) ; elle s'ouvre sur Décors.
   ongletsBoutique: [
-    ['vet', 'Vêtements'],
     ['decor', 'Décors'],
+    ['vet', 'Vêtements'],
     ['food', 'Nourriture']
   ],
   vide: 'Ton sac est vide pour le moment.',
@@ -2843,7 +2844,6 @@ const SAC = {
   poser: 'Poser',
   ranger: 'Ranger',
   range: 'Rangé dans le sac',
-  essai: 'essai',
   // Lieu d'arrivée, sur l'écran du nom (décidé le 27/11) : « Son foyer : » puis le lieu comme dans la liste des lieux.
   lieu: 'Son foyer :',
   changer: 'Changer'
@@ -2858,13 +2858,82 @@ const OBJETS = {
   pour: (f, n) => `${f} pour ${n}`,
   fermer: 'Fermer'
 };
-// Vêtements du compagnon : ils n'existent pas encore (fiche 15) ; exemples d'essai, seulement pour montrer leur place dans
-// le sac (dessins : VET_ART, dessin.js).
-const VETEMENTS_ESSAI = [
-  { k: 'echarpe', n: 'Écharpe', essai: true },
-  { k: 'bonnet', n: 'Bonnet', essai: true },
-  { k: 'noeud', n: 'Nœud', essai: true }
+// Vêtements du compagnon (fiche 26, partie B ; planches et maquettes validées le 19/12 : docs/style/vetements.html).
+// Cinq zones, un seul vêtement porté par zone (ZONES_VET : [clé, nom], dans l'ordre des filtres).
+const ZONES_VET = [
+  ['tete', 'Tête'],
+  ['yeux', 'Yeux'],
+  ['cou', 'Cou'],
+  ['dos', 'Dos'],
+  ['queue', 'Queue']
 ];
+// Couleurs des vêtements : n son nom, c la couleur, f son trait foncé, et les retouches d'une couleur à motif (Noël :
+// rayures, revers et bordures blancs). Les mêmes pour tous les vêtements ; le dessin (VET_DESSIN, dessin.js) les pose.
+const COULEURS_VET = {
+  corail: { n: 'Corail', c: '#d9775b', f: '#9a4a36' },
+  sauge: { n: 'Sauge', c: '#6fae7c', f: '#3f7a4c' },
+  miel: { n: 'Miel', c: '#f2c062', f: '#a87a22' },
+  lagon: { n: 'Lagon', c: '#7fb8d6', f: '#4a7fa3' },
+  rose: { n: 'Rose', c: '#eba3b8', f: '#b0627c' },
+  prune: { n: 'Prune', c: '#9d7bbd', f: '#654a85' },
+  creme: { n: 'Crème', c: '#f4e6cf', f: '#b89c78' },
+  marine: { n: 'Marine', c: '#4f6fa3', f: '#2f4a78' },
+  foret: { n: 'Forêt', c: '#5a7e55', f: '#3f5e3b' },
+  rouge: { n: 'Rouge', c: '#d9473f', f: '#8e2a25' },
+  brun: { n: 'Brun', c: '#6b4a35', f: '#4a3020' },
+  lavande: { n: 'Lavande', c: '#c3b1e8', f: '#7d68ad' },
+  nacre: { n: 'Nacré', c: '#efe6f4', f: '#a89ab8' },
+  dore: { n: 'Doré', c: '#f3c64a', f: '#a37f12' },
+  noel: { n: 'Noël', c: '#d9473f', f: '#8e2a25', raie: '#fffdf9', bord: '#fffdf9', revers: '#fffdf9', rl: '#d8cfc2' }
+};
+// Le catalogue (27 vêtements) : k sa forme (et son dessin), z sa zone, n son nom, taille (prix : PRIX_TAILLE, comme les
+// décors ; chaque couleur s'achète à part), couleurs (les 3 de base, la première pour une vignette), plus (2 couleurs
+// « Plus », cachées tant que l'offre n'existe pas : OFFRE_PLUS). Facultatifs : palier { soir, couleur, cadeau, invite } (offert
+// ce soir-là dans cette couleur, découvert sur « Surprise ! » comme une plante : « Un cadeau pour Minou : une écharpe ! » ;
+// invite : sa bulle sur la carte, après le tutoriel, qui propose de le lui mettre ; seul : réservé aux paliers, jamais en
+// vente ; retour de la porteuse du 19/12) ; kit (vendu seulement pendant ce kit, KITS) ; kitCouleur (une couleur en plus pendant ce
+// kit) ; reserve : 'plus' (réservé à « Plus », caché). Ordre libre (la sauvegarde garde la forme et la couleur).
+const VETEMENTS = [
+  { k: 'bonnet', z: 'tete', n: 'Bonnet', taille: 'moyen', couleurs: ['foret', 'corail', 'lagon'], plus: ['lavande', 'nacre'] },
+  { k: 'beret', z: 'tete', n: 'Béret', taille: 'moyen', couleurs: ['rouge', 'marine', 'miel'], plus: ['lavande', 'dore'] },
+  { k: 'paille', z: 'tete', n: 'Chapeau de paille', taille: 'grand', couleurs: ['rose', 'lagon', 'sauge'], plus: ['lavande', 'dore'] },
+  { k: 'barrette', z: 'tete', n: 'Barrette fleur', taille: 'petit', couleurs: ['rose', 'miel', 'lagon'], plus: ['lavande', 'nacre'] },
+  { k: 'couronne', z: 'tete', n: 'Couronne de fleurs', taille: 'moyen', couleurs: ['rose'], plus: ['lavande', 'dore'], palier: { soir: 30, couleur: 'rose', seul: 1, cadeau: 'une couronne de fleurs', invite: 'Une couronne de fleurs pour moi ? Tu me la mets ?' } },
+  { k: 'noel', z: 'tete', n: 'Bonnet de Noël', taille: 'moyen', couleurs: ['rouge', 'foret', 'creme'], plus: [], kit: 'noel' },
+  { k: 'petitsBois', z: 'tete', n: 'Petits bois de renne', taille: 'moyen', couleurs: ['rouge', 'foret', 'miel'], plus: [], kit: 'noel' },
+  { k: 'grandsBois', z: 'tete', n: 'Grands bois de renne', taille: 'moyen', couleurs: ['rouge', 'foret', 'miel'], plus: [], kit: 'noel' },
+  { k: 'rondes', z: 'yeux', n: 'Lunettes rondes', taille: 'moyen', couleurs: ['brun', 'marine', 'rose'], plus: ['dore', 'nacre'] },
+  { k: 'soleil', z: 'yeux', n: 'Lunettes de soleil', taille: 'moyen', couleurs: ['rouge', 'miel', 'lagon'], plus: ['dore', 'lavande'] },
+  { k: 'coeur', z: 'yeux', n: 'Lunettes cœur', taille: 'moyen', couleurs: ['rose', 'rouge', 'lavande'], plus: [], reserve: 'plus' },
+  { k: 'echA', z: 'cou', n: 'Écharpe nouée', taille: 'moyen', couleurs: ['corail', 'sauge', 'miel'], plus: ['lavande', 'nacre'], palier: { soir: 1, couleur: 'corail', cadeau: 'une écharpe', invite: 'Une écharpe pour moi ? Tu me la mets ?' }, kitCouleur: 'noel' },
+  { k: 'echB', z: 'cou', n: 'Grosse écharpe', taille: 'moyen', couleurs: ['lagon', 'rose', 'creme'], plus: ['lavande', 'nacre'] },
+  { k: 'echC', z: 'cou', n: 'Écharpe au vent', taille: 'moyen', couleurs: ['miel', 'marine', 'corail'], plus: ['lavande', 'dore'] },
+  { k: 'echD', z: 'cou', n: 'Col douillet', taille: 'moyen', couleurs: ['creme', 'sauge', 'prune'], plus: ['lavande', 'nacre'] },
+  { k: 'bandana', z: 'cou', n: 'Bandana', taille: 'petit', couleurs: ['lagon', 'rouge', 'sauge'], plus: ['lavande', 'dore'], palier: { soir: 7, couleur: 'lagon', cadeau: 'un bandana', invite: 'Un bandana pour moi ? Tu me le mets ?' } },
+  { k: 'papillon', z: 'cou', n: 'Nœud papillon', taille: 'petit', couleurs: ['rouge', 'marine', 'miel'], plus: ['lavande', 'dore'] },
+  { k: 'marin', z: 'cou', n: 'Col marin', taille: 'moyen', couleurs: ['marine', 'rouge', 'lagon'], plus: ['lavande', 'dore'] },
+  { k: 'collier', z: 'cou', n: 'Collier à médaille', taille: 'petit', couleurs: ['rouge'], plus: ['lavande', 'nacre'], palier: { soir: 14, couleur: 'rouge', seul: 1, cadeau: 'un collier', invite: 'Un collier pour moi ? Tu me le mets ?' } },
+  { k: 'couverture', z: 'dos', n: 'Petite couverture', taille: 'grand', couleurs: ['lagon', 'corail', 'sauge'], plus: ['lavande', 'nacre'], kitCouleur: 'noel' },
+  { k: 'cape', z: 'dos', n: 'Cape', taille: 'grand', couleurs: ['prune', 'rouge', 'marine'], plus: ['lavande', 'dore'] },
+  { k: 'sac', z: 'dos', n: 'Petit sac à dos', taille: 'grand', couleurs: ['miel', 'sauge', 'corail'], plus: ['lavande', 'nacre'] },
+  { k: 'ailes', z: 'dos', n: 'Ailes de papillon', taille: 'grand', couleurs: ['lavande', 'rose', 'lagon'], plus: [], reserve: 'plus' },
+  { k: 'noeud', z: 'queue', n: 'Nœud', taille: 'petit', couleurs: ['rose', 'rouge', 'lagon'], plus: ['lavande', 'dore'], palier: { soir: 3, couleur: 'rose', cadeau: 'un nœud', invite: 'Un nœud pour moi ? Tu me le mets ?' } },
+  { k: 'noeudRaye', z: 'queue', n: 'Nœud rayé', taille: 'petit', couleurs: ['rouge', 'foret', 'marine'], plus: [], kit: 'noel' },
+  { k: 'fleur', z: 'queue', n: 'Petite fleur', taille: 'petit', couleurs: ['miel', 'rose', 'creme'], plus: ['lavande', 'nacre'] },
+  { k: 'pompon', z: 'queue', n: 'Ruban à pompon', taille: 'petit', couleurs: ['corail', 'lagon', 'sauge'], plus: ['lavande', 'nacre'] }
+];
+// Textes des vêtements (Boutique, page d'un vêtement, cabine d'essayage de Mon sac, cadeau des paliers), au « tu ».
+const VET_TXT = {
+  zone: 'Zone',
+  toutes: 'Toutes les zones',
+  tout: 'Tout',
+  noel: 'Noël',
+  porter: 'Porter',
+  retirer: 'Retirer',
+  cadeau: 'Un cadeau pour {n} : {v} !',
+  invitePlusieurs: 'Des cadeaux pour moi ? Tu me les mets ?',
+  merci: "Merci ! Je l'adore !"
+};
 const LAGON_OPEN = "Un nouveau monde s'ouvre !";
 // Équivalences de Statistiques (docs/sources.md) : [valeur d'une unité, unité affichée].
 // Voiture : kg CO₂e par km ; douche : litres ; place de parking : m².

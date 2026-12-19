@@ -374,10 +374,12 @@ function patte(F, r, x, top, bot = 0) {
 }
 // Corps d'un quadrupède (laine ondulée pour le mouton), ses motifs et la lumière douce sous le ventre.
 // Poil long (chat à poil long) : contour doux et ondulé, moins frisé que la laine.
-function corpsQ(F, r, cx, cy, rx, ry, rot) {
+// M (facultatif) : le vêtement du dos du compagnon (M.hab), découpé dans le corps, selon sa pose (M.pose).
+function corpsQ(F, r, cx, cy, rx, ry, rot, M = {}) {
   const sh = F.laine ? fuzzy(cx, cy, rx, ry, 26, 1.1) : F.poil ? fuzzy(cx, cy, rx, ry, 16, 0.95) : ell(cx, cy, rx, ry),
     m = (r.pat ? MOTIF[r.pat](cx, cy, rx, ry, r) : '') + (r.pat2 ? MOTIF[r.pat2](cx, cy, rx, ry, r) : '') + `${ell(cx, cy + ry * 0.75, rx * 0.7, ry * 0.35)} fill="#fff" opacity=".18"/>`,
-    h = rempli(sh, F.laine ? r.laine : r.b, m, r.l);
+    vd = M.hab && VET_DESSIN.de(M.hab, 'dos'),
+    h = rempli(sh, F.laine ? r.laine : r.b, m, r.l) + (vd ? VET_DESSIN.dosCorps(sh, cx, cy, rx, ry, M.pose, vd) : '');
   return rot ? `<g transform="rotate(${rot} ${r2(cx)} ${r2(cy)})">${h}</g>` : h;
 }
 // Crinière (cheval, âne) : sur le haut du cou, de la tête au garrot.
@@ -400,19 +402,31 @@ function teteQ(F, r, hx, hy, yk, smile, M) {
   if (M.toupet || F.meche) h += MECHE[M.toupet ? 'boucles' : F.meche](hx, hy, hr, ry, r, S);
   h += oDevant;
   h += yeux([hx - 5 * f, hx + 5 * f], ey, yk, dark);
+  // Vêtements du compagnon (M.hab) : les lunettes derrière le museau ; sous la mer, le scaphandre remplace tête et yeux.
+  const V = M.hab && VET_DESSIN,
+    vy = V && !M.casque && V.de(M.hab, 'yeux'),
+    vt = V && !M.casque && V.de(M.hab, 'tete'),
+    vc = V && V.de(M.hab, 'cou');
+  if (vy) h += V.yeux[vy.f](hx, yk === 'ouvert' ? ey : ey - 0.6, hr, f, vy.c);
   const [mz, sy, nc] = MUSEAU[F.museau](hx, hy, f, r, S, F);
   h += mz;
   if (smile) h += sourire(hx, sy, nc);
   if (M.barbe) h += `<path d="M${r2(hx - 2.4 * M.barbe)} ${r2(hy + ry - 1)}q${r2(2.4 * M.barbe)} ${r2(8 * M.barbe)} ${r2(4.8 * M.barbe)} 0z" fill="${r.barbe || r.l}" ${S}/>`;
   if (M.defenses) h += [-1, 1].map(s => `<path d="M${r2(hx + s * 5)} ${r2(hy + 7.5)}q${s * 1.6} -2.6 ${s * 1} -4.4" stroke="#fffaf0" stroke-width="1.6" fill="none" stroke-linecap="round"/>`).join('');
   h += joues([hx - 9.6 * f, hx + 9.6 * f], ey + 4, dark);
+  // Coiffe, puis le cou sur la ligne du cou, juste sous le menton.
+  if (vt) h += V.tete[vt.f](hx, hy, hr, vt.c);
+  if (vc) h += V.cou[vc.f](hx, hy, hr, vc.c, 0);
   return h;
 }
 // Scaphandre du compagnon dans le lagon : une bulle de verre autour de la tête, son reflet et son col ; sa taille selon la
-// silhouette (F.casqueK : les grandes oreilles y tiennent).
-const casque = (x, y, hr) => {
-  const r = hr * 1.32;
-  return `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" fill="#cdeffd" fill-opacity=".35" stroke="#eefaff" stroke-width="1.6"/><path d="M${r2(x - r * 0.6)} ${r2(y - r * 0.35)}a${r2(r * 0.7)} ${r2(r * 0.7)} 0 0 1 ${r2(r * 0.55)} ${r2(-r * 0.45)}" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".9"/><rect x="${r2(x - r * 0.7)}" y="${r2(y + r * 0.78)}" width="${r2(r * 1.4)}" height="3.4" rx="1.7" fill="#9aa6ad"/>`;
+// silhouette (F.casqueK : les grandes oreilles y tiennent). Plus haute et plus grande depuis les vêtements (fiche 26 B,
+// retour du 19/12) : les oreilles restent dedans ; elle prend le pas sur ce qu'il porte sur la tête et les yeux.
+const SCAPHANDRE = { r: 1.42, haut: 0.36 };
+const casque = (x, y0, hr) => {
+  const r = hr * SCAPHANDRE.r,
+    y = y0 - hr * SCAPHANDRE.haut;
+  return `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" fill="#cdeffd" fill-opacity=".35" stroke="#eefaff" stroke-width="1.6"/><path d="M${r2(x - r * 0.6)} ${r2(y - r * 0.35)}a${r2(r * 0.7)} ${r2(r * 0.7)} 0 0 1 ${r2(r * 0.55)} ${r2(-r * 0.45)}" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".9"/><rect x="${r2(x - r * 0.62)}" y="${r2(y + r * 0.86)}" width="${r2(r * 1.24)}" height="3.4" rx="1.7" fill="#9aa6ad"/>`;
 };
 const casqueDe = (F, M, hx, hy) => (M.casque ? casque(hx, hy, F.hr * (F.casqueK || 1)) : '');
 // Un quadrupède dans une pose. M : ce qui distingue le membre de la famille (cornes, barbe, défenses…) et l'option casque.
@@ -455,14 +469,14 @@ function quad(F, r, pose, M) {
     h += ombre(19 * k + 2);
     h += patte(F, r, cx - 6.5 * k, -lg) + patte(F, r, cx + 9.5 * k, -lg);
     h += q(cx, cy);
-    h += corpsQ(F, r, cx, cy, rx, ry) + garrot(cx, cy) + ventre(cx, cy);
+    h += corpsQ(F, r, cx, cy, rx, ry, 0, M) + garrot(cx, cy) + ventre(cx, cy);
     h += patte(F, r, cx - 11 * k, -lg) + patte(F, r, cx + 5 * k, -lg);
   };
   switch (pose) {
     case 'couche': {
       const ryc = Math.min(ry * 0.85, 9),
         rxc = rx * 1.12;
-      h += ombre(rxc + 1) + q(cx - 2, -ryc + 2) + corpsQ(F, r, cx, -ryc, rxc, ryc) + garrot(cx, -ryc);
+      h += ombre(rxc + 1) + q(cx - 2, -ryc + 2) + corpsQ(F, r, cx, -ryc, rxc, ryc, 0, M) + garrot(cx, -ryc);
       h += `<rect x="0" y="-4.6" width="10" height="4.6" rx="2.3" fill="${r.b}" ${S}/>`;
       if (F.pied !== 'patte') h += `<rect x="7" y="-4.6" width="3" height="4.6" rx="1.2" fill="${r.sabot || '#5b4a42'}"/>`;
       hx = cx + rx * 0.82;
@@ -489,7 +503,7 @@ function quad(F, r, pose, M) {
         brx = ry * (beau ? 1.05 : 1.15),
         bry = rx * (beau ? 0.72 : 0.62);
       h += ombre(15 * k + 2) + q(bx - 2, -4);
-      h += corpsQ(F, r, bx, by, brx, bry, beau ? -8 : -18);
+      h += corpsQ(F, r, bx, by, brx, bry, beau ? -8 : -18, M);
       h += `${ell(bx - 4, -4.4, 7, 4.6)} fill="${r.b}" ${S}/>`;
       if (beau) h += [0, 5].map(d => `<rect x="${r2(bx + 4 + d)}" y="${r2(by - 3)}" width="${w}" height="8" rx="${r2(w / 2)}" fill="${r.b}" ${S} transform="rotate(-50 ${r2(bx + 6 + d)} ${r2(by - 2)})"/>`).join('');
       else h += patte(F, r, bx + 4, by + 2) + patte(F, r, bx + 9, by + 2);
@@ -503,7 +517,7 @@ function quad(F, r, pose, M) {
     }
     // Couché en boule : la queue enroule le corps, la tête posée devant, yeux au repos.
     case 'boule': {
-      h += ombre(rx + 2) + corpsQ(F, r, cx + 2, -9, rx * 0.95, 9.5);
+      h += ombre(rx + 2) + corpsQ(F, r, cx + 2, -9, rx * 0.95, 9.5, 0, M);
       hx = cx + rx * 0.7;
       hy = -F.hr * 0.78;
       yk = 'repos';
@@ -518,7 +532,7 @@ function quad(F, r, pose, M) {
       const joue = pose === 'joue';
       h += ombre(rx + 4);
       h += patte(F, r, cx - 10 * k, -lg - 2) + q(cx, cy - 3);
-      h += corpsQ(F, r, cx + 1, cy + 1, rx, ry * 0.9, 20);
+      h += corpsQ(F, r, cx + 1, cy + 1, rx, ry * 0.9, 20, M);
       h += patte(F, r, cx - 6 * k, -lg - 2);
       h += [0, 5].map(d => `<rect x="${r2(cx + 9 + d)}" y="-4.6" width="${r2(rx + 4)}" height="4.6" rx="2.3" fill="${r.b}" ${S}/>`).join('');
       hx = cx + rx * 1.05;
@@ -534,7 +548,7 @@ function quad(F, r, pose, M) {
     case 'saute': {
       h += ombre(13 * k + 2);
       h += `<g transform="translate(0 -8)">`;
-      h += patte(F, r, cx - 7 * k, -lg + 1, -1) + patte(F, r, cx + 9 * k, -lg + 1, -1) + q(cx, cy) + corpsQ(F, r, cx, cy, rx, ry) + patte(F, r, cx - 12 * k, -lg + 1, -1) + patte(F, r, cx + 5 * k, -lg + 1, -1);
+      h += patte(F, r, cx - 7 * k, -lg + 1, -1) + patte(F, r, cx + 9 * k, -lg + 1, -1) + q(cx, cy) + corpsQ(F, r, cx, cy, rx, ry, 0, M) + patte(F, r, cx - 12 * k, -lg + 1, -1) + patte(F, r, cx + 5 * k, -lg + 1, -1);
       yk = 'ferme';
       smile = true;
       h += tete() + `</g>`;
@@ -614,6 +628,9 @@ function assisC(F, r, M) {
   h += [xL1, xL2].map(x => `<path d="M${r2(x + w * 0.35)} -1.6v1.4M${r2(x + w * 0.65)} -1.6v1.4" stroke="${r.l}" stroke-width=".6" opacity=".55" stroke-linecap="round"/>`).join('');
   const hx = P.cx + 0.6 * kx,
     hy = P.cy - P.ry - F.hr * 0.28;
+  // Le vêtement du dos (M.hab), sur le dos et le haut de la cuisse, sous la tête.
+  const vd = M.hab && VET_DESSIN.de(M.hab, 'dos');
+  if (vd) h += VET_DESSIN.dosAssis(H, P, T, B, kx, vd);
   // Option sourit (bulles du tutoriel, retour du 19/12) : le même dessin, les yeux plissés de bonheur et le sourire.
   return h + teteQ(F, r, hx, hy, M.sourit ? 'ferme' : M.yeux || 'ouvert', !!M.sourit, M) + casqueDe(F, M, hx, hy);
 }
@@ -638,7 +655,7 @@ function etireC(F, r, M) {
   let h = ombre(rx + 6) + QUEUE[F.queue](qx + rx - 2, qy + 0.6, rx, ry, r, S, F);
   h += `<rect x="${r2(avant0)}" y="-4.6" width="${r2(hx + 9 - avant0)}" height="4.6" rx="2.3" fill="${r.patteLoin || r.b}" ${S}/>`;
   h += patte(F, r, tx - w / 2, ty, 0);
-  h += corpsQ(F, r, cx, cy, rx, ry, rot);
+  h += corpsQ(F, r, cx, cy, rx, ry, rot, M);
   const x1 = avant0 + 3;
   h += `<rect x="${r2(x1)}" y="-4.6" width="${r2(hx + 11 - x1)}" height="4.6" rx="2.3" fill="${r.chaussette || r.b}" ${S}/><rect x="${r2(x1)}" y="-4.6" width="${r2(hx + 7 - x1)}" height="4.6" rx="2.3" fill="${r.b}"/><path d="M${r2(x1)} -4.6h${r2(hx + 7 - x1)}" stroke="${r.l}" stroke-width="1.2"/>`;
   return h + teteQ(F, r, hx, hy, 'ferme', true, M) + casqueDe(F, M, hx, hy);
@@ -1273,8 +1290,12 @@ function animalSVG(t, pose = 'debout', robe, o = {}) {
     F = FAMILLES[f],
     k = (M.k || 1) * ECH,
     p = POSES.includes(pose) || (F.forme.mascotte && POSES_MASCOTTE.includes(pose)) ? pose : 'debout';
-  const corps = F.base(F.forme, robeDe(t, robe), p, Object.assign({}, M, o)),
-    lg = legendaire(t, robe) ? auraLegendaire(corps, `${t}|${p}|${robe}`, o.carte) : ['', ''];
+  const MO = Object.assign({}, M, o, { pose: p });
+  let corps = F.base(F.forme, robeDe(t, robe), p, MO);
+  // Le vêtement de la queue du compagnon (o.hab), sur le tracé de sa queue.
+  const vq = o.hab && VET_DESSIN.de(o.hab, 'queue');
+  if (vq) corps += VET_DESSIN.queue(corps, p, vq, F.forme.poil);
+  const lg = legendaire(t, robe) ? auraLegendaire(corps, `${t}|${p}|${robe}`, o.carte) : ['', ''];
   return avecDegrades(`<g transform="scale(${r2(k)})">${lg[0]}${corps}${lg[1]}</g>`);
 }
 // Robe légendaire (niveau « l » dans COLLECTION) : un halo doré derrière l'animal et des étoiles autour, placés d'après la
@@ -1811,7 +1832,8 @@ Object.keys(MEMBRE).forEach(t => (ART[t] = (pose, robe, o) => animalSVG(t, pose,
 // Cadre du compagnon dans sa bulle (fiche 24) : le même pour le chat et le chien, assis, avec ou sans scaphandre, et la
 // place d'un chapeau au-dessus de la tête (vêtements, fiche 15) ; bas du dessin sur le bas du cadre.
 const CADRE_BULLE = '-18.5 -31.5 34 34';
-const artOf = (a, pose, o = {}) => animalSVG(membreDe(a), pose, a.robe, Object.assign({ casque: isComp(a) && scaphandre(S) }, o));
+// Le compagnon porte ses vêtements (a.hab, fiche 26 B) partout où il est dessiné.
+const artOf = (a, pose, o = {}) => animalSVG(membreDe(a), pose, a.robe, Object.assign({ casque: isComp(a) && scaphandre(S), hab: isComp(a) && a.hab }, o));
 // La robe d'un animal (couleurs, nom du catalogue), avec les retouches de son membre.
 const robeAnimal = a => robeDe(membreDe(a), a.robe);
 // Une robe du compagnon en petit carré de pelage (sa page « Sa robe », fiche 26) : sa couleur, ses motifs, ce qui se voit
@@ -1949,14 +1971,315 @@ const MENU_POINTS =
 // Petites icônes des pages : crayon du nom, cœur de la célébration du compagnon, consignes de la règle du jeu.
 const PENCIL =
   '<svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>';
-// Vêtements d'essai du compagnon (VETEMENTS_ESSAI, data.js ; essai du sac) : une petite image pour leur carte du sac.
-const VET_ART = {
-  echarpe:
-    '<path d="M-16-8q16 8 32 0v6q-16 8-32 0z" fill="#d9775b"/><path d="M6-4l4 14h-7l-1-12z" fill="#c4634a"/><path d="M-10-5v6M-3-3v6M4-3v6" stroke="#f3d3b8" stroke-width="2"/>',
-  bonnet:
-    '<path d="M-14 4q0-18 14-18t14 18z" fill="#5a7e55"/><rect x="-16" y="2" width="32" height="7" rx="3.5" fill="#e7b99b"/><circle cy="-15" r="4" fill="#f2c862"/>',
-  noeud: '<path d="M0 0l-15-9v18zM0 0l15-9v18z" fill="#e58fa6"/><circle r="4" fill="#c9667f"/>'
-};
+// Vêtements du compagnon (fiche 26, partie B ; planches validées le 19/12 : docs/style/vetements.html). Un seul dessin
+// par vêtement (VETEMENTS, data.js : sa forme k), posé sur les accroches de chaque silhouette et de chaque pose : tête
+// et yeux d'après la tête (teteQ), cou sur la ligne du cou juste sous le menton, dos découpé dans le corps (assisC,
+// corpsQ), queue sur le tracé de la queue (animalSVG). Ses couleurs : COULEURS_VET (data.js) ; ses détails fixes : PAL.
+// Le compagnon porte ses vêtements par l'option hab d'animalSVG (artOf : a.hab) : { zone: [forme, couleur] }.
+const VET_DESSIN = (() => {
+  const PAL = {
+    bonnet: { revers: '#e7b99b', rl: '#c9906c', pompon: '#f2c862', pl: '#c99a2e' },
+    paille: { c: '#f1d48a', f: '#b8913f', vk: ['ruban', 'rf'] },
+    barrette: { coeur: '#f6d14a', feuille: '#5fa05a' }, couronne: { c2: '#fffdf9', coeur: '#f6d14a', feuille: '#5fa05a' },
+    noel: { fourrure: '#fffdf9', fl: '#d8cfc2' }, petitsBois: { bois: '#b9875a', bl: '#7a5434', feuille: '#3f8a4a', baie: '#e0564f' },
+    grandsBois: { bois: '#b9875a', bl: '#7a5434', feuille: '#3f8a4a', baie: '#e0564f' }, noeudRaye: { raie: '#fffdf9' },
+    rondes: { verre: '#cdeffd', vo: 0.22 }, soleil: { verre: '#3a3438', vo: 0.85 }, coeur: { verre: '#ffc6cf', vo: 0.45 },
+    echA: { raie: '#f6dcc4' }, echB: { raie: '#f6dcc4' }, echC: { raie: '#f6dcc4' }, echD: { raie: '#fffdf9' },
+    bandana: { motif: '#fffdf9' }, marin: { blanc: '#fffdf9' }, collier: { medaille: '#f3c64a', ml: '#a37f12' },
+    couverture: { bord: '#f6efe4' }, cape: { motif: '#f6d14a', doublure: '#f6efe4' },
+    sac: { boucle: '#f3c64a' }, ailes: { motif: '#fffdf9' }, fleur: { coeur: '#f6d14a', feuille: '#5fa05a' }
+  };
+  // Un vêtement porté dans une zone, prêt à dessiner : { f : sa forme, c : ses couleurs (c, f, puis les détails) } ; null
+  // si rien n'y est porté, ou si la forme ou la couleur n'existent pas (partie d'une autre version : rien ne casse).
+  const de = (hab, z) => {
+    const e = hab && hab[z],
+      col = e && COULEURS_VET[e[1]];
+    if (!col || !VETEMENTS.some(v => v.k === e[0] && v.z === z)) return null;
+    const P = PAL[e[0]] || {},
+      [k1, k2] = P.vk || ['c', 'f'],
+      { n, c, f, ...retouches } = col;
+    return { f: e[0], c: Object.assign({ c: '#999', f: '#666', raie: '#f6dcc4' }, P, { [k1]: c, [k2]: f }, retouches) };
+  };
+  // Un tracé SVG (M, L, H, V, Q, T, C, S, Z, absolus et relatifs) en points, pour trouver un point et sa direction le long
+  // d'une queue (le nœud s'y pose, le ruban la serre).
+  function points(d) {
+    const t = d.match(/[a-zA-Z]|-?[\d.]+(?:e-?\d+)?/g), P = [];
+    let i = 0, x = 0, y = 0, x0 = 0, y0 = 0, cx = 0, cy = 0, c = '';
+    const n = () => +t[i++], seg = f => { for (let k = 1; k <= 12; k++) P.push(f(k / 12)); };
+    while (i < t.length) {
+      if (/[a-zA-Z]/.test(t[i])) c = t[i++];
+      const rel = c === c.toLowerCase(), ax = rel ? x : 0, ay = rel ? y : 0, C = c.toUpperCase();
+      if (C === 'M') { x = x0 = n() + ax; y = y0 = n() + ay; P.push([x, y]); c = rel ? 'l' : 'L'; }
+      else if (C === 'L') { x = n() + ax; y = n() + ay; P.push([x, y]); }
+      else if (C === 'H') { x = n() + ax; P.push([x, y]); }
+      else if (C === 'V') { y = n() + ay; P.push([x, y]); }
+      else if (C === 'Z') { x = x0; y = y0; P.push([x, y]); }
+      else if (C === 'Q' || C === 'T') {
+        const [qx, qy] = C === 'Q' ? [n() + ax, n() + ay] : [2 * x - cx, 2 * y - cy], ex = n() + ax, ey = n() + ay, sx = x, sy = y;
+        seg(u => [(1 - u) ** 2 * sx + 2 * u * (1 - u) * qx + u * u * ex, (1 - u) ** 2 * sy + 2 * u * (1 - u) * qy + u * u * ey]);
+        cx = qx; cy = qy; x = ex; y = ey; continue;
+      } else if (C === 'C' || C === 'S') {
+        const [ax1, ay1] = C === 'C' ? [n() + ax, n() + ay] : [2 * x - cx, 2 * y - cy], bx = n() + ax, by = n() + ay, ex = n() + ax, ey = n() + ay, sx = x, sy = y;
+        seg(u => [(1 - u) ** 3 * sx + 3 * u * (1 - u) ** 2 * ax1 + 3 * u * u * (1 - u) * bx + u ** 3 * ex, (1 - u) ** 3 * sy + 3 * u * (1 - u) ** 2 * ay1 + 3 * u * u * (1 - u) * by + u ** 3 * ey]);
+        cx = bx; cy = by; x = ex; y = ey; continue;
+      }
+      cx = x; cy = y;
+    }
+    return P;
+  }
+  // Point à la fraction u de la longueur du tracé, et l'angle de la tangente (degrés).
+  function surTrace(d, u) {
+    const P = points(d), L = [0];
+    for (let k = 1; k < P.length; k++) L.push(L[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]));
+    const s = u * L[L.length - 1];
+    let k = 1;
+    while (k < P.length - 1 && L[k] < s) k++;
+    const a = P[k - 1], b = P[k], v = (s - L[k - 1]) / (L[k] - L[k - 1] || 1);
+    return [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI];
+  }
+  let QUEUE_D = null, QUEUE_U = 0.86; // la queue où se pose le vêtement (tracé, largeur) et où, en part de son tracé
+
+  // ---- Tête : bonnet à revers, posé entre les oreilles, un peu penché, pompon duveteux ----
+  function bonnet(hx, hy, hr, c) {
+    // Bonnet posé au-dessus des yeux (le revers ne les touche jamais), aussi large que le crâne à cette hauteur : rien de la
+    // tête ne dépasse autour (retours du 19/12).
+    const w = hr * 0.76, b = hy - hr * 0.72, t = hy - hr * 1.34, ox = hx + hr * 0.02;
+    const dome = `M${r2(ox - w)} ${r2(b)}C${r2(ox - w)} ${r2(t + 3)} ${r2(ox - w * 0.45)} ${r2(t)} ${r2(ox)} ${r2(t)}C${r2(ox + w * 0.45)} ${r2(t)} ${r2(ox + w)} ${r2(t + 3)} ${r2(ox + w)} ${r2(b)}Z`;
+    const cotes = [-0.5, 0, 0.5].map(k => `<path d="M${r2(ox + k * w)} ${r2(b - 1)}Q${r2(ox + k * w * 0.8)} ${r2((b + t) / 2)} ${r2(ox + k * w * 0.35)} ${r2(t + 1.6)}" stroke="${c.f}" stroke-width=".7" fill="none" opacity=".45" stroke-linecap="round"/>`).join('');
+    const rv = `M${r2(ox - w - 1.3)} ${r2(b - 0.2)}Q${r2(ox)} ${r2(b + 1.4)} ${r2(ox + w + 1.3)} ${r2(b - 0.2)}`;
+    const revers = `<path d="${rv}" stroke="${c.rl}" stroke-width="5.4" fill="none" stroke-linecap="round"/><path d="${rv}" stroke="${c.revers}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="${rv}" stroke="${c.rl}" stroke-width="4" fill="none" stroke-dasharray=".5 1.7" opacity=".55"/>`;
+    return `<g transform="rotate(-4 ${r2(ox)} ${r2(b)})"><path d="${dome}" fill="${c.c}" ${tr(c.f, 1.1)}/>${cotes}${revers}${fuzzy(ox + 0.6, t - 1.2, 2.6, 2.4, 8, 0.3)} fill="${c.pompon}" ${tr(c.pl, 0.8)}/></g>`;
+  }
+  // ---- Tête, autres formes : posées entre les oreilles (oreilles derrière, la coiffe devant) ; aucune ne dépasse le haut
+  // du bonnet (cadre de la bulle) ----
+  function beret(hx, hy, hr, c) {
+    // Posé sur le haut de la tête, le bandeau épouse le crâne ; le dessus gonflé retombe sur le côté gauche (côté libre du
+    // cadre de la bulle), une petite tige au sommet.
+    const ox = hx + hr * 0.08, b = hy - hr * 0.6, w = hr * 0.66;
+    const d = `M${r2(ox + w)} ${r2(b)}C${r2(ox + w * 1.1)} ${r2(b - hr * 0.62)} ${r2(ox - w * 0.5)} ${r2(b - hr * 0.78)} ${r2(ox - w * 1.32)} ${r2(b - hr * 0.2)}C${r2(ox - w * 1.5)} ${r2(b - hr * 0.04)} ${r2(ox - w * 1.24)} ${r2(b + hr * 0.12)} ${r2(ox - w)} ${r2(b + 0.4)}Q${r2(ox)} ${r2(b + 2.6)} ${r2(ox + w)} ${r2(b)}Z`;
+    const bande = `M${r2(ox - w)} ${r2(b + 0.4)}Q${r2(ox)} ${r2(b + 2.6)} ${r2(ox + w)} ${r2(b)}`;
+    return `<path d="${d}" fill="${c.c}" ${tr(c.f, 1.1)}/><path d="${bande}" stroke="${c.f}" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M${r2(ox - w * 0.6)} ${r2(b - hr * 0.42)}q${r2(w * 0.5)} ${r2(-hr * 0.18)} ${r2(w * 1.1)} ${r2(-hr * 0.05)}" stroke="#fff" stroke-width="1" fill="none" opacity=".35" stroke-linecap="round"/><path d="M${r2(ox - w * 0.05)} ${r2(b - hr * 0.6)}l.3 -1.9" stroke="${c.f}" stroke-width="1.6" stroke-linecap="round"/>`;
+  }
+  function paille(hx, hy, hr, c) {
+    const ox = hx + hr * 0.05, b = hy - hr * 0.74, w = hr * 0.46, t = hy - hr * 1.2;
+    const calotte = `M${r2(ox - w)} ${r2(b)}L${r2(ox - w * 0.88)} ${r2(t + 1.6)}Q${r2(ox - w * 0.84)} ${r2(t)} ${r2(ox - w * 0.5)} ${r2(t)}H${r2(ox + w * 0.5)}Q${r2(ox + w * 0.84)} ${r2(t)} ${r2(ox + w * 0.88)} ${r2(t + 1.6)}L${r2(ox + w)} ${r2(b)}Z`;
+    const brins = [-0.7, -0.35, 0.35, 0.7].map(k => `<path d="M${r2(ox + k * hr * 0.92)} ${r2(b + 0.2)}l${r2(k * 1.2)} .9" stroke="${c.f}" stroke-width=".6" stroke-linecap="round" opacity=".7"/>`).join('');
+    return `<g transform="rotate(-8 ${r2(ox)} ${r2(b)})">${ell(ox, b, hr * 0.98, hr * 0.2)} fill="${c.c}" ${tr(c.f, 1)}/>${brins}<path d="${calotte}" fill="${c.c}" ${tr(c.f, 1)}/><rect x="${r2(ox - w * 0.97)}" y="${r2(b - 2.6)}" width="${r2(2 * w * 0.97)}" height="2.3" fill="${c.ruban}" ${tr(c.rf, 0.6)}/><path d="M${r2(ox + w * 0.5)} ${r2(b - 1.4)}l2 -1.4v2.8zM${r2(ox + w * 0.5)} ${r2(b - 1.4)}l1.2 3" fill="${c.ruban}" stroke="${c.rf}" stroke-width=".6"/></g>`;
+  }
+  const fleurette = (x, y, r, c, pet = c.c, n = 5) => Array.from({ length: n }, (_, i) => { const a = (i * 2 * Math.PI) / n - Math.PI / 2; return `<circle cx="${r2(x + Math.cos(a) * r)}" cy="${r2(y + Math.sin(a) * r)}" r="${r2(r * 0.9)}" fill="${pet}" ${tr(c.f, 0.6)}/>`; }).join('') + `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r * 0.6)}" fill="${c.coeur}"/>`;
+  function barrette(hx, hy, hr, c) {
+    const x = hx - hr * 0.5, y = hy - hr * 0.7;
+    return `${ell(x + 2.6, y + 1.6, 1.9, 0.9)} fill="${c.feuille}" transform="rotate(30 ${r2(x + 2.6)} ${r2(y + 1.6)})"/>` + fleurette(x, y, 1.9, c);
+  }
+  function couronneFleurs(hx, hy, hr, c) {
+    const ry = hr * 0.93, P = [200, 223, 247, 270, 293, 317, 340].map(g => { const a = (g * Math.PI) / 180; return [hx + Math.cos(a) * hr * 0.96, hy + Math.sin(a) * ry * 0.98]; });
+    const tige = `<path d="M${P.map(p => p.map(r2).join(' ')).join('L')}" stroke="${c.feuille}" stroke-width="1.1" fill="none" stroke-linejoin="round"/>`;
+    const feuilles = P.slice(0, -1).map((p, i) => { const q = P[i + 1], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2 - 0.8; return `${ell(x, y, 1.5, 0.8)} fill="${c.feuille}" transform="rotate(${i * 20 - 50} ${r2(x)} ${r2(y)})"/>`; }).join('');
+    return tige + feuilles + P.map((p, i) => fleurette(p[0], p[1], 1.25, c, i % 2 ? c.c2 : c.c)).join('');
+  }
+  function bonnetNoel(hx, hy, hr, c) {
+    // Bonnet de lutin : un grand cône rouge posé entre les oreilles, sa pointe molle se replie vers la gauche (côté libre du
+    // cadre de la bulle) et retombe, le pompon au bout ; large revers de fourrure blanche.
+    const ox = hx + hr * 0.02, w = hr * 0.76, b = hy - hr * 0.72, t = hy - hr * 1.62;
+    const P1 = [ox - w * 0.5, t + 6.4], T = [ox - w * 1.32, t + 8.6], H = [ox + w * 0.05, t];
+    const d = `M${r2(ox - w)} ${r2(b)}Q${r2(ox - w * 0.95)} ${r2(t + 9)} ${r2(P1[0])} ${r2(P1[1])}Q${r2(ox - w * 0.9)} ${r2(t + 5)} ${r2(T[0])} ${r2(T[1])}Q${r2(ox - w * 0.75)} ${r2(t - 0.8)} ${r2(H[0])} ${r2(H[1])}Q${r2(ox + w * 0.9)} ${r2(t + 1.6)} ${r2(ox + w)} ${r2(b)}Z`;
+    const rv = `M${r2(ox - w - 1.3)} ${r2(b - 0.4)}Q${r2(ox)} ${r2(b + 2.6)} ${r2(ox + w + 1.3)} ${r2(b - 0.4)}`;
+    return `<path d="${d}" fill="${c.c}" ${tr(c.f, 1.1)}/><path d="M${r2(ox + w * 0.55)} ${r2(b - 2.4)}Q${r2(ox + w * 0.5)} ${r2(t + 5)} ${r2(ox)} ${r2(t + 2)}" stroke="#fff" stroke-width=".9" fill="none" opacity=".35" stroke-linecap="round"/><path d="M${r2(P1[0] + 0.4)} ${r2(P1[1] + 0.2)}q${r2(-w * 0.3)} -1.6 ${r2(-w * 0.62)} .6" stroke="${c.f}" stroke-width=".8" fill="none" opacity=".6" stroke-linecap="round"/>` +
+      `<path d="${rv}" stroke="${c.fl}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="${rv}" stroke="${c.fourrure}" stroke-width="4.6" fill="none" stroke-linecap="round"/>${fuzzy(T[0] - 0.4, T[1] + 1.6, 2.6, 2.4, 8, 0.3)} fill="${c.fourrure}" ${tr(c.fl, 0.8)}/>`;
+  }
+  // Bois de renne sur un serre-tête, avec un brin de houx : petits (deux andouillers) ou grands (trois, plus hauts).
+  function bois(grand, hx, hy, hr, c) {
+    const ry = hr * 0.93, bande = `M${r2(hx - hr * 0.86)} ${r2(hy - ry * 0.42)}Q${r2(hx)} ${r2(hy - ry * 1.42)} ${r2(hx + hr * 0.86)} ${r2(hy - ry * 0.42)}`;
+    const tige = sg => { const x = hx + sg * hr * 0.42, y = hy - ry * 0.9;
+      return grand ? `M${r2(x)} ${r2(y)}q${r2(sg * 0.4)} -4.4 ${r2(sg * 3.6)} -8.2M${r2(x + sg * 0.6)} ${r2(y - 2.6)}l${r2(-sg * 2.4)} -2.2M${r2(x + sg * 1.5)} ${r2(y - 5.2)}l${r2(-sg * 1.6)} -2.6M${r2(x + sg * 2.4)} ${r2(y - 6.6)}l${r2(sg * 2.2)} -.4` : `M${r2(x)} ${r2(y)}q${r2(sg * 0.4)} -2.6 ${r2(sg * 2.2)} -4.6M${r2(x + sg * 0.8)} ${r2(y - 2.4)}l${r2(-sg * 1.6)} -1.4`; };
+    const trace = sg => `<path d="${tige(sg)}" stroke="${c.bl}" stroke-width="${grand ? 3 : 2.8}" fill="none" stroke-linecap="round"/><path d="${tige(sg)}" stroke="${c.bois}" stroke-width="${grand ? 1.9 : 1.7}" fill="none" stroke-linecap="round"/>`;
+    const hx2 = hx + hr * 0.2, hy2 = hy - ry * 1.02;
+    return trace(-1) + trace(1) + `<path d="${bande}" stroke="${c.f}" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="${bande}" stroke="${c.c}" stroke-width="1.3" fill="none" stroke-linecap="round"/>` + `${ell(hx2 - 1.6, hy2, 1.8, 0.9)} fill="${c.feuille}" transform="rotate(-20 ${r2(hx2 - 1.6)} ${r2(hy2)})"/>${ell(hx2 + 1.6, hy2, 1.8, 0.9)} fill="${c.feuille}" transform="rotate(20 ${r2(hx2 + 1.6)} ${r2(hy2)})"/><circle cx="${r2(hx2 - 0.5)}" cy="${r2(hy2 + 0.6)}" r=".9" fill="${c.baie}"/><circle cx="${r2(hx2 + 0.6)}" cy="${r2(hy2 + 0.4)}" r=".9" fill="${c.baie}"/>`;
+  }
+  const TETE_V = { bonnet, beret, paille, barrette, couronne: couronneFleurs, noel: bonnetNoel, petitsBois: (...a) => bois(false, ...a), grandsBois: (...a) => bois(true, ...a) };
+  // ---- Yeux : lunettes rondes fines, pont en arc, branches jusqu'aux côtés de la tête ----
+  function lunettes(hx, ey, hr, f, c) {
+    const R = 3.7 * f, e = 5 * f, w = 0.75;
+    return [-1, 1].map(s => `<circle cx="${r2(hx + s * e)}" cy="${r2(ey)}" r="${r2(R)}" fill="${c.verre}" fill-opacity="${c.vo}" stroke="${c.c}" stroke-width="${w}"/><path d="M${r2(hx + s * (e + R))} ${r2(ey - 0.6)}L${r2(hx + s * hr * 0.97)} ${r2(ey - 1.6)}" stroke="${c.c}" stroke-width="${w}" stroke-linecap="round"/><path d="M${r2(hx + s * e - R * 0.55)} ${r2(ey - R * 0.35)}a${r2(R * 0.7)} ${r2(R * 0.7)} 0 0 1 ${r2(R * 0.5)} ${r2(-R * 0.4)}" stroke="#fff" stroke-width=".6" fill="none" opacity=".9" stroke-linecap="round"/>`).join('') + `<path d="M${r2(hx - e + R)} ${r2(ey - 0.3)}q${r2(e - R)} -1.4 ${r2(2 * (e - R))} 0" stroke="${c.c}" stroke-width="${w}" fill="none"/>`;
+  }
+  function lunettesSoleil(hx, ey, hr, f, c) {
+    const R = 3.7 * f, e = 5 * f, w = 0.8;
+    return [-1, 1].map(s => `<rect x="${r2(hx + s * e - R)}" y="${r2(ey - R * 0.78)}" width="${r2(2 * R)}" height="${r2(R * 1.6)}" rx="${r2(R * 0.55)}" fill="${c.verre}" fill-opacity="${c.vo}" stroke="${c.c}" stroke-width="${r2(w + 0.4)}"/><path d="M${r2(hx + s * (e + R))} ${r2(ey - 0.8)}L${r2(hx + s * hr * 0.97)} ${r2(ey - 1.6)}" stroke="${c.c}" stroke-width="${w}" stroke-linecap="round"/><path d="M${r2(hx + s * e - R * 0.5)} ${r2(ey + R * 0.2)}l${r2(R * 0.7)} ${r2(-R * 0.7)}" stroke="#fff" stroke-width=".7" opacity=".7" stroke-linecap="round"/>`).join('') + `<path d="M${r2(hx - e + R)} ${r2(ey - 0.8)}q${r2(e - R)} -1.2 ${r2(2 * (e - R))} 0" stroke="${c.c}" stroke-width="${r2(w + 0.2)}" fill="none"/>`;
+  }
+  function lunettesCoeur(hx, ey, hr, f, c) {
+    const k = f * 1.05, w = 1.2, coeur = x => `<path d="M${r2(x)} ${r2(ey + 3.2 * k)}c${r2(-1.6 * k)} ${r2(-1.2 * k)} ${r2(-4 * k)} ${r2(-2.7 * k)} ${r2(-4 * k)} ${r2(-4.6 * k)}c0 ${r2(-2 * k)} ${r2(2.5 * k)} ${r2(-2.8 * k)} ${r2(4 * k)} ${r2(-1.1 * k)}c${r2(1.5 * k)} ${r2(-1.7 * k)} ${r2(4 * k)} ${r2(-0.9 * k)} ${r2(4 * k)} ${r2(1.1 * k)}c0 ${r2(1.9 * k)} ${r2(-2.4 * k)} ${r2(3.4 * k)} ${r2(-4 * k)} ${r2(4.6 * k)}z" fill="${c.c}" fill-opacity=".55" stroke="${c.f}" stroke-width="${w}"/>`;
+    return [-1, 1].map(s => coeur(hx + s * 5 * f) + `<path d="M${r2(hx + s * (5 * f + 3.9 * k))} ${r2(ey - 1.2)}L${r2(hx + s * hr * 0.97)} ${r2(ey - 1.8)}" stroke="${c.f}" stroke-width="${w}" stroke-linecap="round"/>`).join('') + `<path d="M${r2(hx - 1.1 * f)} ${r2(ey - 1.4)}q${r2(1.1 * f)} -1 ${r2(2.2 * f)} 0" stroke="${c.f}" stroke-width="${w}" fill="none"/>`;
+  }
+  const YEUX_V = { rondes: lunettes, soleil: lunettesSoleil, coeur: lunettesCoeur };
+  // ---- Cou (retours du 19/12, tour 3) : tout se pose sur une seule ligne du cou, juste sous le menton, plus étroite que la
+  // tête (le cou est plus fin) et à peine courbée : N, hauteur de la ligne ; wn, demi-largeur ; sag, sa courbure. Dessiné
+  // devant la tête : il cache le bas du menton, jamais la bouche. sol : les pans ne le traversent pas. ----
+  const COU = { n: 0.84, w: 0.62, sag: 0.1 };
+  const cou = (hx, hy, hr) => ({ N: hy + hr * COU.n, wn: hr * COU.w, sag: hr * COU.sag });
+  const ligneCou = (hx, N, wn, sag, dy = 0, dw = 0) => `M${r2(hx - wn - dw)} ${r2(N - sag * 0.4 + dy)}Q${r2(hx)} ${r2(N + sag * 1.8 + dy)} ${r2(hx + wn + dw)} ${r2(N - sag * 0.4 + dy)}`;
+  const tricot = (d, w, c) => `<path d="${d}" stroke="${c.f}" stroke-width="${r2(w + 1.4)}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${c.c}" stroke-width="${r2(w)}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${c.raie}" stroke-width="${r2(w)}" fill="none" stroke-dasharray="1.1 2.6" stroke-dashoffset="-.4"/>`;
+  function panEch(x, y, dx, l, c, dy) {
+    // Un pan : large, franges au bout. dy : pan qui part de côté (au vent).
+    const d = dy == null ? `M${r2(x)} ${r2(y)}q${r2(dx * 0.2)} ${r2(l * 0.55)} ${r2(dx)} ${r2(l)}` : `M${r2(x)} ${r2(y)}c${r2(dx * 0.35)} ${r2(dy - 2)} ${r2(dx * 0.65)} ${r2(dy + 2.5)} ${r2(dx)} ${r2(dy)}`, ex = x + dx, ey = y + (dy == null ? l : dy);
+    const fr = dy == null ? [-1.1, 0, 1.1].map(k => `<path d="M${r2(ex + k)} ${r2(ey + 0.4)}v1.4" stroke="${c.c}" stroke-width=".8" stroke-linecap="round"/>`).join('') : [-1.1, 0, 1.1].map(k => `<path d="M${r2(ex - 0.4)} ${r2(ey + k)}h-1.4" stroke="${c.c}" stroke-width=".8" stroke-linecap="round"/>`).join('');
+    return tricot(d, 3.2, c).replace(/stroke-linecap="round"/g, 'stroke-linecap="butt"') + fr;
+  }
+  // Écharpes : A nouée sur le côté (deux pans courts) ; B deux tours gonflés, un pan ; C au vent (un pan qui flotte, un pan
+  // court devant) ; D col roulé (une bande côtelée qui serre le cou, le haut replié).
+  function echarpe(type, hx, hy, hr, c, sol = 0) {
+    const { N, wn, sag } = cou(hx, hy, hr), pan = ky => Math.max(3, Math.min(7, sol - ky - 0.6));
+    if (type === 'D') {
+      // Col douillet (tour 4) : un gros anneau tricoté qui entoure le cou, comme le revers du bonnet : côtes en travers, sans pan.
+      const d = ligneCou(hx, N, wn * 0.92, sag, 0.4);
+      return `<path d="${d}" stroke="${c.f}" stroke-width="7.6" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${c.c}" stroke-width="6.2" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${c.f}" stroke-width="6.2" fill="none" stroke-dasharray=".55 1.6" opacity=".4"/><path d="${ligneCou(hx, N, wn * 0.75, sag, -1.6)}" stroke="#fff" stroke-width=".9" fill="none" opacity=".5" stroke-linecap="round"/>`;
+    }
+    if (type === 'B') {
+      const kx = hx + wn * 0.5, ky = N + sag + 3.2;
+      return panEch(kx, ky, 1.2, pan(ky), c) + tricot(ligneCou(hx, N, wn, sag, 2.6, -0.6), 4.2, c) + tricot(ligneCou(hx, N, wn, sag, -0.2), 4.6, c);
+    }
+    if (type === 'C') {
+      const ky = N + sag * 0.6;
+      return tricot(ligneCou(hx, N, wn, sag), 4.6, c) + panEch(hx - wn * 0.7, ky, -9, 0, c, -2.6) + panEch(hx + wn * 0.35, ky + 1.4, 1, pan(ky), c);
+    }
+    const kx = hx + wn * 0.55, ky = N + sag * 1.2 + 0.4;
+    return panEch(kx, ky, 2.2, pan(ky), c) + panEch(kx, ky, -1.2, pan(ky) * 0.8, c) + tricot(ligneCou(hx, N, wn, sag), 4.6, c) + `${ell(kx, ky, 2.3, 2.1)} fill="${c.c}" ${tr(c.f, 0.9)}/><path d="M${r2(kx - 1)} ${r2(ky - 1.3)}q-.7 1.3 0 2.6" stroke="${c.raie}" stroke-width=".9" fill="none" stroke-linecap="round"/>`;
+  }
+  // ---- Cou, autres formes : toutes sur la même ligne du cou ----
+  function bandana(hx, hy, hr, c, sol = 0) {
+    // Noué autour du cou : une bande qui fait le tour, le triangle qui pend devant, le nœud et ses deux bouts sur le côté.
+    const { N, wn, sag } = cou(hx, hy, hr), w = wn * 1.0, tip = Math.min(N + hr * 0.55, sol - 0.4), id = 'bd' + ++nClip;
+    const d = `M${r2(hx - w)} ${r2(N - sag * 0.4)}Q${r2(hx)} ${r2(N + sag * 1.8)} ${r2(hx + w)} ${r2(N - sag * 0.4)}L${r2(hx + 1.4)} ${r2(tip)}Q${r2(hx)} ${r2(tip + 1)} ${r2(hx - 1.4)} ${r2(tip)}Z`;
+    const pois = [[-0.45, 0.25], [0, 0.4], [0.45, 0.25], [-0.2, 0.62], [0.22, 0.66], [0, 0.88]].map(([u, v]) => `<circle cx="${r2(hx + u * w)}" cy="${r2(N + v * (tip - N))}" r=".8" fill="${c.motif}"/>`).join('');
+    const kx = hx + w * 0.92, ky = N - sag * 0.3;
+    return `<path d="${ligneCou(hx, N, w, sag, -0.6)}" stroke="${c.f}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="${ligneCou(hx, N, w, sag, -0.6)}" stroke="${c.c}" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+      `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="${c.c}" ${tr(c.f, 1.1)}/><g clip-path="url(#${id})">${pois}</g>` +
+      `<path d="M${r2(kx)} ${r2(ky)}l2.6 -1.2l.2 2zM${r2(kx)} ${r2(ky)}l2 2.4l-1.6 .8z" fill="${c.c}" ${tr(c.f, 0.8)}/><circle cx="${r2(kx)}" cy="${r2(ky)}" r="1.3" fill="${c.c}" ${tr(c.f, 0.8)}/>`;
+  }
+  function papillon(hx, hy, hr, c) {
+    const { N, sag } = cou(hx, hy, hr), y = N + sag * 1.4;
+    return `<g transform="translate(${r2(hx)} ${r2(y)})"><path d="M0 0C-1.6 -3 -5.4 -3.4 -5.6 0S-1.6 3 0 0zM0 0C1.6 -3 5.4 -3.4 5.6 0S1.6 3 0 0z" fill="${c.c}" ${tr(c.f, 0.9)}/><path d="M-4.2 -1.4q1 1.4 0 2.8M4.2 -1.4q-1 1.4 0 2.8" stroke="${c.f}" stroke-width=".6" fill="none" opacity=".6"/>${ell(0, 0, 1.6, 1.8)} fill="${c.c}" ${tr(c.f, 0.9)}/></g>`;
+  }
+  function marin(hx, hy, hr, c) {
+    // Col marin (tour 5) : son haut suit la ligne du cou, collé sous le menton ; dessous, il couvre le haut du poitrail et se
+    // termine en pointe, un liseré près du bord et un petit nœud à la pointe.
+    const { N, wn, sag } = cou(hx, hy, hr), w = wn * 1.3, haut = N - 1.2, yv = N + hr * 0.5;
+    const d = `${ligneCou(hx, haut, w, sag)}L${r2(hx + w * 0.92)} ${r2(haut + 3.6)}Q${r2(hx + w * 0.5)} ${r2(yv - 1)} ${r2(hx)} ${r2(yv)}Q${r2(hx - w * 0.5)} ${r2(yv - 1)} ${r2(hx - w * 0.92)} ${r2(haut + 3.6)}Z`;
+    const raie = `M${r2(hx - w * 0.8)} ${r2(haut + 3.4)}Q${r2(hx - w * 0.45)} ${r2(yv - 2.8)} ${r2(hx)} ${r2(yv - 1.8)}Q${r2(hx + w * 0.45)} ${r2(yv - 2.8)} ${r2(hx + w * 0.8)} ${r2(haut + 3.4)}`;
+    return `<path d="${d}" fill="${c.blanc}" ${tr(c.f, 1)}/><path d="${raie}" stroke="${c.c}" stroke-width="1.1" fill="none"/><path d="M${r2(hx)} ${r2(yv)}l-1.8 3.2h1.4l.4-1.3.4 1.3h1.4z" fill="${c.c}" ${tr(c.f, 0.7)}/>${ell(hx, yv, 1.6, 1.3)} fill="${c.c}" ${tr(c.f, 0.8)}/>`;
+  }
+  function collier(hx, hy, hr, c) {
+    // Collier : une sangle qui serre le cou, la médaille en cœur juste dessous.
+    const { N, wn, sag } = cou(hx, hy, hr), d = ligneCou(hx, N, wn * 0.95, sag), y = N + sag * 0.7 + 3.6;
+    return `<path d="${d}" stroke="${c.f}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${c.c}" stroke-width="1.9" fill="none" stroke-linecap="round"/><circle cx="${r2(hx)}" cy="${r2(y - 2.3)}" r=".9" fill="none" stroke="${c.ml}" stroke-width=".6"/><path d="M${r2(hx)} ${r2(y + 2.4)}c-1.2-.9-3-2-3-3.4 0-1.5 1.9-2.1 3-.8 1.1-1.3 3-.7 3 .8 0 1.4-1.8 2.5-3 3.4z" fill="${c.medaille}" ${tr(c.ml, 0.8)}/><path d="M${r2(hx - 1.6)} ${r2(y - 0.6)}q.5-.8 1.2-.6" stroke="#fff" stroke-width=".6" fill="none" opacity=".8"/>`;
+  }
+  const COU_V = { echA: (...a) => echarpe('A', ...a), echB: (...a) => echarpe('B', ...a), echC: (...a) => echarpe('C', ...a), echD: (...a) => echarpe('D', ...a), bandana, papillon, marin, collier };
+  // ---- Dos : petite couverture posée sur le dos, découpée dans le corps : bordure cousue en bas et devant, petit cœur
+  // brodé (sans sangle, retour du 4/12) ; son contour couvre entièrement le trait du corps dessous. corps : formes du corps (ellipses) ; repère tourné de a degrés autour de
+  // (ox, oy) : le bord du bas à y = oy, le bord de devant à x = ox. ----
+  function couverture(corps, o, c) {
+    // o : { x, y, a } origine et angle du bord du bas ; fx : bord de devant (repère local) ; cx, cy : cœur ; k : taille
+    const id = 'cv' + ++nClip, k = o.k, rot = `transform="translate(${r2(o.x)} ${r2(o.y)}) rotate(${r2(o.a)})"`, X0 = -40, fx = o.fx;
+    const zone = `<rect ${rot} x="${X0}" y="-40" width="${r2(fx - X0)}" height="40"`;
+    const bord = `M${X0} ${r2(-1.5 * k)}H${r2(fx - 1.5 * k)}V-40`;
+    // Le contour, puis le fond : tracés sur chaque forme du corps (traits d'abord, fonds ensuite), seul le contour extérieur
+    // reste ; aucun trait de l'animal (dos, cuisse, mèches) ne se voit sous la couverture.
+    return `<clipPath id="${id}">${corps.map(f => f + '/>').join('')}</clipPath><clipPath id="${id}z">${zone}/></clipPath>` +
+      `<g clip-path="url(#${id}z)">${corps.map(f => `${f} fill="${c.f}" stroke="${c.f}" stroke-width="2.8" stroke-linejoin="round"/>`).join('')}${corps.map(f => `${f} fill="${c.c}"/>`).join('')}</g>` +
+      // la bordure cousue, le bord et le petit cœur brodé
+      `<g clip-path="url(#${id})"><g clip-path="url(#${id}z)"><g ${rot}>` +
+      `<path d="${bord}" stroke="${c.bord}" stroke-width="${r2(3 * k)}" fill="none"/><path d="${bord}" stroke="${c.f}" stroke-width=".6" fill="none" stroke-dasharray="1.1 1.1"/>` +
+      `<path d="M${X0} 0H${r2(fx)}V-40" stroke="${c.f}" stroke-width="1.2" fill="none"/>` +
+      `<path d="M${r2(o.cx)} ${r2(o.cy)}c-.9-1.6-3.2-.8-2.4 1 .4.9 2.4 2.2 2.4 2.2s2-1.3 2.4-2.2c.8-1.8-1.5-2.6-2.4-1z" fill="${c.bord}"/>` +
+      `</g></g></g>`;
+  }
+  // ---- Dos, autres formes. ctx : { corps (formes du corps), o (repère du bord du bas, comme la couverture), centre (du
+  // corps), haut (un point du dos), ang (sens du dos, degrés) } ----
+  function cape(ctx, c) {
+    // Plus longue que la couverture, elle déborde un peu du dos (corps agrandi de 10 %), ourlet doublé, petites étoiles.
+    const { o, corps } = ctx, [qx, qy] = ctx.centre, k = o.k, id = 'cp' + ++nClip, hem = 3.4 * k;
+    const rot = `transform="translate(${r2(o.x)} ${r2(o.y)}) rotate(${r2(o.a)})"`, sc = `transform="translate(${r2(qx)} ${r2(qy)}) scale(1.1) translate(${r2(-qx)} ${r2(-qy)})"`;
+    const zone = `<rect ${rot} x="-40" y="-40" width="${r2(o.fx + 40)}" height="${r2(40 + hem)}"`;
+    const etoile = (x, y, r) => `<path d="M${r2(x)} ${r2(y - r)}l${r2(r * 0.3)} ${r2(r * 0.7)} ${r2(r * 0.7)} ${r2(r * 0.3)} ${r2(-r * 0.7)} ${r2(r * 0.3)} ${r2(-r * 0.3)} ${r2(r * 0.7)} ${r2(-r * 0.3)} ${r2(-r * 0.7)} ${r2(-r * 0.7)} ${r2(-r * 0.3)} ${r2(r * 0.7)} ${r2(-r * 0.3)}z" fill="${c.motif}"/>`;
+    return `<clipPath id="${id}" ${sc}>${corps.map(f => f + '/>').join('')}</clipPath><clipPath id="${id}z">${zone}/></clipPath>` +
+      `<g clip-path="url(#${id}z)"><g ${sc}>${corps.map(f => `${f} fill="${c.f}" stroke="${c.f}" stroke-width="2.6" stroke-linejoin="round"/>`).join('')}${corps.map(f => `${f} fill="${c.c}"/>`).join('')}</g></g>` +
+      `<g clip-path="url(#${id}z)"><g clip-path="url(#${id})"><g ${rot}><path d="M-40 ${r2(hem - 0.8 * k)}H${r2(o.fx - 0.8 * k)}V-40" stroke="${c.doublure}" stroke-width="${r2(1.6 * k)}" fill="none"/><path d="M-40 ${r2(hem)}H${r2(o.fx)}V-40" stroke="${c.f}" stroke-width="1.2" fill="none"/>${etoile(o.cx, o.cy, 1.6 * k)}${etoile(o.cx - 5 * k, o.cy + 2.6 * k, 1.1 * k)}${etoile(o.cx + 3.6 * k, o.cy - 3 * k, 1 * k)}</g></g></g>`;
+  }
+  function sac(ctx, c) {
+    const [x, y] = ctx.haut, k = ctx.o.k * 1.25, g = `transform="translate(${r2(x)} ${r2(y)}) rotate(${r2(ctx.ang * 0.5)}) scale(${r2(k)})"`;
+    return `<g ${g}><path d="M-1.4 -6.4q1.4 -2 2.8 0" stroke="${c.f}" stroke-width="1" fill="none"/><rect x="-3.8" y="-6.4" width="7.6" height="7.2" rx="2.2" fill="${c.c}" ${tr(c.f, 1)}/><rect x="-2.6" y="-1.6" width="5.2" height="2" rx=".8" fill="${c.f}" opacity=".25"/><path d="M-3.8 -3.6V-4.2Q-3.8 -6.4 -1.6 -6.4H1.6Q3.8 -6.4 3.8 -4.2V-3.6Q0 -1.8 -3.8 -3.6Z" fill="${c.c}" ${tr(c.f, 0.9)}/><rect x="-.9" y="-3.4" width="1.8" height="1.6" rx=".4" fill="${c.boucle}" ${tr(c.f, 0.5)}/></g>`;
+  }
+  function ailes(ctx, c) {
+    const [x, y] = ctx.haut, k = ctx.o.k * 1.55, aile = (dx, op) => `<g transform="translate(${dx} ${-dx * 0.3})" opacity="${op}"><path d="M0 0C-2 -4 -7.6 -9.4 -8 -6.4C-8.6 -3 -4 -1 0 0Z" fill="${c.c}" ${tr(c.f, 0.9)}/><path d="M0 0C-3 .4 -7.4 1 -6.6 3.2C-5.8 5 -2 2.6 0 0Z" fill="${c.c}" ${tr(c.f, 0.9)}/><circle cx="-5.6" cy="-5.4" r=".9" fill="${c.motif}"/><circle cx="-3.6" cy="-3.2" r=".6" fill="${c.motif}"/><circle cx="-4.4" cy="2" r=".6" fill="${c.motif}"/></g>`;
+    return `<g transform="translate(${r2(x)} ${r2(y)}) rotate(${r2(ctx.ang * 0.25)}) scale(${r2(k)})">${aile(1.6, 0.75)}${aile(0, 1)}</g>`;
+  }
+  function dosVet(ctx, v) {
+    if (v.f === 'cape') return cape(ctx, v.c);
+    if (v.f === 'sac') return sac(ctx, v.c);
+    if (v.f === 'ailes') return ailes(ctx, v.c);
+    return couverture(ctx.corps, ctx.o, v.c);
+  }
+  // Dos, poses de la base (debout, sourit, couché, en boule, s'étire…) : un seul corps ellipse (ou poil long), le dos en haut.
+  const DOS_ANGLE = { boule: -15 };
+  const dosCorps = (sh, cx, cy, rx, ry, pose, v) => dosVet({ corps: [sh], o: { x: cx, y: cy + ry * 0.2, a: DOS_ANGLE[pose] || 0, fx: rx * 0.52, cx: -rx * 0.5, cy: -ry * 0.62, k: Math.min(1, rx / 15) }, centre: [cx, cy], haut: [cx - rx * 0.42, cy - ry * 0.86], ang: DOS_ANGLE[pose] || 0 }, v);
+  // Assis (la pose de la bulle) : la couverture tombe de part et d'autre du dos, par-dessus le dos et le haut de la cuisse,
+  // le bord du bas presque à l'horizontale, le bord de devant derrière l'épaule ; H, P, T, B, kx : les repères d'assisC.
+  function dosAssis(H, P, T, B, kx, v) {
+    const lisse = [ell(H.cx, H.cy, H.rx, H.ry), ell(P.cx, P.cy, P.rx, P.ry) + ` transform="rotate(-8 ${r2(P.cx)} ${r2(P.cy)})"`, ell(T.cx, T.cy, T.rx, T.ry) + ` transform="rotate(-10 ${r2(T.cx)} ${r2(T.cy)})"`];
+    const A1 = [H.cx - H.rx * 0.92, H.cy + H.ry * 0.15], B1 = [P.cx - P.rx * 0.55, P.cy - P.ry * 0.9], aa = Math.atan2(B1[1] - A1[1], B1[0] - A1[0]);
+    return dosVet({ corps: lisse, o: { x: P.cx - P.rx * 0.1, y: H.cy + H.ry * 0.1, a: -12, fx: 0, cx: -H.rx * 0.95, cy: -H.ry * 0.55, k: Math.min(1, kx) }, centre: [B.cx, B.cy], haut: [A1[0] + (B1[0] - A1[0]) * 0.32 + Math.sin(aa) * 0.6, A1[1] + (B1[1] - A1[1]) * 0.32 - Math.cos(aa) * 0.6], ang: (aa * 180) / Math.PI }, v);
+  }
+  // ---- Queue : un ruban qui serre la queue (il suit son tracé) et un nœud à deux boucles et deux pans ----
+  // Le ruban qui serre la queue, à la fraction QUEUE_U de son tracé ; renvoie aussi le point et l'angle.
+  function bandeQueue(c) {
+    const { d, w } = QUEUE_D, [x, y, a] = surTrace(d, QUEUE_U), u0 = Math.max(0, QUEUE_U - 0.05), u1 = Math.min(1, QUEUE_U + 0.05);
+    return [`<path d="${d}" pathLength="100" fill="none" stroke="${c.f}" stroke-width="${r2(w + 1.2)}" stroke-dasharray="0 ${r2(u0 * 100)} ${r2((u1 - u0) * 100)} 200"/><path d="${d}" pathLength="100" fill="none" stroke="${c.c}" stroke-width="${r2(w + 0.2)}" stroke-dasharray="0 ${r2(u0 * 100 + 1)} ${r2((u1 - u0) * 100 - 2)} 200"/>`, x, y, a];
+  }
+  function noeudQueue(c, poil, raye) {
+    const [bande, x, y, a] = bandeQueue(c), s = poil ? 1.15 : 1;
+    // Nœud rayé (kit de Noël) : des rayures blanches en biais sur les boucles, comme un sucre d'orge.
+    const rayures = sg => (raye ? [1.4, 2.8, 4.2].map(k => `<path d="M${sg * k} -3.2l${sg * 1.4} 4.4" stroke="${c.raie}" stroke-width=".7"/>`).join('') : '');
+    const boucle = sg => `<clipPath id="nr${nClip + 1}${sg + 1}"><path d="M0 0C${sg * 2} -4.6 ${sg * 6.4} -3.6 ${sg * 5.4} -.4C${sg * 4.8} 1.6 ${sg * 2} 1.2 0 0z"/></clipPath><path d="M0 0C${sg * 2} -4.6 ${sg * 6.4} -3.6 ${sg * 5.4} -.4C${sg * 4.8} 1.6 ${sg * 2} 1.2 0 0z" fill="${c.c}" ${tr(c.f, 0.8)}/><g clip-path="url(#nr${nClip + 1}${sg + 1})">${rayures(sg)}</g><path d="M${sg * 1.4} -1.2q${sg * 1.6} -1.4 ${sg * 3} -.8" stroke="#fff" stroke-width=".6" fill="none" opacity=".6" stroke-linecap="round"/>`;
+    const pan = sg => `<path d="M0 .4l${sg * 1.6} 4.4l${sg * 0.9} -.9l${sg * 0.9} 1.1L${sg * 0.9} .2z" fill="${c.c}" ${tr(c.f, 0.8)}/>`;
+    // Les boucles s'ouvrent de part et d'autre de la queue (perpendiculaires à son tracé), les pans pendent.
+    const n = (((a + 90) % 180) + 180) % 180 - 90;
+    nClip++;
+    return bande + `<g transform="translate(${r2(x)} ${r2(y)}) scale(${s})">${pan(-1)}${pan(1)}<g transform="rotate(${r2(n)})">${boucle(-1)}${boucle(1)}</g><circle r="1.5" fill="${c.c}" ${tr(c.f, 0.8)}/></g>`;
+  }
+  function fleurQueue(c, poil) {
+    const [bande, x, y] = bandeQueue(c), s = poil ? 1.2 : 1;
+    return bande + `<g transform="translate(${r2(x)} ${r2(y)}) scale(${s})">${ell(2.4, 1.6, 2, 0.9)} fill="${c.feuille}" transform="rotate(30 2.4 1.6)"/>${fleurette(0, 0, 2, c)}</g>`;
+  }
+  function pomponQueue(c, poil) {
+    // Le pompon pend sous la queue ; près du sol (queue posée par terre), il prolonge la queue au lieu de traverser le sol.
+    const [bande, x, y, a] = bandeQueue(c), s = poil ? 1.15 : 1, rot = y > -6 ? a - 90 : 0;
+    return bande + `<g transform="translate(${r2(x)} ${r2(y)}) rotate(${r2(rot)}) scale(${s})"><path d="M0 0v3.2" stroke="${c.f}" stroke-width=".8"/>${fuzzy(0, 5.2, 2.2, 2.1, 9, 0.35)} fill="${c.c}" ${tr(c.f, 0.8)}/></g>`;
+  }
+
+  const QUEUE_V = { noeud: noeudQueue, noeudRaye: (c, poil) => noeudQueue(c, poil, true), fleur: fleurQueue, pompon: pomponQueue };
+  // Queue : son tracé est celui du dernier queueTrait du dessin (le trait du contour, suivi du trait intérieur, même tracé) ;
+  // le vêtement s'y pose (en boule, un peu plus près du corps).
+  function queue(h, pose, v, poil) {
+    const L = [...h.matchAll(/<path d="([^"]+)" fill="none" stroke="[^"]+" stroke-width="([\d.]+)" stroke-linecap="round" stroke-linejoin="round"\/><path d="\1"/g)];
+    if (!L.length) return '';
+    QUEUE_D = { d: L[L.length - 1][1], w: +L[L.length - 1][2] };
+    QUEUE_U = pose === 'boule' ? 0.8 : 0.86;
+    return QUEUE_V[v.f](v.c, poil);
+  }
+  // Un vêtement seul (vignettes de la Boutique, de Mon sac et des couleurs ; retour du 19/12) : le même dessin, posé sur une
+  // tête, un corps ou une queue invisibles (une tête ronde de 14, un corps de 15 × 10, une queue courbe).
+  function seul(z, k, couleur) {
+    const v = de({ [z]: [k, couleur] }, z);
+    if (!v) return '';
+    if (z === 'tete') return TETE_V[v.f](0, 0, 14, v.c);
+    if (z === 'yeux') return YEUX_V[v.f](0, -1.5, 14, 14 / 13, v.c);
+    if (z === 'cou') return COU_V[v.f](0, 0, 14, v.c, 40);
+    if (z === 'dos') return dosCorps(ell(0, 0, 15, 10), 0, 0, 15, 10, 'debout', v);
+    QUEUE_D = { d: 'M-9 3Q0 -3 9 3', w: 5 };
+    QUEUE_U = 0.5;
+    return QUEUE_V[v.f](v.c, false);
+  }
+  return { de, tete: TETE_V, yeux: YEUX_V, cou: COU_V, dosCorps, dosAssis, queue, seul };
+})();
 const HEART = '<path d="M0 4s-5-3.2-6.6-6.3A3.8 3.8 0 0 1 0-6a3.8 3.8 0 0 1 6.6 3.7C5 .8 0 4 0 4z"/>';
 // Signe d'un caractère (TRAITS[].signe, fiche 13) : il flotte au-dessus de la tête de l'animal quand celui-ci suit son
 // caractère, du côté opposé à la bulle « … » de la mission.
