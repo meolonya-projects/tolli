@@ -576,12 +576,15 @@ function checkPal(s) {
 function day(s, meals, veille, t) {
   const j = aujourdhui(s, t) - (veille ? 1 : 0);
   if (veille ? !veilleOuverte(s, t) : fait(s, j)) return null;
-  s.jours = s.jours.concat(j).sort((a, b) => a - b).slice(-JOURS_GARDES);
+  s.jours = s.jours.concat(j).sort((a, b) => a - b);
   if (s.debut == null || j < s.debut) s.debut = j;
   s.soirs++;
   let gain = COINS.soir;
   const vege = allAvoided(meals);
-  if (vege) gain += COINS.vege;
+  if (vege) {
+    gain += COINS.vege;
+    s.joursVeg = (s.joursVeg || []).concat(j).sort((a, b) => a - b);
+  }
   const avoidedToday = {},
     arrivals = [];
   CATS.forEach(c => ajusteEffort(s, c.k, j, false));

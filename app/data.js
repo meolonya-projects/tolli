@@ -944,9 +944,9 @@ const MEALS = 2,
 // Jauges terrestres qui ralentissent en douceur (fiche 18, sim/sim9.py) : le prochain animal d'une jauge terrestre
 // demande unit × (1 + pente × max(0, n − seuil)) crédits, n = animaux terrestres arrivés ces `fenetre` derniers jours.
 const RALENTI = { fenetre: 14, seuil: 4, pente: 0.75 };
-// Calendrier réel (fiche 06) : le jour change à 4 h du matin (heure du téléphone) ; jours enregistrés gardés en mémoire.
-const JOUR_H = 4,
-  JOURS_GARDES = 30;
+// Calendrier réel (fiche 06) : le jour change à 4 h du matin (heure du téléphone). Tous les jours enregistrés sont gardés
+// (s.jours, et s.joursVeg pour les journées 100 % végétales), pour le futur calendrier des soirs (BACKLOG, 19/12).
+const JOUR_H = 4;
 // Pièces du soir
 const COINS = { soir: 10, vege: 5, mission: 5, libre: 15, sanct: 150, anniv: 2 };
 // Paliers « soirs passés ensemble » : [soirs, pièces, décor exclusif]
