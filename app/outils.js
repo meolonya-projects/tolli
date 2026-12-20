@@ -48,6 +48,11 @@ const dateTxt = (j, court) =>
   new Date(j * 864e5)
     .toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(court ? {} : { year: 'numeric' }), timeZone: 'UTC' })
     .replace(/^1 /, '1er ');
+// La même date sur une page de calendrier (fiche 29, page d'hier) : [jour, mois court] : [19, 'déc'].
+const dateCalendrier = j => {
+  const d = new Date(j * 864e5);
+  return [d.getUTCDate(), d.toLocaleDateString('fr-FR', { month: 'short', timeZone: 'UTC' }).replace('.', '')];
+};
 // La même date en chiffres, sur une ligne : « 02/12/2026 » (fiche d'un animal, fiche 23).
 const dateChiffres = j =>
   new Date(j * 864e5).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });

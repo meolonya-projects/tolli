@@ -1,4 +1,4 @@
-:root{--bloc:clamp(20px,6.5dvh,60px);--t-xs:13px;--t-s:15px;--t-m:17px;--t-l:20px;--t-titre:22px;--t-xl:24px;--t-xxl:44px}
+:root{--bloc:clamp(20px,6.5dvh,60px);--t-xs:13px;--t-s:15px;--t-m:17px;--t-l:20px;--t-titre:clamp(22px,6.16vw,24px);--t-xl:24px;--t-xxl:44px}
 small{font-size:var(--t-s)}
 /* Espacement (retour du 25/11) : --bloc, la seule mesure de l'air entre les blocs d'une page (bulle du compagnon,
    question, grille, jauges du bilan) ; il suit la hauteur de l'écran pour l'occuper. Jamais entre les lignes d'un texte.
@@ -225,7 +225,7 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .row>div{position:relative}.row .etin{left:auto;right:8px;top:auto;bottom:6px}
 .row.cur .lab span:first-child{color:var(--ink);font-weight:700}
 .row.plein .bar{box-shadow:0 0 0 2px var(--honey),0 0 14px var(--honey)}
-.row.plein>svg{animation:hop .5s ease 2}
+.row.plein>.ic{animation:hop .5s ease 2}
 /* Surprise du soir, palier, plantes : une carte chacun, avec son image. */
 .nouv{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 14px;margin:10px 0}
 .nouv .fa-pre{width:84px;height:70px;border-radius:14px;overflow:hidden}.nouv p{margin:0!important;color:var(--ink)!important;font:600 var(--t-m)/1.35 Fredoka,sans-serif}
@@ -562,7 +562,8 @@ body:has(#pgBody.decouv-page) #bar .mid h1{font-size:32px;letter-spacing:.3px;wh
 body:has(#pgBody.decouv-page) .pgfoot{background:transparent;border-top-color:transparent}
 /* « Félicitations ! » du compagnon : le titre descend un peu du haut de l'écran (retour du 19/12). */
 body:has(#pgBody.bravo-comp) #bar{padding-top:calc(env(safe-area-inset-top,0px) + 30px)}
-body{transition:background-color .3s ease}
+/* La couleur du niveau arrive en douceur ; en partant d'une page du soir (fiche 29), le fond change d'un coup. */
+body:has(#pgBody.decouv-fond){transition:background-color .3s ease}
 body:has(#pgBody.decouv-fond[data-niv=p]){background:#EFF8FB}body:has(#pgBody.decouv-fond[data-niv=r]){background:#FFF6E2}body:has(#pgBody.decouv-fond[data-niv=l]){background:#F2EFEF linear-gradient(#FCEAF1,#E8F4F0)}
 .decouv-plein{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;display:none}
 body:has(#page:not([hidden]) .decouv.anime) .decouv-plein{display:block}
@@ -708,3 +709,130 @@ button.decouv-album{position:relative;display:flex;align-items:center;gap:12px;w
 .cats.zones{margin-top:12px;gap:4px}.cats.zones button{flex:1 1 0;padding:4px 2px}
 .apercu-comp.grand .fa-pre{height:min(300px,42vh)}
 .fa-amis.objets>.fa-ami.obj.sel{border:2.5px solid var(--accent);background:#E3F1E3}
+
+/* ================= Soirée plus vivante (fiche 29, maquettes validées le 20/12) ================= */
+/* Le ciel de la page (data-ciel, pages.js chrome) : soir, hier (ciel de journée), nuit (soir déjà enregistré), fête. */
+body[data-ciel=soir],body[data-ciel=fete]{--ciel:#FFE6B3;--ciel2:#FFD5AE;--ciel3:#FFC7A4}
+body[data-ciel=hier]{--ciel:#CDEFF0;--ciel2:#DDF3E6;--ciel3:#EAF6D6}
+body[data-ciel=nuit]{--ciel:#3E4A80;--ciel2:#5B5F9E;--ciel3:#7A6FA8}
+body[data-ciel]:not([data-ciel=""]){background:var(--ciel)}
+body[data-ciel]:not([data-ciel=""]) #page{background:linear-gradient(var(--ciel) 0 120px,var(--bg) 120px) local}
+body[data-ciel]:not([data-ciel=""]) #bar{min-height:60px}
+body[data-ciel]:not([data-ciel=""]) #pgBody{padding-top:0;animation:none}
+body[data-ciel=nuit] #pgTitle{color:#FFFDF9}
+body[data-ciel=nuit] #bar .nav{background:rgba(255,255,255,.14);color:#FFFDF9;border-color:transparent;box-shadow:none}
+/* La scène : le ciel, la colline de la carte, le compagnon en grand, toujours à la même place, sa bulle à côté. */
+.scene{position:relative;margin:0 -18px;height:220px;overflow:hidden;background:linear-gradient(180deg,var(--ciel,#FFE6B3) 0%,var(--ciel2,#FFD5AE) 62%,var(--ciel3,#FFC7A4) 100%)}
+.sc-soleil{position:absolute;left:58%;top:70px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#FFF4CF 0 45%,rgba(255,244,207,0) 70%)}
+body[data-ciel=hier] .sc-soleil{left:62%;top:20px;width:90px;height:90px;background:radial-gradient(circle,#FFF6C8 0 38%,rgba(255,246,200,0) 70%)}
+body[data-ciel=nuit] .sc-soleil{left:72%;top:22px;width:54px;height:54px;background:#FFF4CF;box-shadow:0 0 30px #FFF4CF;overflow:hidden}
+body[data-ciel=nuit] .sc-soleil::after{content:"";position:absolute;left:14px;top:-6px;width:54px;height:54px;border-radius:50%;background:#46508A}
+.sc-etoile{display:none;position:absolute;width:5px;height:5px;border-radius:50%;background:#FFF4CF;animation:brille 2.4s ease-in-out calc(var(--i) * .35s) infinite}
+body[data-ciel=nuit] .sc-etoile{display:block}
+@keyframes brille{50%{opacity:.3;transform:scale(.6)}}
+.sc-colline{position:absolute;left:0;right:0;bottom:0;width:100%;height:92px}
+.sc-colline .c1{fill:#9BD995}.sc-colline .c2{fill:#5FB866}
+body[data-ciel=nuit] .sc-colline .c1{fill:#4E7E60}body[data-ciel=nuit] .sc-colline .c2{fill:#3F6A50}
+.sc-c{position:absolute;left:14px;bottom:30px;width:136px;height:136px}
+.sc-comp{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 3px rgba(0,0,0,.14));transform-origin:50% 95%}
+.sc-say{position:absolute;left:142px;right:14px;top:28px;margin:0;padding:0}
+.sc-say .bub{padding:16px 14px 12px;min-height:0}
+.sc-say .bub::before{content:"";position:absolute;left:-9px;bottom:22px;width:14px;height:14px;background:var(--card);border-left:2px solid var(--second);border-bottom:2px solid var(--second);transform:rotate(45deg)}
+.sc-say .nom{left:12px;top:-13px;font-size:var(--t-xs)}
+.oups{display:block;color:#24707E;font:700 var(--t-l) Fredoka,sans-serif;margin-bottom:2px}
+/* Les gestes du compagnon : il penche la tête, respire, sautille, dort ; il saute de joie (l'ombre reste au sol). */
+.g-tete{animation:penche 3.4s ease-in-out infinite}
+@keyframes penche{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-5deg)}85%{transform:rotate(3deg)}}
+.g-respire{animation:respire 3s ease-in-out infinite}
+@keyframes respire{50%{transform:scale(1.03,.97)}}
+/* Sauts (retours du 20/12 après l'essai) : deux sautillements ou deux sauts, puis quelques secondes de calme. */
+.g-sautille{animation:sautille 5s ease .2s infinite;transform-origin:50% 90%}
+@keyframes sautille{0%,9.4%,10%,19.4%,100%{transform:none}2.9%,12.9%{transform:translateY(-12px) rotate(-3deg)}5.8%,15.8%{transform:translateY(0)}7.6%,17.6%{transform:translateY(-5px) rotate(2deg)}}
+.g-dort{animation:dort 4s ease-in-out infinite}
+@keyframes dort{50%{transform:scale(1.04,.96)}}
+.saut{animation:saut-g 4.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes saut-g{0%,21%,25%,46%,100%{transform:translateY(0)}3%,28%{transform:translateY(.6px) scale(1.04,.94)}8.75%,33.75%{transform:translateY(-7.5px)}13.75%,38.75%{transform:translateY(0) scale(1.04,.95)}17.5%,42.5%{transform:translateY(-2.2px)}}
+.ombre-sol ellipse{transform-box:fill-box;transform-origin:50% 50%;animation:ombre-g 4.4s ease-in-out infinite}
+@keyframes ombre-g{0%,3%,13.75%,21%,25%,28%,38.75%,46%,100%{transform:scale(1);opacity:.13}8.75%,33.75%{transform:scale(.6);opacity:.07}17.5%,42.5%{transform:scale(.85)}}
+.sc-coeur{position:absolute;width:20px;height:20px;left:calc(40px + var(--i) * 35px);top:16px;opacity:0;animation:coeur-monte 2.2s ease-out calc(var(--i) * .7s) infinite}
+.sc-coeur:nth-of-type(2){top:-14px}.sc-coeur:nth-of-type(3){top:6px}
+.sc-coeur svg{width:100%;height:100%}
+@keyframes coeur-monte{0%{opacity:0;transform:translateY(10px) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translateY(-60px) scale(1.1)}}
+.sc-z{position:absolute;left:calc(100px + var(--i) * 8px);top:calc(32px - var(--i) * 6px);font:700 18px Fredoka,sans-serif;font-style:normal;color:#FFF4CF;opacity:0;animation:zzz 3s ease-out calc(var(--i) * 1s) infinite}
+@keyframes zzz{0%{opacity:0;transform:translate(0,0) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(18px,-40px) scale(1.2)}}
+/* La feuille : ce qu'il y a à faire, posée sur la colline. */
+.fl{position:relative;margin:-26px -4px 0;background:var(--card);border-radius:26px;padding:20px 16px 18px;box-shadow:0 -2px 0 rgba(255,255,255,.6),0 8px 24px rgba(59,54,45,.10);border:1px solid var(--line)}
+.fl h3{text-align:center;margin:0 0 14px;font-size:var(--t-xl)}
+.fl h3 em{font-style:normal;color:#24707E}
+/* Page d'hier : le petit calendrier à côté de la question. */
+.cal-ligne{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 14px}
+.cal-ligne h3{margin:0;text-align:left}
+.calendrier{flex:none;width:54px;border-radius:10px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.08);overflow:hidden;text-align:center;border:2px solid #7CC7D2;transform:rotate(-4deg)}
+.calendrier b{display:block;background:#7CC7D2;color:#12434C;font:700 12px/1.6 Fredoka,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+.calendrier span{display:block;font:700 22px/1.15 Fredoka,sans-serif;color:#24707E}
+.calendrier i{display:block;font:600 12px/1.3 Fredoka,sans-serif;color:#24707E;font-style:normal;padding-bottom:3px}
+/* La question : deux grandes tuiles illustrées ; plus petites quand la grille est ouverte, « Oui ! » éteint. */
+.choix{gap:12px;margin:0}
+.choix button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:128px;border-radius:22px;cursor:pointer;font:700 var(--t-l) Fredoka,sans-serif;padding:12px 6px}
+.choix button:active{transform:translateY(2px)}
+.choix .oui{background:linear-gradient(160deg,#4FA35F,#348446);color:#fff;border:0;box-shadow:0 5px 0 var(--accent-d)}
+.choix .oui .fond{fill:rgba(255,255,255,.2)}.choix .oui .tige{stroke:#fff;stroke-width:3;stroke-linecap:round}.choix .oui .f1{fill:#fff}.choix .oui .f2{fill:#DFF3DA}
+.choix .oui[data-eteint]{background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.choix .oui[data-eteint] .fond{fill:#E3F1E2}.choix .oui[data-eteint] :is(.f1,.f2){fill:var(--accent)}.choix .oui[data-eteint] .tige{stroke:var(--accent)}
+.choix .pas{background:#FFF3EA;color:var(--ink);border:2px solid var(--second);box-shadow:0 5px 0 #F3C9AE}
+.choix .pas[aria-pressed=true]{background:#FDE0CF}
+.choix .pas .pmenu{--f:#F2A57C;--l:#FDE0CF;--s:#C96F45}
+.choix svg{width:58px;height:58px}
+.choix.mini button{min-height:60px;display:flex;justify-content:center;align-items:center;gap:8px;font-size:var(--t-s);line-height:1.15}
+.choix.mini svg{width:30px;height:30px;flex:none}
+.fl #skip{display:block;margin:18px auto 0}
+/* La grille : une colonne teintée par catégorie, un picto par moment, chaque case à sa place. */
+.fl .grid{grid-template-columns:78px repeat(var(--n),minmax(0,1fr));gap:6px;align-items:stretch;margin:16px 0 0}
+.fl .grid .col{grid-row:1 / span 6;border-radius:18px;background:var(--tt);border:1.5px solid var(--tb)}
+.fl .gh{grid-row:1;display:grid;justify-items:center;gap:2px;padding:8px 0 2px;font:600 var(--t-xs) Fredoka,sans-serif;color:var(--ink)}
+.fl .gh i{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;border:1.5px solid var(--tb)}
+.fl .gh svg{width:32px;height:28px}
+.fl .gm{grid-column:1;display:flex;align-items:center;gap:6px;font:600 var(--t-s) Fredoka,sans-serif}
+.fl .gm svg{width:22px;height:22px;flex:none}
+.fl .cell{position:relative;margin:0 5px;border:2px dashed var(--tb);background:rgba(255,255,255,.55)}
+.fl .cell svg{width:32px;height:28px;opacity:.28}
+.fl .cell[aria-pressed=true]{border:2px solid var(--tb);background:var(--card);box-shadow:0 3px 0 var(--tb)}
+.fl .cell[aria-pressed=true] svg{opacity:1;filter:none}
+.fl .cell[aria-pressed=true]::after{content:"✓";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font:700 11px/18px Fredoka,sans-serif;text-align:center}
+/* Le bilan : une carte teintée par catégorie, son icône dans un rond blanc. */
+.fl .bars{gap:10px;margin:0}
+.fl .row{grid-template-columns:54px minmax(0,1fr);padding:10px 12px;border-radius:18px;background:var(--tt);border:1.5px solid var(--tb)}
+.fl .row .ic{width:54px;height:54px;border-radius:50%;background:var(--card);display:grid;place-items:center;border:1.5px solid var(--tb)}
+.fl .row .ic svg{width:44px;height:40px}
+.fl .lab{font:600 var(--t-m) Fredoka,sans-serif;min-height:28px;margin-bottom:6px;gap:6px}
+.fl .lab span:last-child{color:var(--ink)}
+.fl .lab .pill{position:absolute;right:0;top:-24px;font-size:var(--t-xs);padding:2px 10px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.fl .bar{height:18px;background:var(--card);border:1.5px solid var(--tb)}
+.fl .bar i{background:linear-gradient(90deg,#4FA35F,#348446)}
+.fl .row.plein{border-color:var(--honey);box-shadow:0 0 0 3px #FDE7A6,0 0 18px rgba(246,188,52,.6)}
+.fl .row.plein .bar{box-shadow:none}
+.fl #aide{margin-top:14px}
+/* « Belle soirée ! » : les rayons derrière le titre ; les gains sur un ticket doré, le total dedans. */
+.ciel-fete{display:none}
+body[data-ciel=fete] .ciel-fete{display:block;position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:linear-gradient(180deg,#FFE6B3 0,#FFD5AE 170px,#FFC7A4 340px)}
+.ciel-fete i{position:absolute;left:50%;top:-230px;width:640px;height:640px;margin-left:-320px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.8) 0 7deg,transparent 7deg 18deg);mask:radial-gradient(circle,#000 20%,transparent 70%);-webkit-mask:radial-gradient(circle,#000 20%,transparent 70%);animation:rayons-tour 40s linear infinite}
+body[data-ciel=fete] :is(#bar,#page,#pgFoot){position:relative;z-index:1}
+body[data-ciel=fete]:not([data-ciel=""]) #page{background:linear-gradient(transparent 0 196px,var(--bg) 196px) local}
+body[data-ciel=fete] .scene{background:transparent}
+.fl .sauves{margin:0 0 4px}
+.ticket{margin-top:14px;border-radius:20px;background:#FFF5DB;border:1.5px solid #F0D58C;padding:6px 14px 10px}
+.ticket .gains{margin:0}
+.ticket .gains li{padding:8px 0;border-bottom:1.5px dashed #F0D58C}
+.ticket .gains .gainc .coin{width:20px;height:20px}
+.ticket .total{margin:8px 0 0!important}
+.ticket .total .gainc{font-size:40px}.ticket .total .gainc .coin{width:36px;height:36px}
+/* La surprise : chaque cadeau sur une carte d'une couleur douce. */
+.fl .nouv{grid-template-columns:96px minmax(0,1fr);gap:14px;margin:0;padding:12px;background:var(--tt);border:1.5px solid var(--tb)}
+.fl .nouv+.nouv{margin-top:12px}
+.fl .nouv .fa-pre{width:96px;height:80px;border-radius:16px;border:1.5px solid var(--tb)}
+.nouv.rose{--tt:#FFE8EC;--tb:#F5B9C5}.nouv.lagon{--tt:#DDF0F5;--tb:#9FD0DF}.nouv.miel{--tt:#FDF1D3;--tb:#F0D58C}
+/* Moins d'animations : tout est posé, rien ne bouge. */
+.calme :is(.sc-comp,.saut,.ombre-sol ellipse,.sc-etoile,.ciel-fete i){animation:none}
+.calme :is(.sc-coeur,.sc-z){display:none}
+/* Petits écrans : la scène un peu plus basse, le compagnon un peu plus petit. */
+@media (max-height:700px){.scene{height:196px}.sc-c{width:120px;height:120px;bottom:28px}.sc-say{left:126px;top:22px}.choix button{min-height:110px}}

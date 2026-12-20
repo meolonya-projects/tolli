@@ -19,10 +19,10 @@ function nomMembre(a, seul) {
 }
 // Ce qu'est un animal de la partie, sur sa fiche : son membre et le nom de sa robe dans le catalogue (« Truie · Large White »).
 const nomRobe = a => `${nomMembre(a, 1)} · ${robeAnimal(a).n}`;
-// Une ligne de barre (bilan) : icône, ce qui remplit la barre (« Œufs évités » : CATS[].jt) avec à sa droite la place de
+// Une ligne de barre (bilan) : une carte teintée par sa catégorie (fiche 29), icône, ce qui remplit la barre (« Œufs évités » : CATS[].jt) avec à sa droite la place de
 // « Un animal arrive ! » (plein, ecran-soiree.js), puis dessous la barre qui avance de « from » à « to » (%).
 function barRow(c, from, to) {
-  return `<div class="row" data-cat="${c.k}"><svg viewBox="0 0 44 44"><g class="gi">${gaugeIcon(c)}</g></svg><div><div class="lab"><span>${c.jt[0]}</span></div><div class="bar"><i data-w="${to.toFixed(1)}" style="width:${from.toFixed(1)}%"></i></div></div></div>`;
+  return `<div class="row t-${c.k}" data-cat="${c.k}"><i class="ic"><svg viewBox="0 0 44 44"><g class="gi">${gaugeIcon(c)}</g></svg></i><div><div class="lab"><span>${c.jt[0]}</span></div><div class="bar"><i data-w="${to.toFixed(1)}" style="width:${from.toFixed(1)}%"></i></div></div></div>`;
 }
 // Fait avancer barres (largeur) et anneaux (trait) de leur valeur de départ à data-w.
 const growBars = el =>
@@ -117,7 +117,8 @@ function enchaine(p, etapes) {
 //         le menu ; dans un moment à part, elle reste en plein écran),
 //         cls (classe de la page : « aere » = --bloc entre les blocs d'une page courte, style.css),
 //         bourse:true (les pièces en pastille en haut à droite : Objets, page d'un objet ; fiche 22),
-//         aide:()=>{} (un ⓘ dans la barre du haut, qui ouvre son explication : album, fiche 01, temps 2)}.
+//         aide:()=>{} (un ⓘ dans la barre du haut, qui ouvre son explication : album, fiche 01, temps 2),
+//         ciel:'soir'|'hier'|'nuit'|'fete' (pages du soir, fiche 29 : le ciel derrière la barre du haut et la scène)}.
 // Navigation (fiche 05, règles §7) : les sections gardent le menu du bas, sans Fermer ; leurs sous-pages aussi, avec
 // Retour. Les autres pages sont des moments à part, en plein écran (menu caché, Fermer ou bouton de validation).
 // Retour = page précédente ; Fermer = retour là où l'on était (la section, sinon le monde).
@@ -174,6 +175,9 @@ function chrome() {
   $('pgAide').hidden = !on || !p.aide;
   $('pgAide').onclick = on && p.aide ? () => p.aide() : null;
   $('pgTitle').textContent = on ? p.title : APP;
+  // Le ciel des pages du soir (fiche 29) : soir, hier (ciel de journée), nuit (soir déjà enregistré), fete (rayons
+  // derrière le titre) ; rien ailleurs.
+  document.body.dataset.ciel = (on && p.ciel) || '';
 }
 function show(keep) {
   const p = pgTop(),
@@ -405,3 +409,24 @@ const say = (txt, c = comp(S), big, joie) =>
     : c
       ? `<div class="say${joie ? ' joie' : ''}"><div class="bub"><svg class="pose" viewBox="${CADRE_BULLE}" aria-hidden="true">${artOf(c, 'assis', { sourit: !!joie })}</svg><span class="nom">${esc(c.name)}</span><div class="dit">${phrases(txt)}</div></div></div>`
       : `<div class="say solo"><div class="bub">${phrases(txt)}</div></div>`;
+// Scène du soir (fiche 29, maquettes validées le 20/12) : sur toutes les pages de l'enregistrement, en haut, le ciel
+// (celui de la page : ciel, pages.js chrome), la colline de la carte, le compagnon en grand, toujours à la même place,
+// dans sa pose et son geste du moment (SCENE, data.js), sa bulle à côté ; dessous, la feuille (.fl) porte ce qu'il y a à
+// faire. m : { pose, sourit, geste, coeurs, zzz } ; txt : sa phrase (avant : un « Oups ! » en tête, page d'hier).
+const sceneComp = (m, c = comp(S)) =>
+  `<svg class="sc-comp g-${m.geste}" viewBox="${CADRE_BULLE}" aria-hidden="true">${
+    m.pose === 'saute' ? sautOf(c, { sourit: m.sourit }) : artOf(c, m.pose, { sourit: m.sourit })
+  }</svg>${m.coeurs ? [0, 1, 2].map(i => `<i class="sc-coeur" style="--i:${i}">${HEART_SVG}</i>`).join('') : ''}${
+    m.zzz ? [0, 1, 2].map(i => `<i class="sc-z" style="--i:${i}">z</i>`).join('') : ''
+  }`;
+const ETOILES_SCENE = [[30, 30], [90, 60], [140, 22], [210, 48], [320, 80], [250, 14]];
+const scene = (txt, m, avant = '') => {
+  const c = comp(S);
+  return `<div class="scene"><i class="sc-soleil"></i>${ETOILES_SCENE.map(([x, y], i) => `<i class="sc-etoile" style="left:${x}px;top:${y}px;--i:${i}"></i>`).join('')}<svg class="sc-colline" viewBox="0 0 360 92" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C90 6 200 20 260 34S340 46 360 38V92H0z" class="c1"/><path d="M0 62C80 44 170 48 240 58S330 70 360 62V92H0z" class="c2"/></svg><div class="sc-c" id="scComp">${sceneComp(m, c)}</div><div class="say sc-say"><div class="bub"><span class="nom">${esc(c.name)}</span><div class="dit">${avant}${phrases(txt)}</div></div></div></div>`;
+};
+// Le compagnon change de pose sans que la page bouge (jauge pleine) ; sa phrase aussi, si elle est donnée.
+const scenePose = (m, txt) => {
+  if ($('scComp')) $('scComp').innerHTML = sceneComp(m);
+  const d = $('pgBody').querySelector('.sc-say .dit');
+  if (txt && d) d.innerHTML = phrases(txt);
+};

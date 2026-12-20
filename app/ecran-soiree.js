@@ -32,11 +32,15 @@ function nextEvening(replace) {
 }
 // Soir déjà enregistré : les jauges telles qu'elles sont et le prochain rendez-vous, sans second enregistrement ; même
 // titre que la page du jour (porteuse, 20/12).
+// La nuit est tombée (fiche 29) : le compagnon dort en boule, sous la lune.
 function donePage(replace) {
+  const mot = paquet(S, 'demain', COMP_DEMAIN);
   page(
     {
       title: JOUR_TITRE,
-      html: () => `${say(COMP_DEMAIN)}<div class="bars">${CATS.map(c => barRow(c, pctOf(S, c.k), pctOf(S, c.k))).join('')}</div>`
+      ciel: 'nuit',
+      html: () =>
+        `${scene(mot, SCENE.demain)}<div class="fl"><div class="bars">${CATS.map(c => barRow(c, pctOf(S, c.k), pctOf(S, c.k))).join('')}</div></div>`
     },
     replace
   );
@@ -57,26 +61,40 @@ function eveningPage(veille, replace, hi0) {
           : retour(S) && !retourFete(S)
             ? nouvelleRetour(S)
             : COMP_HI[S.soirs % COMP_HI.length]);
-  const p = {
-    title: veille ? VEILLE.titre : JOUR_TITRE,
-    html: () => `${say(hi)}<h3>${SOIR_QUESTION}</h3><div class="yesno"><button class="btn" id="oui">Oui !</button><button class="btn alt" id="pastout" aria-pressed="${open}">Pas tout à fait</button></div>
-   ${
-     open
-       ? `<div class="grid" style="--n:${gridCats(S).length}"><span></span>${gridCats(S)
-           .map(c => `<span class="gh"><svg viewBox="-16 -30 36 36">${catIcon(c)}</svg>${c.s}</span>`)
-           .join('')}
-    ${MOMENTS.map(
-      ([m, l]) =>
-        `<span class="gm">${l}</span>${gridCats(S)
+  const cats = gridCats(S),
+    // Page d'hier (fiche 29) : « Oups ! » en tête de la bulle, le petit calendrier d'hier à côté de la question.
+    oups = hi === VEILLE.bulle ? `<b class="oups">${VEILLE.oups}</b>` : '',
+    [jour, mois] = dateCalendrier(aujourdhui(S) - 1),
+    q = VEILLE.question,
+    question = veille
+      ? `<div class="cal-ligne"><span class="calendrier" aria-hidden="true"><b>${VEILLE.calendrier}</b><span>${jour}</span><i>${mois}</i></span><h3>${q[0]}<em>${q[1]}</em>${q[2]}<br>${q[3]}</h3></div>`
+      : `<h3>${SOIR_QUESTION}</h3>`;
+  // La grille (fiche 29) : une colonne teintée par catégorie, son icône en tête ; un picto par moment ; chaque case à
+  // sa place (ligne, colonne).
+  const grille = () =>
+    `<div class="grid" style="--n:${cats.length}">${cats
+      .map(
+        (c, i) =>
+          `<span class="col t-${c.k}" style="grid-column:${i + 2}"></span><span class="gh" style="grid-column:${i + 2}"><i><svg viewBox="-16 -30 36 36">${catIcon(c)}</svg></i>${c.s}</span>`
+      )
+      .join('')}${MOMENTS.map(
+      ([m, l], r) =>
+        `<span class="gm" style="grid-row:${r + 2}"><svg viewBox="0 0 24 24" aria-hidden="true">${PICTO_MOMENT[m]}</svg>${l}</span>${cats
           .map(
-            c =>
-              `<button class="cell" data-mo="${m}" data-c="${c.k}" aria-pressed="${marks.has(m + '|' + c.k)}" aria-label="${l} : ${c.s}"><svg viewBox="-16 -30 36 36">${catIcon(c)}</svg></button>`
+            (c, i) =>
+              `<button class="cell" style="grid-row:${r + 2};grid-column:${i + 2}" data-mo="${m}" data-c="${c.k}" aria-pressed="${marks.has(m + '|' + c.k)}" aria-label="${l} : ${c.s}"><svg viewBox="-16 -30 36 36">${catIcon(c)}</svg></button>`
           )
           .join('')}`
-    ).join('')}</div>
-    `
-       : ''
-   }${veille && !tuto ? `<button class="link center" id="skip">${VEILLE.passer}</button>` : ''}`,
+    ).join('')}</div>`;
+  const p = {
+    title: veille ? VEILLE.titre : JOUR_TITRE,
+    ciel: veille ? 'hier' : 'soir',
+    html: () =>
+      `${scene(hi, SCENE.question, oups)}<div class="fl">${question}<div class="yesno choix${open ? ' mini' : ''}"><button class="oui" id="oui"${
+        open ? ' data-eteint' : ''
+      }>${PICTO_OUI}Oui !</button><button class="pas" id="pastout" aria-pressed="${open}">${PICTO_PAS}Pas tout à fait</button></div>${open ? grille() : ''}${
+        veille && !tuto ? `<button class="link center" id="skip">${VEILLE.passer}</button>` : ''
+      }</div>`,
     foot: () => (open ? `<button class="btn wide" id="ok">Valider</button>` : ''),
     bind: () => {
       const validate = meals => {
@@ -149,11 +167,12 @@ function jaugesPage() {
     mot = st && st.wait === 'bilan' ? st.t : S.soiree.mots[0];
   const p = {
     title: SOIREE.jauges,
+    ciel: 'soir',
     must: true,
     html: () => {
       const v = soireeJauges(S);
-      return `${say(mot)}<div class="bars">${CATS.map(c => barRow(c, v[c.k], v[c.k])).join('')}</div>
-   <button class="link center" id="aide">ⓘ Comment ça marche</button>`;
+      return `${scene(mot, SCENE.bilan)}<div class="fl"><div class="bars">${CATS.map(c => barRow(c, v[c.k], v[c.k])).join('')}</div>
+   <button class="link center" id="aide">ⓘ Comment ça marche</button></div>`;
     },
     foot: () => `<button class="btn wide" id="cont" hidden>Suivant</button>`,
     bind: () => {
@@ -207,8 +226,11 @@ function animeJauges(p) {
   };
   later(pas, 350);
 }
-// Jauge pleine : elle s'illumine, son icône fait un petit bond, quelques étincelles, « Un animal arrive ! ».
+// Jauge pleine : elle s'illumine, son icône fait un petit bond, quelques étincelles, « Un animal arrive ! » ; le
+// compagnon saute de joie (fiche 29 ; sa phrase reste celle du tutoriel pendant la première soirée).
 function plein(r) {
+  const st = guideStep();
+  scenePose(SCENE.plein, st && st.wait === 'bilan' ? '' : paquet(S, 'arrive', SOIR_COMP.arrive));
   r.classList.add('plein');
   r.querySelector('.lab').insertAdjacentHTML('beforeend', `<span class="pill gold">${SOIREE.arrive}</span>`);
   etincelles(r.querySelector('.bar').parentNode);
@@ -220,7 +242,7 @@ function reussitePage() {
   const R = S.soiree,
     L = R.libres,
     sp = R.surprise,
-    merci = L.length === 1 ? SOIREE.merci1.replace('{n}', esc(L[0].name)) : L.length ? SOIREE.merci : R.mots[1],
+    merci = L.length === 1 ? paquet(S, 'merci1', SOIR_COMP.merci1).replace('{n}', esc(L[0].name)) : L.length ? paquet(S, 'merci', SOIR_COMP.merci) : R.mots[1],
     total = soireeGains(R),
     // Pièces trouvées en balade (fiche 13) : une ligne des gains (« Biscotte a trouvé des pièces sous un buisson »).
     poste = k =>
@@ -229,16 +251,17 @@ function reussitePage() {
     [id, txt] = apres.length ? ['suite', 'Suivant'] : boutonFin();
   const p = {
     title: SOIREE.reussite,
-    cls: 'aere',
+    ciel: 'fete',
     must: true,
-    html: () => `<div class="seq">${say(merci)}</div>${
+    // Fiche 29 : le compagnon saute de joie sous les rayons ; les gains sur un ticket doré, le total dedans.
+    html: () => `${scene(merci, SCENE.reussite)}<div class="fl">${
       L.length
         ? `<div class="sauves">${L.map(a => `<div class="sauve seq">${surPre(surDessin(artOf(arrivee(a))), SPEC[arrivee(a).t].w === 'lagon')}<b>${esc(a.name)}</b></div>`).join('')}</div>`
         : ''
-    }<ul class="gains">${Object.entries(R.pieces)
+    }<div class="ticket"><ul class="gains">${Object.entries(R.pieces)
       .filter(([k, n]) => n && k !== 'sanct')
       .map(([k, n]) => `<li class="seq"><span>${poste(k)}</span>${gain(n)}</li>`)
-      .join('')}</ul><p class="total seq" id="total">${gain(0)}</p>`,
+      .join('')}</ul><p class="total seq" id="total">${gain(0)}</p></div></div>`,
     foot: () => `<button class="btn wide" id="${id}" hidden>${txt}</button>`,
     bind: () => {
       const on = el => el.classList.add('on'),
@@ -287,15 +310,19 @@ function nouvelles(R) {
     ...R.plantes.map(w => [(w === 'lagon' ? ART.corail : ART.fleurs)(), plantTxt(w), w === 'lagon'])
   ].filter(Boolean);
 }
+// Fiche 29 : le compagnon sautille de joie au-dessus des cadeaux, chacun sur une carte d'une couleur douce.
+const TEINTES_NOUV = ['rose', 'miel', 'lagon'];
 function nouvellesPage(apres) {
+  const surprise = S.soiree.surprise && S.soiree.surprise.k !== 'pieces',
+    mot = surprise ? paquet(S, 'surprise', SOIR_COMP.surprise) : SOIR_COMP.nouvelles[0];
   const p = {
-    title: S.soiree.surprise && S.soiree.surprise.k !== 'pieces' ? SOIREE.surprise : SOIREE.nouvelles,
-    cls: 'aere',
+    title: surprise ? SOIREE.surprise : SOIREE.nouvelles,
+    ciel: 'soir',
     must: true,
     html: () =>
-      apres
-        .map(([a, t, m]) => `<div class="nouv seq">${surPre(surDessin(a), m)}<p>${t}</p></div>`)
-        .join(''),
+      `${scene(mot, SCENE.nouvelles)}<div class="fl">${apres
+        .map(([a, t, m], i) => `<div class="nouv seq ${TEINTES_NOUV[i % TEINTES_NOUV.length]}">${surPre(surDessin(a), m)}<p>${t}</p></div>`)
+        .join('')}</div>`,
     foot: () => `<button class="btn wide" id="${boutonFin()[0]}">${boutonFin()[1]}</button>`,
     bind: () => {
       $(boutonFin()[0]).onclick = versFin;
@@ -358,6 +385,8 @@ function decouverte(a) {
     suivant = T.F + (neuve ? 2.6 : v ? 2.1 : 1.5),
     combien = Math.round(CONFETTIS.niveau[niv] * (neuve ? CONFETTIS.neuve : 1));
   let libere = !!S.rapide;
+  // Le compagnon de la bulle sautille avec la caisse, puis saute de joie à la libération (fiche 29).
+  const mot = paquet(S, 'caisse', SOIR_COMP.caisse);
   const oterPlein = () => {
     const e = $('decouvPlein');
     if (e) e.remove();
@@ -366,6 +395,7 @@ function decouverte(a) {
   const finir = () => {
     if (!ici()) return;
     $('pgBody').classList.add('fin');
+    if ($('before')) $('before').hidden = true;
     if ($('decouvPlein')) $('decouvPlein').classList.add('fin');
     $('next').hidden = false;
   };
@@ -386,7 +416,7 @@ function decouverte(a) {
     html: () =>
       `<div class="decouv-haut" id="bravo"></div><div class="decouv anime" data-niv="${niv}"><div class="decouv-rayons"></div>${ceremony(a, libere ? '' : caisse(), libere, !libere, true)}</div><div id="revele"></div>`,
     foot: () =>
-      `${libere ? '' : `<div id="before">${say(DECOUVERTE.sauve)}</div>`}<button class="btn wide" id="free"${libere ? ' hidden' : ''}>Libérer</button><button class="btn wide" id="next" hidden>Suivant</button>`,
+      `${libere ? '' : `<div id="before">${say(mot, comp(S), false, true)}</div>`}<button class="btn wide" id="free"${libere ? ' hidden' : ''}>Libérer</button><button class="btn wide" id="next" hidden>Suivant</button>`,
     bind: () => {
       const corps = $('pgBody'),
         lib = $('lib');
@@ -423,12 +453,16 @@ function decouverte(a) {
         libere = true;
         lib.classList.add('free');
         $('free').hidden = true;
-        $('before').hidden = true;
         reveler();
         if (reducedMotion()) {
           corps.classList.add('decouv-fond');
           return finir();
         }
+        const b = $('before');
+        b.className = 'dec-joie';
+        b.querySelector('.pose').innerHTML = sautOf(comp(S), { sourit: true });
+        b.querySelector('.dit').innerHTML = phrases(paquet(S, 'libere', SOIR_COMP.libere));
+        setTimeout(() => ici() && (b.hidden = true), E * 1000);
         // La couleur du niveau seulement une fois l'animal sorti : rien ne la trahit avant.
         setTimeout(() => ici() && corps.classList.add('decouv-fond'), E * 1000);
         setTimeout(finir, suivant * 1000);

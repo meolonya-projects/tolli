@@ -1476,7 +1476,11 @@ const COMP_HI = [
   'Te voilà ! Tout le monde t\'attendait.',
   'Bonsoir ! Tout est calme ce soir.',
   'Coucou ! On t\'a gardé une place.',
-  'Bonsoir ! Les étoiles sont jolies.'
+  'Bonsoir ! Les étoiles sont jolies.',
+  // Fiche 29 (maquettes validées le 20/12) : un compagnon plus chaleureux.
+  'Bonsoir ! Raconte-moi ta journée !',
+  "Coucou ! J'avais hâte de te voir !",
+  'Te voilà ! Ma soirée préférée commence.'
 ];
 // Nouvelles au retour après au moins 2 jours d'absence (fiche 11, point 7 ; textes validés le 29/11) : une chose vraie,
 // sans effet sur le jeu (rien ne se passe pendant l'absence) : deux amis ({a}, {b}), sinon un animal ({n}), sinon le
@@ -1607,7 +1611,7 @@ const BONUS_JOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.36';
+const VERSION = '0.37';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 // Liens de l'app (fiche 11), chacun une seule valeur : l'adresse de contact (« Une idée, un souci ? », points 5) et le
@@ -1796,7 +1800,12 @@ const HABITUDES_Q = {
 // Rattrapage de la veille (textes du 24/11) : titre et bulle de la page, bouton pour ne pas le faire, bulle d'après.
 const VEILLE = {
   titre: 'Enregistrer hier',
-  bulle: "Tu n'as pas enregistré ta journée d'hier. Rien n'est perdu. Tu peux le faire maintenant.",
+  // Fiche 29 (validé le 20/12) : « Oups ! » en bleu et en gras au-dessus de la phrase ; la question dit « hier » (en bleu),
+  // à côté du petit calendrier ; le ciel de journée.
+  oups: 'Oups !',
+  bulle: "Tu n'as pas enregistré ta journée d'hier. On le fait maintenant ?",
+  question: ["Ta journée d'", 'hier', ',', '100 % végétale ?'],
+  calendrier: 'Hier',
   passer: 'Ne pas enregistrer hier',
   apres: "Super, la journée d'hier est enregistrée. Et pour aujourd'hui alors ?"
 };
@@ -1811,18 +1820,38 @@ const SAUVEGARDE_ECHEC = "Ce téléphone ne garde pas notre partie pour l'instan
 const SOIR_QUESTION = 'Journée 100 % végétale ?';
 const JOUR_TITRE = 'Enregistrer ma journée';
 // « Ma journée » quand le soir est déjà enregistré (fiche 06) : le prochain rendez-vous.
-const COMP_DEMAIN = 'À demain soir !';
-// Soirée de célébration (fiche 07) : titres des pages, repère sur une jauge pleine, merci du compagnon à chaque
-// libération (un animal : son nom ; plusieurs : « eux »), page de la surprise (ou des autres nouvelles), détail des
-// pièces gagnées.
+// Fiche 29 : le soir déjà enregistré se passe la nuit, le compagnon dort ; ses phrases à tour de rôle.
+const COMP_DEMAIN = ['Merci pour ce soir ! À demain !', 'Fais de beaux rêves, à demain soir !', 'À demain soir !'];
+// Soirée plus vivante (fiche 29, maquettes validées le 20/12, https://claude.ai/artifact/Bam9WSht48J1sbso4bAm1p) : les
+// phrases du compagnon à chaque moment, tirées comme un paquet de cartes (paquet, regles.js) ; 10 mots au plus, sans
+// accord au genre, jamais un mot sur ce qui a été mangé. Le merci de « Belle soirée ! » : {n}, le nom de l'animal.
+const SOIR_COMP = {
+  arrive: ['Waouh ! Un nouvel ami arrive !', "Quelqu'un arrive ! J'ai hâte !"],
+  caisse: ['Tu as sauvé un animal !', 'Qui se cache là-dedans ?'],
+  libere: ["Youpi ! J'ai hâte de faire sa connaissance !", 'Bienvenue ! Un nouvel ami pour nous !'],
+  merci: ['De nouveaux amis ! Merci pour eux !', 'Merci pour eux !'],
+  merci1: ['Merci pour {n} ! Quelle joie !', 'Merci pour {n} !'],
+  surprise: ["Oh ! Regarde ce qu'on a trouvé ce soir !", 'Une surprise pour toi !'],
+  nouvelles: ["Et ce n'est pas tout !"]
+};
+// La scène du soir (fiche 29) : le compagnon, sa pose et son geste à chaque moment (gestes : style.css, .sc-comp). Les
+// poses sont celles du dessin (assis, debout, saute, boule) ; « saute » : l'ombre reste au sol (sautOf, dessin.js).
+const SCENE = {
+  question: { pose: 'assis', sourit: true, geste: 'tete' },
+  bilan: { pose: 'debout', sourit: false, geste: 'respire' },
+  plein: { pose: 'saute', sourit: true, geste: 'saute', coeurs: true },
+  reussite: { pose: 'saute', sourit: true, geste: 'saute', coeurs: true },
+  nouvelles: { pose: 'sourit', sourit: true, geste: 'sautille' },
+  demain: { pose: 'boule', sourit: true, geste: 'dort', zzz: true }
+};
+// Soirée de célébration (fiche 07) : titres des pages, repère sur une jauge pleine, page de la surprise (ou des autres
+// nouvelles), détail des pièces gagnées (le merci du compagnon : SOIR_COMP, fiche 29).
 const SOIREE = {
   jauges: 'Bilan du soir',
   arrive: 'Un animal arrive !',
   reussite: 'Belle soirée !',
   surprise: 'Surprise !',
   nouvelles: 'Et aussi…',
-  merci1: 'Merci pour {n} !',
-  merci: 'Merci pour eux !',
   pieces: { soir: 'Soirée', vege: 'Journée 100 % végétale', libre: 'Libérations', palier: 'Palier' }
 };
 // Réserve de phrases du compagnon : féliciter (quelque chose d'évité) et réconforter. Jamais ce qui a été mangé.
@@ -1832,14 +1861,24 @@ const PRAISE = [
   'Ton monde te dit merci.',
   'Quelle fierté !',
   'Tout pousse grâce à toi.',
-  'Un pas de plus, ça se fête !'
+  'Un pas de plus, ça se fête !',
+  // Fiche 29 (validé le 20/12).
+  "Waouh ! Regarde tout ce qu'on a fait !",
+  "Bravo, c'est magnifique !",
+  'Super ! Je savais que tu y arriverais !',
+  'Félicitations, quelle belle journée !',
+  'Bravo ! Quelle belle soirée ensemble !'
 ];
 const COMFORT = [
   "Merci d'être là ce soir.",
   'Chaque soir ensemble est précieux.',
   'Tout doux, ton monde t\'attend.',
   'Ta présence me fait plaisir.',
-  'On avance à ton rythme.'
+  'On avance à ton rythme.',
+  // Fiche 29 (validé le 20/12).
+  'Bravo pour chaque petit pas !',
+  'Chaque repas végétal compte, merci !',
+  'Merci de me raconter ta journée.'
 ];
 // Soirée « Ma journée » : moments de la journée (règles §2).
 const MOMENTS = [
@@ -2912,13 +2951,12 @@ const FICHE = {
   journal: 'Journal'
 };
 // Découverte (fiche 01, temps 2 ; maquettes validées le 4/12) : un seul écran. La caisse et « Libérer » (bulle du
-// compagnon) ; l'animal sort et saute, puis tout éclate ensemble (eclat, en s : rayons sur tout l'écran, couleur du
+// compagnon, SOIR_COMP.caisse) ; l'animal sort et saute, puis tout éclate ensemble (eclat, en s : rayons sur tout l'écran, couleur du
 // niveau, confettis, étoiles) ; au temps F, le cadre et « Félicitations ! » d'un coup, puis l'espèce, la robe et sa
 // pastille, la carte de la vignette (« Sa vignette · Voir → », sans numéro depuis le 20/12, tampon « Nouveau » quand elle est nouvelle). Le rythme
 // selon le niveau (récompense variable) : F, chute des confettis (finie avant F), tour des rayons (s).
 const DECOUVERTE = {
   titre: 'Nouvelle arrivée !',
-  sauve: 'Tu as sauvé un animal !',
   bravo: 'Félicitations !',
   robe: 'Robe',
   vignette: 'Vignette',

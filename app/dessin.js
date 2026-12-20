@@ -2222,6 +2222,13 @@ Object.keys(MEMBRE).forEach(t => (ART[t] = (pose, robe, o) => animalSVG(t, pose,
 const CADRE_BULLE = '-18.5 -31.5 34 34';
 // Le compagnon porte ses vêtements (a.hab, fiche 26 B) partout où il est dessiné.
 const artOf = (a, pose, o = {}) => animalSVG(membreDe(a), pose, a.robe, Object.assign({ casque: isComp(a) && scaphandre(S), hab: isComp(a) && a.hab }, o));
+// Saut de joie (fiche 29, retours du 20/12) : l'ombre reste au sol (et rétrécit quand il monte : style.css, .saut), le
+// corps posé sur la même ligne de sol que les autres poses (dessin « saute » descendu de 5), qui en part et y retombe.
+const sautOf = (a, o = {}) => {
+  const art = artOf(a, 'saute', o),
+    m = art.match(/<ellipse[^>]*class="ombre"[^>]*\/>/);
+  return `<g class="ombre-sol">${m ? m[0] : ''}</g><g transform="translate(0 5)"><g class="saut">${m ? art.replace(m[0], '') : art}</g></g>`;
+};
 // La robe d'un animal (couleurs, nom du catalogue), avec les retouches de son membre.
 const robeAnimal = a => robeDe(membreDe(a), a.robe);
 // Une robe du compagnon en petit carré de pelage (sa page « Sa robe », fiche 26) : sa couleur, ses motifs, ce qui se voit
@@ -2348,6 +2355,20 @@ const NAV_ICON = {
   soutien:
     '<path d="M16 28s-12-6.8-12-15.2a6.4 6.4 0 0 1 12-3.2 6.4 6.4 0 0 1 12 3.2C28 21.2 16 28 16 28z" class="f"/><path d="M8.4 11a3.4 3.4 0 0 1 3-1.6" class="wl"/><path d="M16 21.4c-2-1.2-3.8-2.8-3.8-4.7a2 2 0 0 1 3.8-.9 2 2 0 0 1 3.8.9c0 1.9-1.8 3.5-3.8 4.7z" class="l0"/>'
 };
+// Soirée plus vivante (fiche 29, maquettes validées le 20/12) : un picto par moment de la journée (MOMENTS, data.js) dans
+// la grille ; sur les deux réponses de la question, une pousse (« Oui ! ») et l'assiette du menu en pêche (« Pas tout à
+// fait »).
+const PICTO_MOMENT = {
+  matin:
+    '<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z" fill="#E9B97E" stroke="#9A6B34" stroke-width="1.5"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16" fill="none" stroke="#9A6B34" stroke-width="1.5"/><path d="M8 3.5c-1 1.2 1 2 0 3.5M12 3.5c-1 1.2 1 2 0 3.5" stroke="#C7A98A" stroke-width="1.4" fill="none" stroke-linecap="round"/>',
+  midi: '<circle cx="12" cy="12" r="5" fill="#F6BC34" stroke="#C48A12" stroke-width="1.4"/><g stroke="#E3A21E" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g>',
+  encas:
+    '<path d="M12 7c-3-2-8-1-8 5 0 5 3.5 9 6 9 1 0 1.4-.6 2-.6s1 .6 2 .6c2.5 0 6-4 6-9 0-6-5-7-8-5z" fill="#E8655A" stroke="#A8382F" stroke-width="1.4"/><path d="M12 7c0-2 1-3.5 2.5-4" stroke="#7A5434" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M13 5.5c2-1.5 4-1 5 0-1.5 1.4-3.4 1.4-5 0z" fill="#5FB866"/>',
+  soir: '<path d="M19 15.5A8 8 0 0 1 9.5 4a8 8 0 1 0 9.5 11.5z" fill="#8E95D6" stroke="#5B629E" stroke-width="1.4"/>'
+};
+const PICTO_OUI =
+  '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" class="fond"/><path d="M24 38V24" class="tige"/><path d="M24 26c-8 0-12-5-12-12 8 0 12 4 12 12z" class="f1"/><path d="M24.6 23.4c0-7.4 4.2-12 13.4-12 0 7.4-4.4 12-13.4 12z" class="f2"/></svg>';
+const PICTO_PAS = `<svg viewBox="0 0 32 32" class="pmenu" aria-hidden="true">${NAV_ICON.soir}</svg>`;
 // Bouton Statistiques en haut du monde (fiche 18) : une petite feuille qui pousse.
 const POUSSE =
   '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M11 21v-7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M11 14C6 14 3.5 11 3.5 6.5 8.5 6.5 11 9 11 14z"/><path d="M11.4 12.6c0-4.6 2.6-7.6 8.6-7.6 0 4.6-2.8 7.6-8.6 7.6z"/><path d="M7 21h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
