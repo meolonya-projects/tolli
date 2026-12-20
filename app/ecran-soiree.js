@@ -30,11 +30,12 @@ function nextEvening(replace) {
   else if (S.soiree) soireeReprend();
   else donePage(replace);
 }
-// Soir déjà enregistré : les jauges telles qu'elles sont et le prochain rendez-vous, sans second enregistrement.
+// Soir déjà enregistré : les jauges telles qu'elles sont et le prochain rendez-vous, sans second enregistrement ; même
+// titre que la page du jour (porteuse, 20/12).
 function donePage(replace) {
   page(
     {
-      title: 'Ma journée',
+      title: JOUR_TITRE,
       html: () => `${say(COMP_DEMAIN)}<div class="bars">${CATS.map(c => barRow(c, pctOf(S, c.k), pctOf(S, c.k))).join('')}</div>`
     },
     replace
