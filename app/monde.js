@@ -159,6 +159,7 @@ function render() {
   $('nav-soir').classList.toggle('glow', aFaire);
   $('nav-soir').querySelector('.mot').textContent = aFaire ? MENU.find(([k]) => k === 'soir')[1] : BILAN_FAIT;
   if (curHL) lightOn(curHL);
+  bonusOuverture();
   souvenirDuJour();
   rappelDuJour();
   invitationVet();

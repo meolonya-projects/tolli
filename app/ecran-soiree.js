@@ -54,7 +54,7 @@ function eveningPage(veille, replace, hi0) {
       : hi0 ||
         (veille
           ? VEILLE.bulle
-          : retour(S)
+          : retour(S) && !retourFete(S)
             ? nouvelleRetour(S)
             : COMP_HI[S.soirs % COMP_HI.length]);
   const p = {

@@ -192,6 +192,7 @@ function show(keep) {
       if (avisDu(S) && !S.guide && !pages.length) return invitationAvis();
       guideRetour();
       lagonIntro();
+      bonusOuverture(); // bonus du jour (fiche 25), s'il attendait la fin d'une soirée ou d'une page
       invitationVet(); // cadeaux des paliers à lui mettre (fiche 26 B)
     }, 250);
     return;

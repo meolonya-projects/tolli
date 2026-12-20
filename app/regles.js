@@ -84,21 +84,79 @@ const retour = (s, t) => {
 };
 // Nouvelles au retour (fiche 11, point 7 ; RETOUR, data.js) : la phrase du compagnon sur une chose vraie, sans effet sur
 // le jeu : deux animaux sauvés amis (jamais le compagnon, qui parle), sinon un animal sauvé, sinon le compagnon seul. Le
-// choix varie d'un retour à l'autre (selon le nombre de soirs).
-function nouvelleRetour(s) {
+// choix varie d'un retour à l'autre (selon le nombre de soirs). fete : la page de fête du bonus du jour (fiche 25), qui a
+// son propre titre : la nouvelle sans « Te revoilà ! », et sans animal sauvé, sa phrase à elle.
+function nouvelleRetour(s, fete) {
   const sauves = s.animals.filter(a => !isComp(a)),
     paires = sauves.flatMap(a =>
       a.friends
         .map(i => sauves.find(b => b.id == i))
         .filter(b => b && b.id > a.id)
         .map(b => [a, b])
-    );
-  if (paires.length) {
-    const [a, b] = paires[s.soirs % paires.length];
-    return RETOUR.amis.replace('{a}', a.name).replace('{b}', b.name);
+    ),
+    salut = fete ? '' : RETOUR.salut,
+    j = aujourdhui(s),
+    tour = (L, n) => L[(n % L.length + L.length) % L.length];
+  // Le même jour, toujours la même phrase (la bulle de la soirée est redessinée) ; d'un jour à l'autre, elle change.
+  if (paires.length && j % 2 === 0) {
+    const [a, b] = tour(paires, s.soirs + j / 2);
+    return salut + tour(RETOUR.amis, j / 2).replace('{a}', a.name).replace('{b}', b.name);
   }
-  if (sauves.length) return RETOUR.animal.replace('{n}', sauves[s.soirs % sauves.length].name);
-  return RETOUR.seul;
+  const k = paires.length ? Math.floor(j / 2) : j;
+  if (sauves.length) return salut + tour(RETOUR.animal, k).replace('{n}', tour(sauves, s.soirs + k).name);
+  return fete ? tour(BONUS_JOUR.retour.seul, j) : salut + tour(RETOUR.seul, j);
+}
+/* ================= bonus du jour (fiche 25) ================= */
+// Paquet de cartes : un élément de la liste L, tiré sans remise ; le paquet vide est remélangé, sans que la dernière carte
+// tirée ouvre le nouveau paquet : jamais deux fois de suite la même. s.paquets[nom] = { reste: [indices], der: indice }
+// (facultatif). r : le hasard (Math.random par défaut).
+function paquet(s, nom, L, r = Math.random) {
+  const P = (s.paquets = s.paquets || {}),
+    p = (P[nom] = P[nom] || { reste: [], der: null });
+  p.reste = p.reste.filter(i => i < L.length);
+  if (!p.reste.length) {
+    p.reste = L.map((_, i) => i);
+    for (let i = p.reste.length - 1; i > 0; i--) {
+      const k = Math.floor(r() * (i + 1));
+      [p.reste[i], p.reste[k]] = [p.reste[k], p.reste[i]];
+    }
+    // La prochaine carte tirée est la dernière du tableau : jamais la carte d'avant.
+    const n = p.reste.length - 1;
+    if (n > 0 && p.reste[n] === p.der) [p.reste[0], p.reste[n]] = [p.reste[n], p.reste[0]];
+  }
+  p.der = p.reste.pop();
+  return L[p.der];
+}
+// Lundi ? (le jour 0 du jeu, le 1er janvier 1970, est un jeudi)
+const estLundi = j => (((j + 3) % 7) + 7) % 7 === 0;
+// La page de fête du retour a déjà donné la nouvelle aujourd'hui : la soirée n'en redonne pas (bulle ordinaire).
+const retourFete = s => !!(s.bonus && s.bonus.fete === 'retour' && s.bonus.j === aujourdhui(s));
+// Le bonus de la journée j, sans rien changer : null s'il est déjà donné (s.bonus = { j, fete }, facultatif : dernière
+// ouverture comptée ; posé le jour de l'inscription, qui n'a pas de bonus), sinon 'retour' (dernière ouverture il y a au
+// moins BONUS_JOUR.absence jours ; une partie d'avant la fiche 25 : le retour des soirées, retour()), 'lundi' ou 'bulle'.
+function bonusPrevu(s, j = aujourdhui(s)) {
+  if (!s.onb || (s.bonus && s.bonus.j >= j)) return null;
+  if (s.bonus ? s.bonus.j <= j - BONUS_JOUR.absence : retour(s)) return 'retour';
+  return estLundi(j) ? 'lundi' : 'bulle';
+}
+// Donne le bonus de la journée j (COINS.jour pièces) et rend ce que dit le compagnon : { fete: 'retour' | 'lundi', titre,
+// phrase, phrase2, teinte, coins } pour la page de fête, sinon { m, coins, joie } pour sa bulle ; null s'il est déjà donné.
+function bonusDuJour(s, j = aujourdhui(s)) {
+  const k = bonusPrevu(s, j);
+  if (!k) return null;
+  const fete = k === 'bulle' ? null : k;
+  s.bonus = { j, fete };
+  s.coins += COINS.jour;
+  if (!fete) return { m: paquet(s, 'bulle', BONUS_JOUR.bulle), coins: COINS.jour, joie: true };
+  const B = BONUS_JOUR[fete];
+  return {
+    fete,
+    titre: paquet(s, fete + 'Titre', B.titres),
+    phrase: paquet(s, fete, B.phrases),
+    phrase2: fete === 'retour' ? nouvelleRetour(s, true) : paquet(s, fete, B.phrases),
+    teinte: paquet(s, 'teinte', BONUS_JOUR.teintes),
+    coins: COINS.jour
+  };
 }
 // Invitation au questionnaire (fiche 11, point 8 ; AVIS, data.js) : le nombre de soirs atteint et pas encore invité
 // (s.avis, facultatif : les nombres déjà proposés), seulement s'il y a un lien ; sinon null.

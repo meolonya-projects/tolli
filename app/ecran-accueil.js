@@ -179,6 +179,61 @@ function ronde(svg, comp) {
     lights[i].style.cssText = `--cx:${px(x)};--cy:${px(y)};--hx:${px(cx + Math.cos(h) * 30)};--hy:${px(b.y - 21 + Math.sin(h) * 12)};--m:${m}`;
   });
 }
+// La couche « plein » (découverte) sur toute la page : rayons, confettis et, en plus, extra (étoiles), partis du centre
+// de la scène sc ; teinte : la couleur d'une page de fête (BONUS_JOUR.teintes), sinon celle du niveau niv.
+const oterPlein = () => document.querySelectorAll('.decouv-plein.entier').forEach(x => x.remove());
+function couchePlein(sc, niv, extra = '', teinte) {
+  const rc = sc.getBoundingClientRect(),
+    couche = document.createElement('div');
+  oterPlein();
+  couche.className = 'decouv-plein entier';
+  couche.dataset.niv = niv;
+  if (teinte) couche.dataset.teinte = teinte;
+  couche.style.cssText = `--cx:${Math.round(rc.left + rc.width / 2)}px;--cy:${Math.round(rc.top + rc.height / 2)}px`;
+  couche.innerHTML = `<div class="decouv-rayons"></div>${confettis(niv, CONFETTIS.niveau[niv])}${extra}`;
+  document.body.appendChild(couche);
+  return couche;
+}
+// Page de fête du bonus du jour (fiche 25, maquettes validées le 20/12) : au retour après une absence et le lundi
+// (bonusDuJour, regles.js : b). L'éclat d'une robe rare dans sa teinte (rayons, confettis qui tombent puis s'effacent,
+// étoiles), le compagnon qui sourit et saute de joie avec des cœurs, sa phrase en gras et une seconde dessous, les
+// pièces en très grand ; « Merci ! » ou un toucher n'importe où pour fermer ; puis le rattrapage d'hier, sinon les
+// messages du jour (souvenir…).
+function pageFete(b) {
+  const d = comp(S),
+    niv = BONUS_JOUR.niveau;
+  page({
+    title: b.titre,
+    cls: 'decouv-page bravo-comp bonus-fete',
+    must: true,
+    html: () =>
+      `<div class="decouv bienvenue" data-niv="${niv}" data-teinte="${b.teinte}" id="feteScene"><div class="celebox"><svg viewBox="-66 -100 132 132"><g id="feteComp"><g transform="scale(3.4)">${artOf(d, 'sourit')}</g></g></svg></div></div><div class="say big"><div class="bub"><p class="fete-p1">${insecables(esc(b.phrase))}</p><p class="fete-p2">${insecables(esc(b.phrase2))}</p></div></div><p class="fete-gain">${gain(b.coins)}</p>`,
+    foot: () => `<button class="btn wide" id="feteOk">${BONUS_JOUR.merci}</button>`,
+    bind: () => {
+      const corps = $('pgBody'),
+        sc = $('feteScene'),
+        g = $('feteComp'),
+        fin = () => {
+          oterPlein();
+          home();
+          if (veilleDue()) evening(); // hier à rattraper : comme à l'ouverture de l'app
+          else souvenirDuJour(), rappelDuJour();
+        };
+      corps.dataset.niv = niv;
+      corps.dataset.teinte = b.teinte;
+      corps.classList.add('decouv-fond');
+      // Arrivée douce (retour du 20/12) : la couleur et les rayons viennent en fondu, puis les rayons s'adoucissent.
+      couchePlein(sc, niv, etoilesNiveau(niv, 0.2), b.teinte).classList.add('doux');
+      if (!reducedMotion() && !S.rapide) {
+        g.classList.add('re-saut');
+        const r = sc.getBoundingClientRect();
+        hearts(sc, r.width / 2, r.height * 0.35, 6);
+      }
+      $('feteOk').onclick = fin;
+      corps.onclick = e => !e.target.closest('button') && fin();
+    }
+  });
+}
 // « Félicitations ! » (maquettes validées le 4/12 : le moment de l'attachement ; une phrase à la fois depuis les
 // maquettes validées le 19/12) : la scène de la découverte, ses rayons sur toute la page (couche « decouv-plein ») ; le
 // compagnon apparaît et réagit comme à une caresse (il sourit, bondit, des cœurs) ; puis sa bulle, une phrase à la fois
@@ -193,8 +248,7 @@ function felicitations(d) {
       t =>
         `<g class="gath"><g class="fade"><g class="sil"><g transform="scale(.66)">${ART[t]()}</g></g></g></g><g class="light"><circle r="3.2" class="dot"/><g class="hrt"><g transform="scale(.85)">${HEART}</g></g></g>`
     ).join(''),
-    dessin = pose => `<g transform="scale(2.3)">${artOf(d, pose)}</g>`,
-    oterPlein = () => document.querySelectorAll('.decouv-plein.entier').forEach(x => x.remove());
+    dessin = pose => `<g transform="scale(2.3)">${artOf(d, pose)}</g>`;
   let tm = [];
   page({
     title: COMPAGNON.bravo,
@@ -209,19 +263,12 @@ function felicitations(d) {
       const corps = $('pgBody'),
         sc = $('bravoScene'),
         g = $('bravoComp'),
-        rc = sc.getBoundingClientRect(),
-        couche = document.createElement('div'),
         P = [...corps.querySelectorAll('.phr-comp')];
       ronde(sc.querySelector('svg'), g);
       corps.dataset.niv = niv;
       corps.classList.add('decouv-fond');
       // Les rayons sur toute la page, partis du compagnon.
-      oterPlein();
-      couche.className = 'decouv-plein entier';
-      couche.dataset.niv = niv;
-      couche.style.cssText = `--cx:${Math.round(rc.left + rc.width / 2)}px;--cy:${Math.round(rc.top + rc.height / 2)}px`;
-      couche.innerHTML = `<div class="decouv-rayons"></div>${confettis(niv, CONFETTIS.niveau[niv])}`;
-      document.body.appendChild(couche);
+      couchePlein(sc, niv);
       // Réaction de joie, comme à une caresse (reagit, fiche d'un animal) : il sourit, son animation, des cœurs.
       // Son expression (COMPAGNON.expressions) : sourit ou yeux ouverts ; s'il sautille, des cœurs aussi.
       const joie = ({ pose, saut }) => {
@@ -402,6 +449,7 @@ function habitPage(draft, i = 0) {
                 () => {
                   S.onb = true;
                   S.tuto = true;
+                  S.bonus = { j: aujourdhui(S) }; // pas de bonus du jour le jour de l'inscription (fiche 25)
                   addCompanion(S, draft);
                   save();
                   render();

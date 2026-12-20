@@ -96,6 +96,25 @@ const redireMission = () => {
   tq.unshift({ ...missionMsg(), w: undefined });
   nextToast();
 };
+// Bonus du jour (fiche 25 ; bonusPrevu, bonusDuJour, regles.js) : à la première ouverture de la journée, en arrivant sur
+// le monde ; jamais pendant le tutoriel, une soirée, une fête de sanctuaire, « Du nouveau ! » ou une page ouverte (il
+// attend). La page de fête (pageFete, au retour et le lundi) vient la première, avant le rattrapage d'hier ; la bulle
+// attend que le monde reste affiché (le rattrapage d'hier s'ouvre d'abord), avant le souvenir et les anniversaires.
+const bonusLibre = () =>
+  S.onb && !S.guide && !S.soiree && !pages.length && !sanctuaireDu(S) && !allureDue(S) && bonusPrevu(S);
+function bonusOuverture() {
+  if (!bonusLibre()) return;
+  const fete = bonusPrevu(S) !== 'bulle';
+  setTimeout(
+    () => {
+      if (!bonusLibre()) return;
+      const b = bonusDuJour(S);
+      save();
+      if (b) b.fete ? pageFete(b) : toast(b);
+    },
+    fete ? 300 : 900
+  );
+}
 // Souvenir du compagnon (fiche 13) : une fois par jour, au premier passage sur le monde, une phrase sur un vrai
 // événement de la veille (souvenirVeille, regles.js), dans la file des messages ; jamais pendant le tutoriel, une
 // soirée ou une page ouverte (le monde doit rester affiché une seconde). Au même moment, la bulle qui regroupe les

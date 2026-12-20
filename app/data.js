@@ -948,7 +948,7 @@ const RALENTI = { fenetre: 14, seuil: 4, pente: 0.75 };
 // (s.jours, et s.joursVeg pour les journées 100 % végétales), pour le futur calendrier des soirs (BACKLOG, 19/12).
 const JOUR_H = 4;
 // Pièces du soir
-const COINS = { soir: 10, vege: 5, mission: 5, libre: 15, sanct: 150, anniv: 2 };
+const COINS = { soir: 10, vege: 5, mission: 5, libre: 15, sanct: 150, anniv: 2, jour: 3 };
 // Paliers « soirs passés ensemble » : [soirs, pièces, décor exclusif]
 const PALIERS = [
   [3, 20, 'lanterne'],
@@ -1467,17 +1467,134 @@ const COMP_HI = [
 ];
 // Nouvelles au retour après au moins 2 jours d'absence (fiche 11, point 7 ; textes validés le 29/11) : une chose vraie,
 // sans effet sur le jeu (rien ne se passe pendant l'absence) : deux amis ({a}, {b}), sinon un animal ({n}), sinon le
-// compagnon seul (nouvelleRetour, regles.js).
+// compagnon seul (nouvelleRetour, regles.js). Plusieurs phrases (retour du 20/12) : une par jour, à tour de rôle, jamais
+// la même deux jours de suite ; avec des amis, un jour une amitié, le lendemain un animal. Valables sur terre et sous la
+// mer, sans accord au genre.
+// Le début « Te revoilà ! » est à part : la page de fête du retour (BONUS_JOUR) donne la nouvelle sans lui.
 const RETOUR = {
-  amis: 'Te revoilà ! {a} et {b} ont joué ensemble.',
-  animal: 'Te revoilà ! {n} a fait de belles siestes.',
-  seul: "Te revoilà ! J'ai bien gardé ton monde."
+  salut: 'Te revoilà ! ',
+  amis: [
+    '{a} et {b} ont joué ensemble.',
+    '{a} et {b} ont fait la sieste côte à côte.',
+    '{a} et {b} ont fait une longue balade.',
+    '{a} et {b} ont fait la course.',
+    '{a} et {b} ont exploré chaque recoin.',
+    "{a} et {b} ont bavardé tout l'après-midi.",
+    '{a} et {b} ont partagé un bon goûter.',
+    '{a} et {b} se sont fait plein de câlins.',
+    '{a} et {b} ont inventé un nouveau jeu.',
+    '{a} et {b} ont admiré les décors ensemble.'
+  ],
+  animal: [
+    '{n} a fait de belles siestes.',
+    '{n} a exploré chaque recoin.',
+    '{n} a fait une longue balade.',
+    '{n} a trouvé un coin tout douillet.',
+    '{n} a joué toute la journée.',
+    '{n} a fait de jolis rêves.',
+    '{n} a beaucoup pensé à toi.',
+    "{n} t'attendait avec impatience.",
+    '{n} a profité de la douce lumière.',
+    '{n} a gardé ta place bien au chaud.',
+    '{n} a fait de jolies découvertes.',
+    '{n} a dansé de joie.',
+    "{n} s'est fait un nouveau coin préféré.",
+    '{n} a bien profité du calme.',
+    '{n} a fait de belles rencontres.',
+    '{n} a passé de doux moments.'
+  ],
+  // Le compagnon seul, sans animal sauvé ; sur la page de fête du retour, BONUS_JOUR.retour.seul.
+  seul: [
+    "J'ai bien gardé ton monde.",
+    "J'ai veillé sur ton monde.",
+    "J'ai fait de belles siestes en t'attendant.",
+    "J'ai exploré chaque recoin.",
+    "J'ai pensé fort à toi.",
+    'Tout est resté bien tranquille.'
+  ]
+};
+// Bonus du jour (fiche 25, maquettes validées le 20/12 : https://claude.ai/artifact/PsJMoGDYAFAwBCRspuYZm7) : à la première
+// ouverture de chaque journée (sauf le jour de l'inscription), COINS.jour pièces et un mot du compagnon. Une page de fête
+// au retour après au moins 2 jours sans ouvrir l'app, et le lundi ; une bulle les autres jours. Titres, phrases et
+// couleurs tirés comme un paquet de cartes (paquet, regles.js) : jamais deux fois de suite la même chose. Au « tu »,
+// neutres, 10 mots au plus, jamais sur ce qui a été mangé ni sur l'absence elle-même. Les teintes : style.css
+// ([data-teinte]), hors des couleurs des niveaux de rareté.
+const BONUS_JOUR = {
+  bulle: [
+    "Bonjour ! J'ai trouvé ces pièces pour toi.",
+    'Quel plaisir de te voir ! Voici pour toi.',
+    'Ta visite me fait chaud au cœur !',
+    'Coucou ! Une petite trouvaille pour toi.',
+    'Tout le monde est heureux de te voir !',
+    "Te voilà ! J'ai gardé ceci pour toi.",
+    'Chaque visite compte. Voici pour toi !',
+    'Merci de passer nous voir !',
+    'Ta présence illumine ma journée !',
+    'Coucou ! Un petit trésor pour toi.',
+    "Regarde ce que j'ai déniché !",
+    'Tes animaux te font un grand coucou !',
+    'Une petite surprise, juste pour toi.',
+    "Je t'attendais avec ma trouvaille !",
+    'Ton refuge sourit de te voir !',
+    'Un petit cadeau pour bien commencer !',
+    'Ensemble, tout est plus doux.',
+    "Tiens, c'est pour toi !",
+    'Tu fais de ce monde un bel endroit.',
+    'Hop, quelques pièces pour ta collection !'
+  ],
+  retour: {
+    titres: ['Te revoilà !', 'Bon retour !', 'Quelle belle surprise !', 'Hourra, te voilà !', 'Bienvenue à la maison !', 'Quel bonheur !'],
+    phrases: [
+      'Quelle joie de te revoir !',
+      'Quelle belle surprise de te voir !',
+      'Hourra ! Tout le monde fait la fête !',
+      'Ton monde rayonne de te retrouver !',
+      'Les animaux sautent de joie !',
+      'Mon cœur fait des bonds de joie !',
+      "Te voir, c'est le plus beau des cadeaux !",
+      "On t'a préparé un accueil de fête !",
+      'Toute la prairie danse de bonheur !',
+      'Quelle chance de passer ce moment ensemble !',
+      'Ta visite est un vrai rayon de soleil !',
+      'Bienvenue chez toi, dans ton refuge !'
+    ],
+    // Seconde ligne : la nouvelle vraie de RETOUR (amis, siestes) ; sans animal sauvé, celle-ci.
+    seul: [
+      'Ton monde est tout content de te retrouver.',
+      'Tout ton monde se réjouit de te revoir.',
+      'Ton refuge t\'attendait avec le sourire.',
+      'Ici, tout respire la joie de ton retour.'
+    ]
+  },
+  lundi: {
+    titres: ['Bonne semaine !', 'Joli lundi !', 'Une semaine toute neuve !', "C'est reparti !", "Hourra, c'est lundi !", 'Belle semaine à toi !'],
+    // Deux phrases tirées du même paquet : la première en gras, la seconde dessous.
+    phrases: [
+      'Une semaine toute neuve, rien que pour nous !',
+      'Ensemble, cette semaine sera belle !',
+      'Quel bonheur de la commencer avec toi !',
+      'Cette semaine encore, chaque petit geste comptera.',
+      "Une nouvelle page s'ouvre pour nos animaux !",
+      'Je suis là pour toute la semaine !',
+      'Sept jours de douceur nous attendent !',
+      'On démarre la semaine avec le sourire ?',
+      'De belles surprises nous attendent cette semaine !',
+      'Ta douceur va encore faire des merveilles !',
+      'Chaque jour de cette semaine sera une fête !',
+      'Main dans la patte, on y va !'
+    ]
+  },
+  teintes: ['peche', 'lagon', 'rose', 'miel'],
+  merci: 'Merci !',
+  // La page de fête : l'éclat d'une robe rare (rayons, confettis, étoiles ; CONFETTIS), dans sa teinte.
+  niveau: 'r',
+  absence: 3 // la page du retour : dernière ouverture il y a au moins 3 jours (2 jours entiers sans ouvrir l'app)
 };
 // Textes (fiche 02, charte « Droit au but ») : une phrase courte par écran, compagnon en 10 mots au plus.
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.33';
+const VERSION = '0.34';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 // Liens de l'app (fiche 11), chacun une seule valeur : l'adresse de contact (« Une idée, un souci ? », points 5) et le

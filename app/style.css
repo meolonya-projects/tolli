@@ -583,6 +583,11 @@ body:has(#page:not([hidden]) .bravo-comp) .decouv-plein.entier{display:block}
 .decouv-plein.entier .decouv-rayons{scale:1;animation:rayons-in .7s cubic-bezier(.3,1.35,.5,1) both,rayons-tour 60s linear infinite}
 body:has(.decouv-plein.entier) :is(#page,#pgBody,.pgfoot,#bar){background:transparent!important}
 .calme .decouv-plein.entier *{animation:none!important;scale:1}
+/* Les confettis de « Félicitations ! » tombent puis s'effacent : aucun ne reste figé sur le compagnon (retour du 19/12) ;
+   en mouvement réduit, aucun confetti. */
+:is(.decouv-plein.entier,.bravo-comp .decouv) .conf{animation:conf-pluie 3.4s cubic-bezier(.3,.6,.6,1) calc(var(--d) - 1.4s) both}
+.calme :is(.decouv-plein.entier,.bravo-comp .decouv) .conf{opacity:0!important}
+@keyframes conf-pluie{from{opacity:0;translate:0 calc(var(--h) * -1);rotate:0deg}12%{opacity:1}75%{opacity:1;translate:0 0;rotate:var(--rot)}to{opacity:0;translate:0 30px;rotate:var(--rot)}}
 .bravo-comp .decouv{width:max(150px,min(86%,300px,calc(100dvh - 480px)));max-width:none;border:0;background:transparent;overflow:visible}.bravo-comp .decouv>.decouv-rayons{display:none}
 .bravo-comp .celebox{position:absolute;inset:0}.bravo-comp .celebox svg{width:100%;height:100%}
 .bravo-comp .celebox .comp-arrive{transform-box:fill-box;transform-origin:50% 100%;animation:comp-arrive .7s cubic-bezier(.3,1.5,.5,1) var(--arrive) both}
@@ -594,6 +599,23 @@ body:has(.decouv-plein.entier) :is(#page,#pgBody,.pgfoot,#bar){background:transp
 .bravo-comp .phr-comp:first-child{font:600 var(--t-l)/1.3 Fredoka,sans-serif}
 .calme .bravo-comp .phr-comp.on{animation:none}
 .bravo-comp.skip :is(.comp-arrive,.say.big .bub){animation-delay:0s!important;animation-duration:.01s!important}
+/* Page de fête du bonus du jour (fiche 25) : la scène de « Félicitations ! » dans une teinte qui change (BONUS_JOUR.teintes),
+   hors des couleurs des niveaux ; le compagnon plus grand, sa phrase en gras, une seconde dessous, les pièces en grand. */
+[data-niv][data-teinte=peche]{--r1:#FBCDB2;--r2:#FEF0E6}[data-niv][data-teinte=lagon]{--r1:#A9E6D6;--r2:#EAFAF5}
+[data-niv][data-teinte=rose]{--r1:#F7C3D6;--r2:#FDEEF3}[data-niv][data-teinte=miel]{--r1:#FADB86;--r2:#FDF1CC}
+.bonus-fete .say.big .bub{padding:16px 18px}
+.page .bonus-fete .fete-p1,.bonus-fete .fete-p1{margin:0;color:var(--ink);font:600 var(--t-l)/1.3 Fredoka,sans-serif}
+.page .bonus-fete .fete-p2,.bonus-fete .fete-p2{margin:6px 0 0;color:var(--soft)}
+.page .bonus-fete .fete-gain{margin:18px 0 0;text-align:center}
+.bonus-fete .fete-gain .gainc{display:inline-flex;align-items:center;font:600 56px/1 Fredoka,sans-serif;gap:12px;color:var(--ink)}.bonus-fete .fete-gain .gainc .coin{width:52px;height:52px}
+/* Page du bonus du jour : arrivée douce, sans sursaut (retour du 20/12) ; le compagnon plus grand. */
+.decouv-plein.entier.doux{animation:fete-doux 1.4s ease-out both}
+.decouv-plein.entier.doux .decouv-rayons{animation:rayons-doux 5s ease-out both,rayons-tour 90s linear infinite}
+.calme .decouv-plein.entier.doux{animation:none}.calme .decouv-plein.entier.doux .decouv-rayons{opacity:.55}
+@keyframes fete-doux{from{opacity:0}to{opacity:1}}
+@keyframes rayons-doux{0%{opacity:0;scale:.7}35%{opacity:1;scale:1}100%{opacity:.55;scale:1}}
+.bonus-fete .decouv{width:max(170px,min(92%,340px,calc(100dvh - 430px)))}
+.bonus-fete #feteComp{transform-box:fill-box;transform-origin:50% 100%}
 @keyframes rayons-in{from{scale:0}to{scale:1}}
 @keyframes rayons-tour{to{rotate:360deg}}
 @keyframes conf-tombe{from{opacity:0;translate:0 calc(var(--h) * -1);rotate:0deg}15%{opacity:1}to{opacity:1;translate:0 0;rotate:var(--rot)}}
