@@ -364,8 +364,6 @@ details.q p{padding:0 20px 18px;margin:0;line-height:1.55}
 .fe-intro{font-weight:700;font-size:13.5px;line-height:1.4;margin:6px 0 0}
 .fe-tuile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;align-items:center;gap:12px;position:relative}
 .fe-tuile svg{width:40px;height:40px;flex:none}.fe-tuile b{display:block;font:700 26px/1 Fredoka,sans-serif;color:var(--accent-d)}.fe-tuile span{font-size:13px;font-weight:600}
-.fe-i{position:absolute;right:10px;top:10px;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--soft);font-size:12px!important;display:grid;place-items:center;color:var(--soft)}
-.fe-source{margin-top:auto;text-align:center;font-size:12px;color:var(--accent-d);font-weight:700;text-decoration:underline}
 .raison .points{gap:18px;margin-top:14px;text-align:left;max-width:640px}.raison .points li{align-items:flex-start;font-weight:400;font-size:17px}.raison .points li b{display:block;font:700 19px/1.3 Nunito,sans-serif;color:var(--accent-d)}
 .mot-createur{max-width:720px;margin:0 auto;text-align:center}.mot-createur blockquote{margin:16px 0 0;font:600 22px/1.45 Fredoka,sans-serif;color:var(--ink)}.mot-createur cite{display:block;margin-top:14px;font-style:normal;font-weight:700;color:var(--soft)}
 @media(max-width:800px){.mot-createur blockquote{font-size:18px}}
@@ -398,3 +396,31 @@ details.q p{padding:0 20px 18px;margin:0;line-height:1.55}
 @media(min-width:801px){#chiffres .feat-in{grid-template-columns:auto minmax(0,520px);justify-content:center;column-gap:72px}}
 .installer .bloc .grille{margin-top:28px}.installer .carte{background:var(--card)}
 .bientot .lien-discret{display:inline-flex;align-items:center;min-height:48px}
+/* essai : tailles plus sobres sur ordinateur */
+@media (min-width: 801px) {
+  .haut h1 { font-size: 44px; }
+  .titre { font-size: 34px; }
+  .cle { font-size: 20px; }
+  .detail { font-size: 17px; }
+  .btn { font-size: 18px; padding: 13px 26px; }
+  .bulle { font-size: 19px; }
+  .vegan-mot { font-size: 60px; }
+  .vegan h2 { font-size: 28px; }
+  .bientot h2 { font-size: 28px; }
+  .profil h3 { font-size: 20px; }
+  .partie, .enveloppe { padding-bottom: 64px; }
+  .feat { padding-bottom: 64px; }
+  .logo-grand { height: 64px; }
+  .pq .logo-titre { height: 44px; vertical-align: -9px; }
+}
+@media (min-width: 801px) {
+  .etapes .tel { width: 170px; }
+  .feat.large .etapes { margin-top: 28px; }
+}
+/* Retouches du 20/12 au soir : bulles (pointe sous le texte), compagnons moins bas sur téléphone, veau et chien qui bougent. */
+.bulle { isolation: isolate; }
+.bulle::after { z-index: -1; }
+@media (max-width: 800px) { .c-scene { min-height: 0; padding-top: 8px; padding-bottom: 30px; } }
+.bientot-chat svg:first-child { transform-origin: 50% 100%; animation: saut 1.8s ease-in-out infinite; }
+.fin .rang-mot svg { transform-origin: 50% 100%; animation: balance 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bientot-chat svg:first-child, .fin .rang-mot svg { animation: none; } }

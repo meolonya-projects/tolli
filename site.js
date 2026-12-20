@@ -64,11 +64,11 @@ window.addEventListener('DOMContentLoaded', () => {
   choix.hidden = false;
 });
 
-// Confettis autour de « Chaque soir, une récompense » : au survol, ou à l'arrivée à l'écran sans souris (téléphone).
+// Confettis autour de « Chaque soir, une récompense » : à l'arrivée à l'écran, et de nouveau au survol.
 (function(){var z=document.querySelector('#recompenses .feat-in');if(!z)return;var c=['#F2A57C','#F6BC34','#5FB866','#7FD3C4','#F4A3B8'],t=0;
 function fete(){var n=Date.now();if(n-t<1800)return;t=n;var r=z.getBoundingClientRect();for(var i=0;i<26;i++){var e=document.createElement('span');e.className='confetti'+(i%3?'':' rond');
 var a=Math.random()*Math.PI*2,x=r.width/2+Math.cos(a)*Math.min(r.width*0.42,380),y=r.height/2+Math.sin(a)*r.height*0.55;
 e.style.left=x+'px';e.style.top=y+'px';e.style.background=c[i%c.length];e.style.setProperty('--dx',(Math.cos(a)*40)+'px');e.style.setProperty('--dy',(Math.sin(a)*30+30)+'px');e.style.setProperty('--r',(Math.random()*360)+'deg');e.style.animationDelay=(Math.random()*.3)+'s';
 z.appendChild(e);setTimeout(function(e){e.remove()},2200,e)}}
 z.addEventListener('mouseenter',fete);
-if('IntersectionObserver' in window&&!matchMedia('(hover:hover)').matches){new IntersectionObserver(function(l){l.forEach(function(x){if(x.isIntersecting)fete()})},{threshold:.6}).observe(z)}})();
+if('IntersectionObserver' in window){new IntersectionObserver(function(l){l.forEach(function(x){if(x.isIntersecting)fete()})},{threshold:.6}).observe(z)}})();
