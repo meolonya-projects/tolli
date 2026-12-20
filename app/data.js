@@ -1484,7 +1484,7 @@ const LOGO = 'charte/logo.svg';
 // questionnaire des testeurs (point 8). Vide = son bouton ou son invitation ne s'affiche pas.
 const LIENS = {
   contact: 'hello@tolli.app',
-  questionnaire: ''
+  questionnaire: 'https://forms.gle/fgk6TEBxvGJcg4sK7'
 };
 // Invitation au questionnaire (fiche 11, point 8) : après ces nombres de soirs, une fois chacun, douce et facultative ;
 // rien de la partie n'est envoyé au questionnaire (note : la phrase de « Vie privée », fiche 21).
