@@ -281,17 +281,23 @@ const DECOR = {
     ['mareNen', 'Mare aux nénuphars', 'grand', 'eau'],
     ['pont', 'Petit pont', 'grand', 'constructions'],
     ['sapinNoel', 'Sapin de Noël', 'grand', 'noel', { kit: 'noel' }],
-    // Lot du lancement (20/12) : en données seulement, dessinés avant leur sortie (LOTS).
-    ['rondChampi', 'Rond de champignons', 'petit', 'plantes', { lot: 'lancement', aDessiner: true }],
-    ['arrosoir', 'Arrosoir', 'petit', 'jeux', { lot: 'lancement', aDessiner: true }],
-    ['cheminPierres', 'Chemin de pierres', 'petit', 'eau', { lot: 'lancement', aDessiner: true }],
-    ['lavande', 'Massif de lavande', 'moyen', 'plantes', { lot: 'lancement', aDessiner: true }],
-    ['fauteuilOsier', 'Fauteuil en osier', 'moyen', 'douillet', { lot: 'lancement', aDessiner: true }],
-    ['tipi', 'Tipi', 'moyen', 'douillet', { lot: 'lancement', aDessiner: true }],
-    ['bainOiseaux', "Bain d'oiseaux", 'moyen', 'eau', { lot: 'lancement', aDessiner: true }],
-    ['sapin', 'Sapin', 'grand', 'plantes', { lot: 'lancement', aDessiner: true }],
-    ['saule', 'Saule pleureur', 'grand', 'plantes', { lot: 'lancement', aDessiner: true }],
-    ['roulotte', 'Roulotte', 'grand', 'constructions', { lot: 'lancement', aDessiner: true }]
+    // Lot du lancement (20/12), en vente à sa sortie (LOTS).
+    ['rondChampi', 'Rond de champignons', 'petit', 'plantes', { lot: 'lancement' }],
+    ['arrosoir', 'Arrosoir', 'petit', 'jeux', { lot: 'lancement' }],
+    // Le chemin de pierres en six morceaux qui se raccordent (CHEMINS).
+    ['cheminPierres', 'Chemin horizontal', 'petit', 'eau', { lot: 'lancement' }],
+    ['cheminVertical', 'Chemin vertical', 'petit', 'eau', { lot: 'lancement' }],
+    ['cheminCoinGH', 'Coin gauche-haut', 'petit', 'eau', { lot: 'lancement' }],
+    ['cheminCoinDH', 'Coin droite-haut', 'petit', 'eau', { lot: 'lancement' }],
+    ['cheminCoinDB', 'Coin droite-bas', 'petit', 'eau', { lot: 'lancement' }],
+    ['cheminCoinGB', 'Coin gauche-bas', 'petit', 'eau', { lot: 'lancement' }],
+    ['lavande', 'Massif de lavande', 'moyen', 'plantes', { lot: 'lancement' }],
+    ['fauteuilOsier', 'Fauteuil en osier', 'moyen', 'douillet', { lot: 'lancement' }],
+    ['tipi', 'Tipi', 'grand', 'douillet', { lot: 'lancement' }],
+    ['bainOiseaux', "Bain d'oiseaux", 'moyen', 'eau', { lot: 'lancement' }],
+    ['sapin', 'Sapin', 'grand', 'plantes', { lot: 'lancement' }],
+    ['saule', 'Saule pleureur', 'grand', 'plantes', { lot: 'lancement' }],
+    ['roulotte', 'Roulotte', 'grand', 'constructions', { lot: 'lancement' }]
   ],
   lagon: [
     ['algue', 'Algue', 'petit', 'algues'],
@@ -315,17 +321,17 @@ const DECOR = {
     ['colonne', 'Colonne engloutie', 'grand', 'tresors'],
     ['maisonCoq', 'Maison-coquille', 'grand', 'douillet'],
     ['sapinAlgues', "Sapin d'algues", 'grand', 'noel', { kit: 'noel' }],
-    // Lot du lancement (20/12) : en données seulement, dessinés avant leur sortie (LOTS).
-    ['lanterneEtoile', 'Lanterne-étoile', 'petit', 'douillet', { lot: 'lancement', aDessiner: true }],
-    ['pierresEmpilees', 'Pierres empilées', 'petit', 'sable', { lot: 'lancement', aDessiner: true }],
-    ['conque', 'Conque', 'petit', 'sable', { lot: 'lancement', aDessiner: true }],
-    ['ballon', 'Ballon flottant', 'petit', 'jeux', { lot: 'lancement', aDessiner: true }],
-    ['geyser', 'Geyser de bulles', 'moyen', 'sable', { lot: 'lancement', aDessiner: true }],
-    ['hamac', "Hamac d'algues", 'moyen', 'douillet', { lot: 'lancement', aDessiner: true }],
-    ['statueTortue', 'Statue de tortue', 'moyen', 'tresors', { lot: 'lancement', aDessiner: true }],
-    ['laminaire', 'Laminaire géante', 'grand', 'algues', { lot: 'lancement', aDessiner: true }],
-    ['grotte', 'Grotte douillette', 'grand', 'sable', { lot: 'lancement', aDessiner: true }],
-    ['chateauEngl', 'Château englouti', 'grand', 'tresors', { lot: 'lancement', aDessiner: true }]
+    // Lot du lancement (20/12), en vente à sa sortie (LOTS).
+    ['lanterneEtoile', 'Lanterne-étoile', 'petit', 'douillet', { lot: 'lancement' }],
+    ['pierresEmpilees', 'Pierres empilées', 'petit', 'sable', { lot: 'lancement' }],
+    ['conque', 'Conque', 'petit', 'sable', { lot: 'lancement' }],
+    ['ballon', 'Ballon flottant', 'petit', 'jeux', { lot: 'lancement' }],
+    ['geyser', 'Geyser de bulles', 'moyen', 'sable', { lot: 'lancement' }],
+    ['hamac', "Hamac d'algues", 'moyen', 'douillet', { lot: 'lancement' }],
+    ['statueTortue', 'Statue de tortue', 'moyen', 'tresors', { lot: 'lancement' }],
+    ['laminaire', 'Laminaire géante', 'grand', 'algues', { lot: 'lancement' }],
+    ['grotte', 'Grotte douillette', 'grand', 'sable', { lot: 'lancement' }],
+    ['chateauEngl', 'Château englouti', 'grand', 'tresors', { lot: 'lancement' }]
   ]
 };
 // Rayons de la Boutique (fiche 22), par monde, dans leur ordre : le filtre « Tous les rayons » et les titres de la liste ne
@@ -665,151 +671,158 @@ trefle: [
     { n: 'lumineux', v: '#4fd8b8', algue: '#4fd8b8', algue2: '#2fb898', perles: '#fffdf9', lueur: '#bfefe1', plus: 1 },
     { n: 'givré', v: '#cfe9ef', algue: '#9fc9d4', algue2: '#7fb0c0', perles: '#fffdf9', plus: 1 }
   ],
-  // Lot du lancement (20/12) : noms et pastilles ; les teintes des parties du dessin viendront avec lui.
-  rondChampi: [
-    { n: 'rouges à pois', v: '#ff6b5e' },
-    { n: 'bruns', v: '#a8703f' },
-    { n: 'crème', v: '#f3e2c6' },
-    { n: 'bleus lumineux', v: '#7ab8e8', plus: 1 },
-    { n: 'dorés', v: '#f6bc34', plus: 1 }
-  ],
+  // Lot du lancement (20/12) ; le rond de champignons a les couleurs des champignons (plus bas).
   arrosoir: [
-    { n: 'zinc', v: '#a9b4bd' },
-    { n: 'vert', v: '#4f9a5f' },
-    { n: 'rouge', v: '#e0564f' },
-    { n: 'pêche à pois', v: '#f2a57c', plus: 1 },
-    { n: 'doré', v: '#f6bc34', plus: 1 }
+    { n: 'zinc', v: '#a9b4bd', corps: '#a9b4bd', corps2: '#7f8b95' },
+    { n: 'vert', v: '#4f9a5f', corps: '#4f9a5f', corps2: '#2c6a3a' },
+    { n: 'rouge', v: '#e0564f', corps: '#e0564f', corps2: '#a8403a' },
+    { n: 'pêche à pois', v: '#f2a57c', corps: '#f2a57c', corps2: '#c97a52', pois: '#fffdf9', plus: 1 },
+    { n: 'doré', v: '#f6bc34', corps: '#f6bc34', corps2: '#c9921f', paillettes: '#fffdf9', plus: 1 }
   ],
   cheminPierres: [
-    { n: 'grises', v: '#a8a29c' },
-    { n: 'ocres', v: '#c99a62' },
-    { n: 'moussues', v: '#7cc46a' },
-    { n: 'roses', v: '#e8b4c0', plus: 1 },
-    { n: 'scintillantes', v: '#ffe58a', plus: 1 }
+    { n: 'grises', v: '#a8a29c', pierre: '#c4beb6', pierre2: '#a8a29c' },
+    { n: 'ocres', v: '#c99a62', pierre: '#e0b884', pierre2: '#c99a62' },
+    { n: 'moussues', v: '#9cc24a', pierre: '#c4beb6', pierre2: '#a8a29c', mousse: '#9cc24a', mousse2: '#5e8a2e' },
+    { n: 'roses', v: '#e8b4c0', pierre: '#f0c8d2', pierre2: '#d9a0b0', plus: 1 },
+    { n: 'scintillantes', v: '#ffe58a', pierre: '#c4beb6', pierre2: '#a8a29c', paillettes: '#ffe58a', plus: 1 }
   ],
   lavande: [
-    { n: 'lavande', v: '#9b86e8' },
-    { n: 'blanche', v: '#fffdf9' },
-    { n: 'rose', v: '#ff8fa3' },
-    { n: 'bleu nuit', v: '#3f5a8a', plus: 1 },
-    { n: 'dorée', v: '#f6bc34', plus: 1 }
+    { n: 'lavande', v: '#9b86e8', feuille: '#8fb08a', tige: '#6f9a6a', fl: '#9b86e8', fl2: '#c2b2ff' },
+    { n: 'blanche', v: '#fffdf9', feuille: '#8fb08a', tige: '#6f9a6a', fl: '#f3eef8', fl2: '#fffdf9' },
+    { n: 'rose', v: '#ff8fa3', feuille: '#8fb08a', tige: '#6f9a6a', fl: '#ff8fa3', fl2: '#ffc2cf' },
+    { n: 'bleu nuit', v: '#3f5a8a', feuille: '#8fb08a', tige: '#6f9a6a', fl: '#3f5a8a', fl2: '#6f8ac0', plus: 1 },
+    { n: 'dorée', v: '#f6bc34', feuille: '#8fb08a', tige: '#6f9a6a', fl: '#f6bc34', fl2: '#ffe58a', plus: 1 }
   ],
   fauteuilOsier: [
-    { n: 'osier naturel', v: '#d9ad7c' },
-    { n: 'blanc', v: '#fffdf9' },
-    { n: 'coussin sauge', v: '#4f9a5f' },
-    { n: 'coussin lavande', v: '#b59cff', plus: 1 },
-    { n: 'coussin doré', v: '#f6bc34', plus: 1 },
-    { n: 'coussin rouge à flocons', v: '#e0564f', kit: 'noel' }
+    { n: 'osier naturel', v: '#d9ad7c', osier: '#d9ad7c', osier2: '#b0834f', coussin: '#fffdf9' },
+    { n: 'blanc', v: '#fffdf9', osier: '#fffdf9', osier2: '#cfc5b4', coussin: '#f3e2c6' },
+    { n: 'coussin sauge', v: '#4f9a5f', osier: '#d9ad7c', osier2: '#b0834f', coussin: '#6fae7c' },
+    { n: 'coussin lavande', v: '#b59cff', osier: '#d9ad7c', osier2: '#b0834f', coussin: '#b59cff', plus: 1 },
+    { n: 'coussin doré', v: '#f6bc34', osier: '#d9ad7c', osier2: '#b0834f', coussin: '#f6bc34', plus: 1 },
+    { n: 'coussin rouge à flocons', v: '#e0564f', osier: '#d9ad7c', osier2: '#b0834f', coussin: '#e0564f', flocons: '#fffdf9', kit: 'noel' }
   ],
   tipi: [
-    { n: 'écru', v: '#f3e2c6' },
-    { n: 'rayé sauge', v: '#6fae7c' },
-    { n: 'rayé pêche', v: '#f2a57c' },
-    { n: 'étoilé', v: '#5a6fb8', plus: 1 },
-    { n: 'arc-en-ciel', v: '#7ab8e8', plus: 1 },
-    { n: 'rouge à étoiles blanches', v: '#e0564f', kit: 'noel' }
+    { n: 'écru', v: '#f3e2c6', toile: '#f3e2c6', porte: '#a8703f', perche: '#8a6a4a' },
+    { n: 'rayé sauge', v: '#6fae7c', toile: '#fffdf9', porte: '#2c6a3a', perche: '#8a6a4a', rayure: '#6fae7c' },
+    { n: 'rayé pêche', v: '#f2a57c', toile: '#fffdf9', porte: '#c97a52', perche: '#8a6a4a', rayure: '#f2a57c' },
+    { n: 'étoilé', v: '#5a6fb8', toile: '#5a6fb8', porte: '#3a4a80', perche: '#8a6a4a', etoiles: '#ffe58a', plus: 1 },
+    { n: 'arc-en-ciel', v: '#7ab8e8', toile: '#fffdf9', porte: '#3a4a80', perche: '#8a6a4a', arc: ['#ff7a6b', '#f6bc34', '#7cc46a', '#7ab8e8', '#b59cff'], plus: 1 },
+    { n: 'rouge à étoiles blanches', v: '#e0564f', toile: '#e0564f', porte: '#a8403a', perche: '#8a6a4a', etoiles: '#fffdf9', kit: 'noel' }
   ],
   bainOiseaux: [
-    { n: 'pierre', v: '#a8a29c' },
-    { n: 'blanc', v: '#fffdf9' },
-    { n: 'moussu', v: '#7cc46a' },
-    { n: 'nacré', v: '#ece4f4', plus: 1 },
-    { n: 'doré', v: '#f6bc34', plus: 1 }
+    { n: 'pierre', v: '#a8a29c', pierre: '#c4beb6', pierre2: '#a8a29c' },
+    { n: 'blanc', v: '#fffdf9', pierre: '#fffdf9', pierre2: '#ddd5c8' },
+    { n: 'moussu', v: '#7cc46a', pierre: '#c4beb6', pierre2: '#a8a29c', mousse: '#7cc46a', mousse2: '#4f9a4a' },
+    { n: 'nacré', v: '#ece4f4', pierre: '#ece4f4', pierre2: '#cfc3e0', paillettes: '#fffdf9', plus: 1 },
+    { n: 'doré', v: '#f6bc34', pierre: '#f6bc34', pierre2: '#d9951f', paillettes: '#fffdf9', plus: 1 }
   ],
   sapin: [
-    { n: 'vert', v: '#3f7a4a' },
-    { n: 'bleuté', v: '#5f8f8a' },
-    { n: 'enneigé', v: '#e2f3f6' },
-    { n: 'doré', v: '#f6bc34', plus: 1 },
-    { n: 'givré', v: '#cfe9ef', plus: 1 },
-    { n: 'petites boules rouges', v: '#e0564f', kit: 'noel' }
+    { n: 'vert', v: '#3f7a4a', vert: '#3f8a4f', vert2: '#2f6e3e' },
+    { n: 'bleuté', v: '#5f8f8a', vert: '#5f8f8a', vert2: '#4a7570' },
+    { n: 'enneigé', v: '#e2f3f6', vert: '#3f8a4f', vert2: '#2f6e3e', neige: '#fffdf9' },
+    { n: 'doré', v: '#f6bc34', vert: '#f6bc34', vert2: '#d9951f', paillettes: '#fffdf9', plus: 1 },
+    { n: 'givré', v: '#cfe9ef', vert: '#9fc9d4', vert2: '#7fb0c0', neige: '#e2f3f6', paillettes: '#fffdf9', plus: 1 },
+    { n: 'petites boules rouges', v: '#e0564f', vert: '#3f8a4f', vert2: '#2f6e3e', boules: '#e0564f', kit: 'noel' }
   ],
   saule: [
-    { n: 'vert', v: '#5f9157' },
-    { n: 'vert tendre', v: '#9bd995' },
-    { n: 'doré', v: '#e0b84a' },
-    { n: 'argenté', v: '#c9d4d8', plus: 1 },
-    { n: 'fleuri rose', v: '#ffb8c6', plus: 1 }
+    { n: 'vert', v: '#5f9157', tronc: '#8a6a4a', f: '#6fa063', f2: '#4f7f49' },
+    { n: 'vert tendre', v: '#9bd995', tronc: '#8a6a4a', f: '#a9e0a3', f2: '#7cc46a' },
+    { n: 'doré', v: '#e0b84a', tronc: '#8a6a4a', f: '#e8c45a', f2: '#c99a35' },
+    { n: 'argenté', v: '#c9d4d8', tronc: '#8a7a6a', f: '#dbe4e8', f2: '#aab8bd', plus: 1 },
+    { n: 'fleuri rose', v: '#ffb8c6', tronc: '#8a6a4a', f: '#6fa063', f2: '#4f7f49', fleurs: '#ffb8c6', plus: 1 }
   ],
   roulotte: [
-    { n: 'rouge', v: '#e0564f' },
-    { n: 'bleue', v: '#4f7fb8' },
-    { n: 'verte', v: '#4f9a5f' },
-    { n: 'lavande', v: '#b9a6e6', plus: 1 },
-    { n: 'dorée', v: '#f6bc34', plus: 1 }
+    { n: 'rouge', v: '#e0564f', corps: '#e0564f', corps2: '#a8403a', toit: '#f3e2c6', roue: '#f6bc34' },
+    { n: 'bleue', v: '#4f7fb8', corps: '#4f7fb8', corps2: '#33598a', toit: '#f3e2c6', roue: '#f6bc34' },
+    { n: 'verte', v: '#4f9a5f', corps: '#4f9a5f', corps2: '#2c6a3a', toit: '#f3e2c6', roue: '#f6bc34' },
+    { n: 'lavande', v: '#b9a6e6', corps: '#b9a6e6', corps2: '#8a74c4', toit: '#fffdf9', roue: '#f6bc34', plus: 1 },
+    { n: 'dorée', v: '#f6bc34', corps: '#f6bc34', corps2: '#b8801c', toit: '#fffdf9', roue: '#e0564f', plus: 1 }
   ],
   lanterneEtoile: [
-    { n: 'miel', v: '#f6bc34' },
-    { n: 'blanche', v: '#fffdf9' },
-    { n: 'bleue', v: '#7ab8e8' },
-    { n: 'lavande', v: '#b59cff', plus: 1 },
-    { n: 'dorée', v: '#e0b84a', plus: 1 }
+    { n: 'miel', v: '#f6bc34', etoile: '#f6bc34', etoile2: '#d9951f', coeur: '#ffe58a', cadre: '#8a7a6a' },
+    { n: 'blanche', v: '#fffdf9', etoile: '#fffdf9', etoile2: '#d8cfc0', coeur: '#ffffff', cadre: '#8a7a6a' },
+    { n: 'bleue', v: '#7ab8e8', etoile: '#7ab8e8', etoile2: '#4f8fc8', coeur: '#dff3ff', cadre: '#8a7a6a' },
+    { n: 'lavande', v: '#b59cff', etoile: '#b59cff', etoile2: '#8a74d8', coeur: '#e3d8ff', cadre: '#8a7a6a', plus: 1 },
+    { n: 'dorée', v: '#e0b84a', etoile: '#e0b84a', etoile2: '#b8901f', coeur: '#fff1b0', cadre: '#8a7a6a', plus: 1 }
   ],
   pierresEmpilees: [
-    { n: 'grises', v: '#8e98a3' },
-    { n: 'ocres', v: '#c99a62' },
-    { n: 'blanches', v: '#f3ece0' },
-    { n: 'pastel', v: '#e8b4c0', plus: 1 },
-    { n: 'nacrées', v: '#ece4f4', plus: 1 }
+    { n: 'grises', v: '#8e98a3', p1: '#8e98a3', p2: '#a6aeb8', p3: '#7a848f' },
+    { n: 'ocres', v: '#c99a62', p1: '#c99a62', p2: '#e0b884', p3: '#b0844f' },
+    { n: 'blanches', v: '#f3ece0', p1: '#ece4d6', p2: '#fffdf9', p3: '#ddd5c8' },
+    { n: 'pastel', v: '#e8b4c0', p1: '#e8b4c0', p2: '#bfe3f2', p3: '#d8cff0', plus: 1 },
+    { n: 'nacrées', v: '#ece4f4', p1: '#ece4f4', p2: '#fffdf9', p3: '#d8d0e8', paillettes: '#fffdf9', plus: 1 }
   ],
   conque: [
-    { n: 'rose', v: '#ffd6c2' },
-    { n: 'crème', v: '#fbeedd' },
-    { n: 'ocre', v: '#e8b56a' },
-    { n: 'nacrée', v: '#ece4f4', plus: 1 },
-    { n: 'dorée', v: '#f6bc34', plus: 1 }
+    { n: 'rose', v: '#ffd6c2', fond: '#ffd6c2', strie: '#e8a88c', interieur: '#ff9fb0' },
+    { n: 'crème', v: '#fbeedd', fond: '#fbeedd', strie: '#dcc4a4', interieur: '#ffc2b2' },
+    { n: 'ocre', v: '#e8b56a', fond: '#e8b56a', strie: '#c08a3f', interieur: '#ffd6c2' },
+    { n: 'nacrée', v: '#ece4f4', fond: '#ece4f4', strie: '#c9bfe0', interieur: '#fffdf9', paillettes: '#fffdf9', plus: 1 },
+    { n: 'dorée', v: '#f6bc34', fond: '#f6bc34', strie: '#c9921f', interieur: '#ffe58a', paillettes: '#fffdf9', plus: 1 }
   ],
   ballon: [
-    { n: 'rayé rouge', v: '#e0564f' },
-    { n: 'rayé bleu', v: '#4f7fb8' },
-    { n: 'rayé jaune', v: '#f6bc34' },
-    { n: 'arc-en-ciel', v: '#7ab8e8', plus: 1 },
-    { n: 'pailleté', v: '#ffe58a', plus: 1 }
+    { n: 'rayé rouge', v: '#e0564f', b: '#e0564f', bande: '#fffdf9' },
+    { n: 'rayé bleu', v: '#4f7fb8', b: '#4f7fb8', bande: '#fffdf9' },
+    { n: 'rayé jaune', v: '#f6bc34', b: '#f6bc34', bande: '#fffdf9' },
+    { n: 'arc-en-ciel', v: '#7ab8e8', b: '#7ab8e8', bande: '#fffdf9', arc: ['#ff7a6b', '#f6bc34', '#7ab8e8', '#b59cff'], plus: 1 },
+    { n: 'pailleté', v: '#ffe58a', b: '#f6bc34', bande: '#fff1b0', paillettes: '#fffdf9', plus: 1 }
   ],
   geyser: [
-    { n: 'clair', v: '#dff3ff' },
-    { n: 'bleu', v: '#7ab8e8' },
-    { n: 'vert', v: '#4fd8b8' },
-    { n: 'irisé', v: '#ece4f4', plus: 1 },
-    { n: 'doré', v: '#f6bc34', plus: 1 }
+    { n: 'clair', v: '#dff3ff', bulle: '#eaf8ff', bord: '#8fc3dc' },
+    { n: 'bleu', v: '#7ab8e8', bulle: '#a9d4f2', bord: '#4f8fc8' },
+    { n: 'vert', v: '#4fd8b8', bulle: '#9ff0dc', bord: '#2fb898' },
+    { n: 'irisé', v: '#ece4f4', bulle: '#f3eefa', bord: '#b59cff', irise: '#7ab8e8', plus: 1 },
+    { n: 'doré', v: '#f6bc34', bulle: '#ffe58a', bord: '#d9a52a', plus: 1 }
   ],
   hamac: [
-    { n: 'vert', v: '#3fa66b' },
-    { n: 'brun', v: '#9a7a3f' },
-    { n: 'rouge', v: '#d9534a' },
-    { n: 'violet', v: '#9b6fd0', plus: 1 },
-    { n: 'lumineux', v: '#4fd8b8', plus: 1 }
+    { n: 'vert', v: '#3fa66b', c: '#3fa66b', c2: '#2a7a4c' },
+    { n: 'brun', v: '#9a7a3f', c: '#9a7a3f', c2: '#6f5528' },
+    { n: 'rouge', v: '#d9534a', c: '#d9534a', c2: '#a83a33' },
+    { n: 'violet', v: '#9b6fd0', c: '#9b6fd0', c2: '#7350a8', plus: 1 },
+    { n: 'lumineux', v: '#4fd8b8', c: '#4fd8b8', c2: '#2fb898', lueur: '#bfefe1', plus: 1 }
   ],
   statueTortue: [
-    { n: 'pierre grise', v: '#8e98a3' },
-    { n: 'pierre ocre', v: '#c99a62' },
-    { n: 'moussue', v: '#7cc46a' },
-    { n: 'jade', v: '#4fae78', plus: 1 },
-    { n: 'dorée', v: '#f6bc34', plus: 1 }
+    { n: 'pierre grise', v: '#8e98a3', pierre: '#9aa3ad', pierre2: '#77828d' },
+    { n: 'pierre ocre', v: '#c99a62', pierre: '#c99a62', pierre2: '#a07440' },
+    { n: 'moussue', v: '#7cc46a', pierre: '#9aa3ad', pierre2: '#77828d', mousse: '#7cc46a', mousse2: '#4f9a4a' },
+    { n: 'jade', v: '#4fae78', pierre: '#5fbf88', pierre2: '#3a9064', plus: 1 },
+    { n: 'dorée', v: '#f6bc34', pierre: '#f6bc34', pierre2: '#c9921f', paillettes: '#fffdf9', plus: 1 }
   ],
   laminaire: [
-    { n: 'brune', v: '#9a7a3f' },
-    { n: 'verte', v: '#3fa66b' },
-    { n: 'dorée', v: '#e0b84a' },
-    { n: 'violette', v: '#9b6fd0', plus: 1 },
-    { n: 'lumineuse', v: '#4fd8b8', plus: 1 }
+    { n: 'brune', v: '#9a7a3f', c: '#a8843f', c2: '#7a5f2f' },
+    { n: 'verte', v: '#3fa66b', c: '#3fa66b', c2: '#2a7a4c' },
+    { n: 'dorée', v: '#e0b84a', c: '#e0b84a', c2: '#b08a2a' },
+    { n: 'violette', v: '#9b6fd0', c: '#9b6fd0', c2: '#7350a8', plus: 1 },
+    { n: 'lumineuse', v: '#4fd8b8', c: '#4fd8b8', c2: '#2fb898', lueur: '#bfefe1', plus: 1 }
   ],
   grotte: [
-    { n: 'grise', v: '#8e98a3' },
-    { n: 'ocre', v: '#c99a62' },
-    { n: 'moussue', v: '#7cc46a' },
-    { n: 'améthyste', v: '#9b6fd0', plus: 1 },
-    { n: 'scintillante', v: '#ffe58a', plus: 1 }
+    { n: 'grise', v: '#8e98a3', pierre: '#8e98a3', pierre2: '#b3bcc5' },
+    { n: 'ocre', v: '#c99a62', pierre: '#c99a62', pierre2: '#e0b884' },
+    { n: 'moussue', v: '#7cc46a', pierre: '#8e98a3', pierre2: '#b3bcc5', mousse: '#7cc46a', mousse2: '#4f9a4a' },
+    { n: 'améthyste', v: '#9b6fd0', pierre: '#9b6fd0', pierre2: '#c2a6ec', plus: 1 },
+    { n: 'scintillante', v: '#ffe58a', pierre: '#8e98a3', pierre2: '#b3bcc5', paillettes: '#ffe58a', plus: 1 }
   ],
   chateauEngl: [
-    { n: 'pierre', v: '#c9c2b6' },
-    { n: 'rose', v: '#e8b4c0' },
-    { n: 'bleu', v: '#7ab8e8' },
-    { n: 'nacré', v: '#ece4f4', plus: 1 },
-    { n: 'doré', v: '#f6bc34', plus: 1 }
+    { n: 'pierre', v: '#c9c2b6', pierre: '#d9d2c6', pierre2: '#a8a29c', toit: '#5a8fc8' },
+    { n: 'rose', v: '#e8b4c0', pierre: '#f0c8d2', pierre2: '#c995a5', toit: '#9b6fd0' },
+    { n: 'bleu', v: '#7ab8e8', pierre: '#a9d4f2', pierre2: '#6f9ec8', toit: '#f6bc34' },
+    { n: 'nacré', v: '#ece4f4', pierre: '#ece4f4', pierre2: '#c9bfe0', toit: '#ff9fb8', paillettes: '#fffdf9', plus: 1 },
+    { n: 'doré', v: '#f6bc34', pierre: '#f6bc34', pierre2: '#c9921f', toit: '#e0564f', paillettes: '#fffdf9', plus: 1 }
   ]
 };
+// Le rond de champignons : les mêmes couleurs que les champignons.
+COULEURS_DECOR.rondChampi = COULEURS_DECOR.champi;
+// Chemin de pierres (fiche 22, choisi le 20/12) : six morceaux qui se raccordent bout à bout, mêmes couleurs. Pour
+// chacun, sur le sol : direction de départ (cap, en radians : 0,5727 horizontal, −1,1903 vertical), virage, et
+// retournement (sx, sy) qui donne les trois autres coins.
+const CHEMINS = {
+  cheminPierres: { cap: 0.5727 },
+  cheminVertical: { cap: -1.1903 },
+  cheminCoinGH: { cap: 0.5727, virage: -1.763 },
+  cheminCoinDH: { cap: 0.5727, virage: -1.763, sx: -1 },
+  cheminCoinDB: { cap: 0.5727, virage: -1.763, sx: -1, sy: -1 },
+  cheminCoinGB: { cap: 0.5727, virage: -1.763, sy: -1 }
+};
+Object.keys(CHEMINS).forEach(t => (COULEURS_DECOR[t] = COULEURS_DECOR.cheminPierres));
 // Offre « Plus » (plus tard) : tant qu'elle n'existe pas, ses couleurs ne sont jamais montrées.
 const OFFRE_PLUS = false;
 // Kits à thème : { nom: { du: 'MM-JJ', au: 'MM-JJ' } }, dates incluses, chaque année ; leurs objets (DECOR : { kit }) et
@@ -1594,7 +1607,7 @@ const BONUS_JOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.34';
+const VERSION = '0.35';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 // Liens de l'app (fiche 11), chacun une seule valeur : l'adresse de contact (« Une idée, un souci ? », points 5) et le
@@ -2808,7 +2821,33 @@ const TAILLE_DECOR = {
   epave: 1,
   colonne: 1,
   maisonCoq: 1.05,
-  sapinAlgues: 1.05
+  sapinAlgues: 1.05,
+  rondChampi: 1,
+  arrosoir: 1,
+  lavande: 1,
+  fauteuilOsier: 1,
+  tipi: 1.45,
+  bainOiseaux: 1,
+  sapin: 1.15,
+  saule: 1.1,
+  roulotte: 1.1,
+  lanterneEtoile: 1,
+  pierresEmpilees: 1,
+  conque: 0.85,
+  ballon: 1,
+  geyser: 0.85,
+  hamac: 1,
+  statueTortue: 1,
+  laminaire: 1,
+  grotte: 1.1,
+  chateauEngl: 1,
+  // Chemin de pierres : 15 % plus petit que l'essai (porteuse, 20/12), le même pour les six morceaux.
+  cheminPierres: 1.1,
+  cheminVertical: 1.1,
+  cheminCoinGH: 1.1,
+  cheminCoinDH: 1.1,
+  cheminCoinDB: 1.1,
+  cheminCoinGB: 1.1
 };
 const ROAM = 220; // essai fiche 18 : horizon plus bas, pré plus profond (100 avant)
 // Marge des côtés de la carte où l'on se promène (retour du 25/11) : la moitié du plus large animal (la dinde, 27) et

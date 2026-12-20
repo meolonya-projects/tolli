@@ -329,12 +329,14 @@ function cadrerDessin(svg, air = 0.12) {
 const surPre = (art, mer) => `<span class="fa-pre${mer ? ' mer' : ''}">${art}</span>`;
 const surDessin = art => `<svg viewBox="-32 -40 64 48" class="sur-pre"><g>${art}</g></svg>`;
 const decorImg = (t, c) => surDessin(decorArt(t, c));
-const NORME_VIGNETTE = { haut: 0.08, sol: 0.03, pied: 0.06, bas: 0.98, large: 0.86 };
+const NORME_VIGNETTE = { haut: 0.08, sol: 0.03, pied: 0.06, bas: 0.98, large: 0.86, plat: 0.9 };
 function cadrerSurPre(svg) {
   const N = NORME_VIGNETTE,
     pre = svg.closest('.fa-pre'),
     g = svg.firstElementChild;
   if (!g.getBBox().width) return;
+  // Un objet à plat (chemin) : un pré à l'horizon plus haut, pour le montrer plus grand (style .fa-pre.plat).
+  pre.classList.toggle('plat', !!g.querySelector('.plat'));
   // getBBox ne compte pas l'épaisseur des traits : la plus grande demi-épaisseur, dans l'échelle du dessin
   const versG = g.getCTM().inverse(),
     trait = Math.max(
@@ -367,8 +369,15 @@ function cadrerSurPre(svg) {
       (N.bas - hz - N.pied) / Math.max(bas - pied, 1e-3),
       (N.large * asp) / b.width
     ),
-    v = Math.max(N.haut - c.y * u, hz + N.sol - sol * u, hz + N.pied - pied * u),
-    H = 1 / u,
+    // Un objet tout à plat dans l'herbe (classe plat : chemin de pierres) : centré dans l'herbe du pré, à l'échelle de
+    // sa boîte commune (data-cadre : largeur, hauteur), la même pour tous les morceaux d'un même objet.
+    plat = g.querySelector('.plat'),
+    [lp, hp] = plat ? plat.getAttribute('data-cadre').split(' ').map(Number) : [],
+    up = plat ? Math.min((N.plat * (N.bas - hz)) / hp, (N.large * asp) / lp) : u,
+    v = plat
+      ? (hz + N.bas) / 2 - (b.y + b.height / 2) * up
+      : Math.max(N.haut - c.y * u, hz + N.sol - sol * u, hz + N.pied - pied * u),
+    H = 1 / up,
     W = H * asp;
   svg.setAttribute('viewBox', `${r2(b.x + b.width / 2 - W / 2)} ${r2(-v * H)} ${r2(W)} ${r2(H)}`);
 }

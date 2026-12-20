@@ -166,7 +166,7 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
    Caresser (clair, bordé de rose) ; sa robe et ses trois cartes teintées ; ses amis sur leur pré ; son journal en frise. */
 .card.fa{padding:0;overflow:hidden;box-shadow:0 3px 12px rgba(59,54,45,.06)}.card.fa:first-child{margin-top:4px}
 /* --hz : horizon du petit pré (vignettes des objets : cadrerSurPre, pages.js) */
-.fa-pre{--hz:62%;display:block;background:linear-gradient(#DDF5EC 0 var(--hz),#BFE6B6 var(--hz))}.fa-pre.mer{--hz:70%;background:linear-gradient(#CDEFEA 0 var(--hz),#F1E2B4 var(--hz))}
+.fa-pre{--hz:62%;display:block;background:linear-gradient(#DDF5EC 0 var(--hz),#BFE6B6 var(--hz))}.fa-pre.plat{--hz:30%}.fa-pre.mer{--hz:70%;background:linear-gradient(#CDEFEA 0 var(--hz),#F1E2B4 var(--hz))}
 .fa-pre .portrait{height:200px;background:none}.fa-pre .portrait svg{width:255px;height:200px}
 .fa-pied{padding:12px 12px 14px;border-top:1px solid var(--line);text-align:center}
 .page .fa-pied .humeur{display:block;margin:0}.fa-pied .humeur span{display:flex;justify-content:center;gap:6px}.fa-pied .humeur svg{width:24px;height:24px}

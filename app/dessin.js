@@ -1350,6 +1350,173 @@ const paillettes = (c, P) => (c.paillettes ? semis(P, 0.8, c.paillettes) : '');
 const noeud = (x, y, col) =>
   `<path d="M${x} ${y}q-4-3-4.5 0t4.5 0q4-3 4.5 0t-4.5 0z" fill="${col}"/><path d="M${x} ${y}l-2 3.5M${x} ${y}l2 3.5" stroke="${col}" stroke-width="1.2" stroke-linecap="round"/>`;
 
+// Un champignon seul, pied à l'origine (champignons, rond de champignons).
+const champiSeul = c =>
+  `<rect x="-1.5" y="-6" width="3" height="6" rx="1.5" fill="${c.pied}"/><path d="M-6-6a6 5 0 0 1 12 0z" fill="${c.chapeau}"/>` +
+  (c.pois ? `<circle cx="-2" cy="-8" r="1" fill="${c.pois}"/><circle cx="2" cy="-9" r=".8" fill="${c.pois}"/>` : '');
+// Ombre d'un objet sur le sable ; reflet clair.
+const ombreMer = (rx, ry = rx * 0.22) => `<ellipse cx="0" cy="1" rx="${rx}" ry="${ry.toFixed(1)}" fill="#1d6b70" opacity=".14"/>`;
+const reflet = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" opacity=".4"/>`;
+// Bande horizontale d'un triangle (tipi) de sommet (0, -h) et de demi-base b, entre y1 et y2.
+const bande = (h, b, y1, y2, col) => {
+  const w = y => (b * (y + h)) / h;
+  return `<path d="M${-w(y1)} ${y1}L${w(y1)} ${y1}L${w(y2)} ${y2}L${-w(y2)} ${y2}z" fill="${col}"/>`;
+};
+
+// Coussin de mousse sur le haut d'une forme ronde (centre cx, cy ; demi-axes rx, ry) : bord du bas en festons, petits
+// points plus foncés (c.mousse, c.mousse2).
+const mousseSur = (c, cx, cy, rx, ry, n = 5) => {
+  let d = `M${cx - rx} ${cy}A${rx} ${ry} 0 0 1 ${cx + rx} ${cy}`;
+  const pas = (2 * rx) / n;
+  for (let i = 0; i < n; i++) d += `q${(-pas / 2).toFixed(2)} ${(ry * (i % 2 ? 0.55 : 0.3)).toFixed(2)} ${(-pas).toFixed(2)} 0`;
+  const P = [[-0.5, -0.5], [0.1, -0.75], [0.55, -0.35], [-0.2, -0.2], [0.3, -0.05]].map(([u, v]) => [cx + u * rx, cy + v * ry]);
+  return `<path d="${d}z" fill="${c.mousse}"/>` + semis(P, Math.max(0.5, Math.min(rx, ry) * 0.14), c.mousse2);
+};
+
+// Chemin de pierres (fiche 22, 20/12) : de grandes pierres plates aux bords ronds qui s'emboîtent, posées à plat dans
+// l'herbe. Une bande de sol (u le long du chemin, v en travers) est découpée autour de graines (une pierre par graine,
+// joint d'herbe entre elles), puis posée en perspective. Six morceaux (CHEMINS, data.js) : horizontal, vertical et
+// quatre coins, qui se raccordent bout à bout. Maquettes : docs/style/objets-20-12/chemin-final.js.
+const CHEMIN = (() => {
+  const r1 = v => +v.toFixed(2),
+    bruit = (a, b) => {
+      const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+      return s - Math.floor(s) - 0.5;
+    },
+    // Garde la part du polygone P où a·x + b·y <= k.
+    coupe = (P, a, b, k) => {
+      const R = [],
+        f = p => a * p[0] + b * p[1] - k;
+      P.forEach((p, i) => {
+        const q = P[(i + 1) % P.length],
+          fp = f(p),
+          fq = f(q);
+        if (fp <= 0) R.push(p);
+        if (fp * fq < 0) {
+          const t = fp / (fp - fq);
+          R.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+        }
+      });
+      return R;
+    },
+    centre = P => [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length],
+    rond = S =>
+      S.map((p, k) => {
+        const q = S[(k + 1) % S.length],
+          z = S[(k + 2) % S.length];
+        return (k ? '' : `M${r1((p[0] + q[0]) / 2)} ${r1((p[1] + q[1]) / 2)}`) + `Q${q[0]} ${q[1]} ${r1((q[0] + z[0]) / 2)} ${r1((q[1] + z[1]) / 2)}`;
+      }).join('') + 'z',
+    // Distance d'un point au bord d'un polygone (négative dehors).
+    dedans = (S, [x, y]) => {
+      let ins = false,
+        m = 1e9;
+      S.forEach((p, i) => {
+        const q = S[(i + 1) % S.length];
+        if (p[1] > y !== q[1] > y && x < ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) + p[0]) ins = !ins;
+        const dx = q[0] - p[0],
+          dy = q[1] - p[1],
+          t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1)));
+        m = Math.min(m, Math.hypot(x - p[0] - t * dx, y - p[1] - t * dy));
+      });
+      return ins ? m : -m;
+    },
+    L = 46,
+    W = 15,
+    JOINT = 1.3,
+    GRAINES = [[3, 0.5], [9, -3.4], [10, 3.8], [16, 0], [22, -3.6], [23, 3.4], [29, 0.4], [35, -3.2], [35.6, 4], [42, 0]],
+    // Tracé : part dans la direction cap (radians, sur le sol), tourne de virage en douceur au milieu.
+    trace = (cap, virage) => {
+      const N = 92,
+        th = u => {
+          const t = Math.max(0, Math.min(1, (u / L - 0.15) / 0.7));
+          return cap + virage * t * t * (3 - 2 * t);
+        },
+        C = [[0, 0]];
+      for (let i = 1; i <= N; i++) {
+        const a = th(((i - 0.5) * L) / N);
+        C.push([C[i - 1][0] + (Math.cos(a) * L) / N, C[i - 1][1] + (Math.sin(a) * L) / N]);
+      }
+      const pt = u => {
+          const x = (u / L) * N,
+            i = Math.max(0, Math.min(N - 1, Math.floor(x))),
+            t = x - i;
+          return [C[i][0] + (C[i + 1][0] - C[i][0]) * t, C[i][1] + (C[i + 1][1] - C[i][1]) * t];
+        },
+        m = [C[N][0] / 2, C[N][1] / 2];
+      return ([u, v]) => {
+        const a = th(u),
+          c = pt(u),
+          X = c[0] - m[0] - Math.sin(a) * v,
+          Y = c[1] - m[1] + Math.cos(a) * v;
+        return [r1(X * 0.9 + Y * 0.36), r1(-X * 0.4 + Y * 0.62)];
+      };
+    },
+    dessin = (c, T) => {
+      const h = W / 2,
+        bord = [];
+      for (let u = 0; u <= L; u += L / 16) bord.push([u, -h + bruit(u, 1) * 2.2]);
+      for (let u = L; u >= 0; u -= L / 16) bord.push([u, h + bruit(u, 2) * 2.2]);
+      let s = '';
+      GRAINES.forEach((g, i) => {
+        let P = bord.slice();
+        GRAINES.forEach((q, j) => {
+          if (i === j) return;
+          const a = q[0] - g[0],
+            b = q[1] - g[1];
+          P = coupe(P, a, b, (q[0] * q[0] + q[1] * q[1] - g[0] * g[0] - g[1] * g[1]) / 2 - (JOINT / 2) * Math.hypot(a, b));
+        });
+        const [cx, cy] = centre(P);
+        P = P.map(([u, v]) => {
+          const d = Math.hypot(u - cx, v - cy) || 1;
+          return [u - ((u - cx) / d) * JOINT * 0.35, v - ((v - cy) / d) * JOINT * 0.35];
+        });
+        const P2 = [];
+        P.forEach((p, k) => {
+          const q = P[(k + 1) % P.length];
+          P2.push(p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]);
+        });
+        const S = P2.map(T),
+          C = T([cx, cy]);
+        s += `<path d="${rond(S)}" fill="${c.pierre}" stroke="${c.pierre}" stroke-width="1" stroke-linejoin="round"/>`;
+        // Mousse : une plaque sur un bord de la pierre (deux pierres sur trois), points plus foncés.
+        if (c.mousse && i % 3 !== 2) {
+          const an = (bruit(i, 7) + 0.5) * Math.PI * 2,
+            a = Math.cos(an),
+            b = Math.sin(an),
+            pr = P.map(p => a * p[0] + b * p[1]),
+            lo = Math.min(...pr),
+            M = coupe(P, a, b, lo + (Math.max(...pr) - lo) * 0.55);
+          if (M.length > 2) {
+            const SM = M.map(T),
+              [mx, my] = centre(SM);
+            s += `<path d="${rond(SM)}" fill="${c.mousse}" stroke="${c.mousse}" stroke-width="1.2" stroke-linejoin="round"/>`;
+            [[-0.9, -0.2], [0.8, 0.3], [0, 0.7]].forEach(([dx, dy]) => {
+              const q = [r1(mx + dx), r1(my + dy)];
+              if (dedans(SM, q) > 0.3) s += `<circle cx="${q[0]}" cy="${q[1]}" r=".45" fill="${c.mousse2}"/>`;
+            });
+          }
+        }
+        // Reflet : un petit trait gardé tout entier dans la pierre.
+        for (let e = 1; e > 0.2; e -= 0.2) {
+          const a = [C[0] - 1.6 * e, C[1] - 0.9 * e],
+            b = [a[0] + 1.6 * e, a[1]];
+          if (dedans(S, a) > 0.7 && dedans(S, b) > 0.7) {
+            s += `<path d="M${r1(a[0])} ${r1(a[1])}h${r1(1.6 * e)}" stroke="#fff" stroke-width=".55" opacity=".5" stroke-linecap="round"/>`;
+            break;
+          }
+        }
+        if (c.paillettes) s += `<circle cx="${r1(C[0] + 1)}" cy="${r1(C[1] + 0.4)}" r=".55" fill="${c.paillettes}"/>`;
+      });
+      return s;
+    };
+  // Un morceau : direction de départ, virage, retournement (sx, sy). data-cadre : la boîte commune aux six morceaux
+  // (largeur du chemin horizontal, hauteur du vertical), pour qu'ils aient tous la même échelle dans leur vignette.
+  return ({ cap, virage = 0, sx = 1, sy = 1 }) => {
+    const T = trace(cap, virage),
+      g = sx !== 1 || sy !== 1 ? ` transform="scale(${sx},${sy})"` : '';
+    return c => `<g class="sol plat" data-cadre="46 35"${g}>${dessin(c, T)}</g>`;
+  };
+})();
 
 const ART = {
   arbre: c =>
@@ -1373,11 +1540,7 @@ const ART = {
           `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 5}" stroke="${c.tige}" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c.p[i]}"/><circle cx="${x}" cy="${y}" r="1" fill="${c.coeur}"/>`
       )
       .join(''),
-  champi: c =>
-    sh(6) +
-    (c.lueur ? `<circle cx="0" cy="-6" r="10" fill="${c.lueur}" opacity=".3"/>` : '') +
-    `<rect x="-1.5" y="-6" width="3" height="6" rx="1.5" fill="${c.pied}"/><path d="M-6-6a6 5 0 0 1 12 0z" fill="${c.chapeau}"/>` +
-    (c.pois ? `<circle cx="-2" cy="-8" r="1" fill="${c.pois}"/><circle cx="2" cy="-9" r=".8" fill="${c.pois}"/>` : ''),
+  champi: c => sh(6) + (c.lueur ? `<circle cx="0" cy="-6" r="10" fill="${c.lueur}" opacity=".3"/>` : '') + champiSeul(c),
   banc: c =>
     sh(12) +
     `<rect x="-11" y="-9" width="22" height="3" rx="1.5" fill="${c.assise}"/><rect x="-11" y="-14" width="22" height="3" rx="1.5" fill="${c.dossier}"/><rect x="-9" y="-6" width="2" height="6" fill="${c.pied}"/><rect x="7" y="-6" width="2" height="6" fill="${c.pied}"/>` +
@@ -1672,6 +1835,211 @@ const ART = {
       .join('') +
     semis([[-10, -3], [9, -3], [-7, -12], [8, -12], [-5, -21], [5, -21], [-3, -29], [3, -29]], 1.5, c.perles) +
     etoile(0, -40, 3.4, '#f6bc34'),
+// Objets du 20/12 (lot du lancement) : sur terre.
+  rondChampi: c =>
+    `<ellipse cx="0" cy="0" rx="16" ry="5" fill="#000" opacity=".1"/>` +
+    lueur(c, 0, -4, 18, 9) +
+    [[-7, -3.4, 0.7], [7, -3.4, 0.7], [0, -4.4, 0.65], [-12.5, -0.8, 0.8], [12.5, -0.8, 0.8], [-7, 2, 0.95], [7, 2, 0.95], [0, 3, 1]]
+      .map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})">${champiSeul(c)}</g>`)
+      .join(''),
+  arrosoir: c =>
+    sh(10) +
+    `<path d="M-8-11q-5 0-5 4t5 4" stroke="${c.corps2}" stroke-width="1.8" fill="none"/>` +
+    `<path d="M5-4l9-9" stroke="${c.corps2}" stroke-width="2.4" stroke-linecap="round"/><path d="M12.4-15.4l4.2 4.2-2 2-4.2-4.2z" fill="${c.corps2}"/>` +
+    `<path d="M-8-1v-10q0-2 2-2h11q2 0 2 2v10q0 1-1 1h-13q-1 0-1-1z" fill="${c.corps}"/>` +
+    `<path d="M-6-13q0-6 5.5-6t5.5 6" stroke="${c.corps2}" stroke-width="1.8" fill="none"/>` +
+    `<path d="M-8-10.5h15M-8-3h15" stroke="${c.corps2}" stroke-width=".9" opacity=".7"/>` +
+    (c.pois ? semis([[-4, -7], [1, -8.5], [4, -6], [-1, -5]], 1, c.pois) : '') +
+    `<rect x="-6" y="-9.5" width="1.8" height="5.5" rx=".9" fill="#fff" opacity=".4"/>` +
+    paillettes(c, [[-3, -8], [3, -6], [9, -10]]),
+  lavande: c =>
+    sh(14) +
+    `<ellipse cx="0" cy="-3" rx="12.5" ry="4.2" fill="${c.feuille}"/>` +
+    [[-11, 13], [-8, 17], [-5, 15], [-2.5, 19], [0.5, 16], [3, 20], [5.5, 15.5], [8.5, 18], [11, 13.5]]
+      .map(
+        ([x, h]) =>
+          `<path d="M${(x * 0.35).toFixed(1)}-3L${x} ${-h + 5}" stroke="${c.tige}" stroke-width=".9"/><ellipse cx="${x}" cy="${-h + 2}" rx="1.7" ry="4.2" fill="${c.fl}"/>` +
+          semis([[x - 0.8, -h + 0.4], [x + 0.8, -h + 2.2], [x - 0.6, -h + 4]], 0.7, c.fl2)
+      )
+      .join('') +
+    `<path d="M-9-3q2-4 4 0M-2-3q2-5 4 0M5-3q2-4 4 0" stroke="${c.tige}" stroke-width="1.2" fill="none"/>`,
+  fauteuilOsier: c =>
+    sh(13) +
+    `<path d="M-8-5l-2.5 5M8-5l2.5 5" stroke="${c.osier2}" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M-12.5-6q-4-19 12.5-21 16.5 2 12.5 21z" fill="${c.osier}"/>` +
+    [-10, -5, 0, 5, 10].map(x => `<path d="M0-6L${x * 1.15} ${-24 + Math.abs(x) * 0.55}" stroke="${c.osier2}" stroke-width=".7"/>`).join('') +
+    `<path d="M-10-10q10-13 20 0M-6.5-13q6.5-8 13 0" stroke="${c.osier2}" stroke-width=".8" fill="none"/>` +
+    `<path d="M-12.5-6q-4-19 12.5-21 16.5 2 12.5 21" stroke="${c.osier2}" stroke-width="1.2" fill="none"/>` +
+    `<ellipse cx="0" cy="-14.5" rx="6.5" ry="4.6" fill="${c.coussin}"/><path d="M-13-6h26q0 3-2.5 4.4h-21q-2.5-1.4-2.5-4.4z" fill="${c.osier2}"/><ellipse cx="0" cy="-7" rx="10" ry="3" fill="${c.coussin}"/>` +
+    reflet(-3, -16, 2.4, 1) +
+    (c.flocons ? flocon(-2.5, -14.5, 1.5, c.flocons) + flocon(3, -13.5, 1.2, c.flocons) + flocon(-5, -7, 1.2, c.flocons) + flocon(4.5, -7.2, 1.2, c.flocons) : ''),
+  tipi: c =>
+    sh(15) +
+    `<path d="M-4.5-35l5 8M4.5-35l-5 8M0-36v8" stroke="${c.perche}" stroke-width="1.4" stroke-linecap="round"/>` +
+    `<path d="M-15 0L0-28 15 0z" fill="${c.toile}"/>` +
+    (c.arc ? c.arc.map((col, i) => bande(28, 15, -28 + i * 5.6, -28 + (i + 1) * 5.6, col)).join('') : '') +
+    (c.rayure ? [[-21, -17], [-12, -8], [-3, 0]].map(([a, b]) => bande(28, 15, a, b, c.rayure)).join('') : '') +
+    `<path d="M0-28L15 0H7z" fill="#000" opacity=".08"/>` +
+    `<path d="M-5.5 0L0-13 5.5 0z" fill="${c.porte}"/><path d="M0-13L5.5 0H2.6z" fill="${c.toile}" opacity=".9"/>` +
+    (c.etoiles ? [[-6, -8, 1.6], [7, -15, 1.4], [-2, -20, 1.3], [9, -5, 1.3], [-9, -3, 1.2]].map(([x, y, r]) => etoile(x, y, r, c.etoiles)).join('') : ''),
+  bainOiseaux: c =>
+    sh(10) +
+    `<path d="M-7.5 0q0-3.5 3-3.5h9q3 0 3 3.5z" fill="${c.pierre2}"/><path d="M-2.6-3.5l-1.2-9h7.6l-1.2 9z" fill="${c.pierre}"/>` +
+    `<path d="M-13.5-14q1 5.5 13.5 6 12.5-.5 13.5-6z" fill="${c.pierre}"/><ellipse cx="0" cy="-14" rx="13.5" ry="3.4" fill="${c.pierre2}"/><ellipse cx="0" cy="-14.3" rx="11.4" ry="2.4" fill="#8fd0e8"/>` +
+    reflet(-4, -14.6, 3, 0.7) +
+    (c.mousse
+      ? `<path d="M-13.6-14.2q-.4 3.4 3 5.2 1.6-1.8 4-.6 2.6-2 5.2-.2 2.4-1.6 4.6 0 2.4-1.4 4-.2 3-1.8 2.4-4.2-1.4 1.6-4.4 1.6-2 1.4-5.4 1-3 1-6.6-.2-3.4.4-6.8-2.4z" fill="${c.mousse}"/>` +
+        `<path d="M-13.6-14.6q2-3 6-2.6 3-1.2 6-.2 3-1.2 6 0 4-.6 5.2 2.4-3-1.2-6.4-.6-3.6-.8-6.2.2-3.2-.6-6.4.4-2.8-.4-4.2.4z" fill="${c.mousse}"/>` +
+        mousseSur(c, 0, -2.2, 7.2, 2.6, 4) +
+        `<path d="M-2.4-6q1.6-2 2.6 0 1.4-1.6 2.4.4l-.3 2.4q-1.2-1-2.2 0-1.2-1.2-2.2 0z" fill="${c.mousse}"/>` +
+        semis([[-9, -10.6], [-3, -9.6], [4, -9.8], [10, -11.2], [-6, -16], [6, -15.8]], 0.7, c.mousse2)
+      : '') +
+    paillettes(c, [[-8, -11], [7, -10], [0, -6], [3, -1.5]]),
+  sapin: c =>
+    sh(12) +
+    `<rect x="-2" y="-6" width="4" height="6" fill="#8a6a4a"/>` +
+    [[-5, 13, 14], [-13, 11, 13], [-21, 8.8, 12.5], [-29, 6.4, 12.5]]
+      .map(
+        ([y, w, h]) =>
+          `<path d="M${-w} ${y}L0 ${y - h}L${w} ${y}Q${w / 2} ${y + 2.2} 0 ${y}Q${-w / 2} ${y + 2.2} ${-w} ${y}z" fill="${c.vert}"/><path d="M0 ${y - h}L${w} ${y}Q${w / 2} ${y + 2.2} 0 ${y}z" fill="${c.vert2}"/>` +
+          (c.neige ? `<path d="M${-w * 0.45} ${y - h * 0.55}L0 ${y - h}L${w * 0.45} ${y - h * 0.55}Q${w * 0.22} ${y - h * 0.45} 0 ${y - h * 0.55}Q${-w * 0.22} ${y - h * 0.45} ${-w * 0.45} ${y - h * 0.55}z" fill="${c.neige}"/>` : '')
+      )
+      .join('') +
+    (c.boules ? semis([[-8, -7], [6, -8.5], [-1, -11], [-6, -16], [5, -17], [-3, -24], [3, -26], [0, -32]], 1.4, c.boules) : '') +
+    paillettes(c, [[-7, -9], [5, -14], [-3, -19], [4, -25], [-1, -33]]),
+  saule: c =>
+    sh(18) +
+    [[-11, -29, 8], [11, -29, 8], [-5, -35, 8.5], [5, -35, 8.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.f2}"/>`).join('') +
+    [-16, -13, -10, -7, 7, 10, 13, 16]
+      .map((x, i) => `<path d="M${x}-28Q${(x * 1.18).toFixed(1)}-17 ${(x * 1.12).toFixed(1)} ${-4 - (i % 3) * 2.4}" stroke="${c.f2}" stroke-width="3" stroke-linecap="round" fill="none"/>`)
+      .join('') +
+    `<path d="M-3 0q1.5-12-1.4-26h8.8q-2.9 14 1.4 26z" fill="${c.tronc}"/><path d="M-1-20q-4-4-7-5M2-22q4-3 7-3" stroke="${c.tronc}" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
+    [[0, -38, 7], [-8, -33, 6.4], [8, -33, 6.4], [-13, -27, 5], [13, -27, 5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.f}"/>`).join('') +
+    [-14.5, -11, -7.6, 7.6, 11, 14.5]
+      .map((x, i) => `<path d="M${x}-26Q${(x * 1.14).toFixed(1)}-15 ${(x * 1.06).toFixed(1)} ${-7 - (i % 2) * 3}" stroke="${c.f}" stroke-width="2.4" stroke-linecap="round" fill="none"/>`)
+      .join('') +
+    `<ellipse cx="-4" cy="-40" rx="3.6" ry="1.6" fill="#fff" opacity=".25"/>` +
+    (c.fleurs ? semis([[-15, -16], [-10, -11], [-17, -9], [10, -13], [16, -10], [-4, -38], [5, -36], [-10, -31], [11, -30], [17, -19], [0, -32]], 1.3, c.fleurs) : ''),
+  roulotte: c =>
+    sh(20) +
+    `<path d="M17-9l7 4" stroke="#8a6a4a" stroke-width="1.6" stroke-linecap="round"/><rect x="9" y="-34" width="3" height="7" fill="#6f6670"/>` +
+    `<rect x="-17" y="-25" width="34" height="18" rx="2" fill="${c.corps}"/><path d="M-17-10h34" stroke="${c.toit}" stroke-width="1.2"/>` +
+    `<path d="M-19.5-24q19.5-15 39 0z" fill="${c.toit}"/><path d="M-19.5-24h39" stroke="${c.corps2}" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<rect x="-13" y="-22" width="7.5" height="15" rx="3.75" fill="${c.corps2}"/><circle cx="-7.4" cy="-14" r=".8" fill="#f6bc34"/>` +
+    `<rect x="2" y="-21" width="10" height="7.5" rx="3.75" fill="#bfefe1" stroke="${c.toit}" stroke-width="1.4"/><path d="M7-21v7.5" stroke="${c.toit}" stroke-width=".9"/>` +
+    `<path d="M-14-7h9v2h-9zM-13-5h7v2h-7z" fill="#8a6a4a"/>` +
+    [-9, 11]
+      .map(
+        x =>
+          `<circle cx="${x}" cy="-5" r="5" fill="${c.roue}" stroke="${c.corps2}" stroke-width="1.2"/><path d="M${x - 4} -5h8M${x} -9v8M${x - 2.8} -7.8l5.6 5.6M${x + 2.8} -7.8l-5.6 5.6" stroke="${c.corps2}" stroke-width=".8"/><circle cx="${x}" cy="-5" r="1.2" fill="${c.corps2}"/>`
+      )
+      .join('') +
+    semis([[-14, -30], [-4, -33], [6, -33], [15, -28]], 0.9, c.corps),
+// Sous la mer.
+  lanterneEtoile: c =>
+    `<circle cx="0" cy="-15" r="11" fill="${c.etoile}" opacity=".25"/>` +
+    ombreMer(6) +
+    `<rect x="-3.5" y="-2" width="7" height="2" rx="1" fill="${c.cadre}"/><rect x="-.8" y="-9" width="1.6" height="7" fill="${c.cadre}"/>` +
+    etoile(0, -15.5, 8, c.etoile2) +
+    etoile(0, -15.5, 6.6, c.etoile) +
+    etoile(0, -15.5, 3.2, c.coeur) +
+    reflet(-2.4, -18, 1.2, 0.8),
+  pierresEmpilees: c =>
+    ombreMer(10, 2.4) +
+    [[0, -2.8, 9, 3, c.p1], [0.6, -7.6, 7, 2.6, c.p2], [-0.4, -11.8, 5.2, 2.2, c.p3], [0.4, -15.4, 3.4, 1.8, c.p1]]
+      .map(([x, y, rx, ry, col]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${col}"/>${reflet(x - rx * 0.35, y - ry * 0.4, rx * 0.3, 0.6)}`)
+      .join('') +
+    paillettes(c, [[-5, -3], [4, -8], [-2, -12], [1, -15.5]]),
+  conque: c =>
+    ombreMer(14, 2.6) +
+    `<path d="M-17-7L1-14Q13-15 15-6Q15 1 7 1H-1Q-9 0-17-7z" fill="${c.fond}"/>` +
+    `<path d="M-13-8.4l3 6M-8.6-10.2l3.4 8M-4-11.8l3 10.6" stroke="${c.strie}" stroke-width="1" fill="none" stroke-linecap="round"/>` +
+    semis([[-10.6, -10.6], [-6, -12.6], [-1.4, -14.2], [3.4, -14.8]], 1.2, c.fond) +
+    `<path d="M3-12Q17-16 17-3Q12 3 3-1Q7-6 3-12z" fill="${c.interieur}"/><path d="M5-10Q12-11 13-4" stroke="#fff" stroke-width=".8" fill="none" opacity=".6"/>` +
+    reflet(-6, -8.4, 2.4, 0.8) +
+    paillettes(c, [[-10, -6], [-3, -8], [-6, -3]]),
+  ballon: c => {
+    const A = c.arc || [c.b, c.bande, c.b, c.bande, c.b],
+      quartier = (a, b, col) => `<path d="M0-17Q${a}-8.5 0 0Q${b}-8.5 0-17z" fill="${col}"/>`;
+    return (
+      ombreMer(8, 2) +
+      `<circle cx="0" cy="-8.5" r="8.5" fill="${A[4]}"/><path d="M0-17A8.5 8.5 0 0 0 0 0Q-7-8.5 0-17z" fill="${A[0]}"/>` +
+      quartier(-7, -2.6, A[1]) +
+      quartier(-2.6, 2.6, A[2]) +
+      quartier(2.6, 7, A[3]) +
+      `<ellipse cx="0" cy="-16.2" rx="1.8" ry="1" fill="#fffdf9" stroke="${c.b}" stroke-width=".5"/>` +
+      `<path d="M-4.6-13.4q-2 2.4-2 5.6" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".55"/>` +
+      paillettes(c, [[-5, -9], [4.6, -6], [1, -13], [-2, -4]])
+    );
+  },
+  geyser: c =>
+    `<path d="M-3.4-6Q-6-20-2-34h4Q6-20 3.4-6z" fill="${c.bulle}" opacity=".25"/>` +
+    ombreMer(12, 2.4) +
+    `<path d="M-12 0q4-6.4 12-6.4T12 0z" fill="#d8bd84"/><ellipse cx="0" cy="-5.8" rx="4.6" ry="1.4" fill="#b89a5f"/>` +
+    [[0, -9, 2.6], [-2.6, -13, 2], [2.6, -15, 2.4], [-1, -19.4, 3], [2.4, -23.4, 1.8], [-2.6, -25.6, 2.2], [0.8, -29.4, 2.6], [-1.6, -33, 1.6], [2, -34.6, 1.8]]
+      .map(
+        ([x, y, r]) =>
+          `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.bulle}" fill-opacity=".45" stroke="${c.bord}" stroke-width=".8"/>` +
+          (c.irise ? `<path d="M${x - r * 0.6} ${y + r * 0.3}q${r * 0.6} ${r * 0.5} ${r * 1.2} 0" stroke="${c.irise}" stroke-width=".6" fill="none"/>` : '') +
+          `<circle cx="${(x - r * 0.35).toFixed(2)}" cy="${(y - r * 0.35).toFixed(2)}" r="${(r * 0.3).toFixed(2)}" fill="#fff"/>`
+      )
+      .join(''),
+  hamac: c =>
+    lueur(c, 0, -10, 20, 10) +
+    ombreMer(25, 3.2) +
+    `<path d="M-25 0q-2-15 4-19 6-2 8.5 5 2 7 1 14z" fill="#8e98a3"/><path d="M25 0q2-15-4-19-6-2-8.5 5-2 7-1 14z" fill="#8e98a3"/>` +
+    `<path d="M-22-15q2-3 6-1.6M17-16.6q4-1.4 5 1.6" stroke="#b3bcc5" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
+    `<path d="M-15-15Q0 7 15-15Q0-3-15-15z" fill="${c.c}"/>` +
+    `<path d="M-12-10.6Q0 1 12-10.6M-13.6-12.8Q0-1 13.6-12.8" stroke="${c.c2}" stroke-width=".9" fill="none"/>` +
+    [-9, -4.5, 0, 4.5, 9].map(x => `<path d="M${x} ${(-8.6 + (x * x) / 14).toFixed(1)}l0 ${(5 - (x * x) / 30).toFixed(1)}" stroke="${c.c2}" stroke-width=".8"/>`).join('') +
+    `<path d="M-15-15l-2.4-2M15-15l2.4-2" stroke="${c.c2}" stroke-width="1.6" stroke-linecap="round"/>` +
+    semis([[-15.5, -12.5], [15.5, -12.5], [-9, -5], [9, -5], [0, -3]], 1, c.c2),
+  statueTortue: c =>
+    ombreMer(13, 2.6) +
+    `<rect x="-12" y="-4.5" width="24" height="4.5" rx="1.2" fill="${c.pierre2}"/>` +
+    `<ellipse cx="-9" cy="-5.6" rx="4.2" ry="1.8" fill="${c.pierre2}"/><ellipse cx="8" cy="-5.6" rx="4.2" ry="1.8" fill="${c.pierre2}"/>` +
+    `<path d="M7-8q3-2 5.4-5" stroke="${c.pierre}" stroke-width="3.4" stroke-linecap="round"/><circle cx="13" cy="-13" r="4.2" fill="${c.pierre}"/>` +
+    `<path d="M-11.5-5.6q0-13 11.5-13 11.5 0 11.5 13z" fill="${c.pierre}"/>` +
+    (c.mousse ? mousseSur(c, -0.6, -11, 9.6, 7.4, 5) : '') +
+    `<path d="M-4-14.4l4-1.6 4 1.6v4.2l-4 1.6-4-1.6zM-4-10.2l-5.6 2.6M4-10.2l5.6 2.6M-4-14.4l-3.6-1.8M4-14.4l3.6-1.8M0-16v-2.4" stroke="${c.pierre2}" stroke-width=".9" fill="none"/>` +
+    `<path d="M-11.5-5.6h23" stroke="${c.pierre2}" stroke-width="1.4"/>` +
+    `<path d="M12.2-14.4q1-1.1 2 0" stroke="#3a2f3f" stroke-width=".8" fill="none" stroke-linecap="round"/><path d="M12.6-11.4q1.4 1.1 2.8-.2" stroke="#3a2f3f" stroke-width=".8" fill="none" stroke-linecap="round"/>` +
+    reflet(-4, -15.6, 2.6, 1) +
+    (c.mousse ? mousseSur(c, -6, -3.6, 6, 1.6, 3) + mousseSur(c, 7, -3.6, 5, 1.4, 3) : '') +
+    paillettes(c, [[-6, -10], [5, -13], [13, -14], [0, -2.4]]),
+  laminaire: c =>
+    lueur(c, 0, -26, 16, 28) +
+    ombreMer(8, 2) +
+    `<path d="M-5 0q1.5-3.4 5-3.4T5 0" stroke="${c.c2}" stroke-width="1.8" fill="none"/>` +
+    `<path d="M0-3Q-3-17 1-29T-1-50" stroke="${c.c2}" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+    [[-9, 1, -1.4], [-16, -1, 0.6], [-23, 1, 1], [-30, -1, 0.6], [-37, 1, -0.6], [-44, -1, -1]]
+      .map(
+        ([y, s, x]) =>
+          `<path d="M${x} ${y}Q${x + s * 13} ${y - 1} ${x + s * 15} ${y - 15}Q${x + s * 4} ${y - 12} ${x} ${y}z" fill="${c.c}"/><path d="M${x} ${y}Q${x + s * 9} ${y - 3} ${x + s * 14} ${y - 13}" stroke="${c.c2}" stroke-width=".6" fill="none"/><circle cx="${x + s * 1.2}" cy="${y - 0.8}" r="1.3" fill="${c.c2}"/>`
+      )
+      .join('') +
+    `<path d="M-1-50q-5-6 1-14 5 7-1 14z" fill="${c.c}"/>`,
+  grotte: c =>
+    ombreMer(26, 4) +
+    `<path d="M-26 0Q-29-16-18-26Q-8-33 2-30Q14-27 20-15Q24-7 22 0z" fill="${c.pierre}"/>` +
+    `<path d="M-15-24q8-6 17-4M7-26q8 3 12 10M-22-10q-1-5 1-9" stroke="${c.pierre2}" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
+    `<path d="M-11 0q0-16 11-16T11 0z" fill="#2c4a55"/><path d="M-7 0q0-11 7-11T7 0z" fill="#1f3a44"/>` +
+    `<ellipse cx="-9" cy="-.6" rx="3" ry="1.6" fill="${c.pierre2}"/><ellipse cx="8.6" cy="-.8" rx="2.4" ry="1.4" fill="${c.pierre2}"/><ellipse cx="-12.6" cy="-.4" rx="1.6" ry="1" fill="${c.pierre}"/>` +
+    `<path d="M16 0q-2-6 0-11M18.6 0q2-5 0-9" stroke="#3fa66b" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+    (c.mousse ? mousseSur(c, -2, -17, 22.4, 13.4, 7) + mousseSur(c, -21, -3, 5, 4, 3) : '') +
+    paillettes(c, [[-18, -14], [-6, -24], [12, -19], [18, -7], [-20, -5]]),
+  chateauEngl: c =>
+    ombreMer(22, 3.4) +
+    `<rect x="-20" y="-24" width="8" height="24" fill="${c.pierre}"/><rect x="12" y="-24" width="8" height="24" fill="${c.pierre}"/>` +
+    `<rect x="-13" y="-15" width="26" height="15" fill="${c.pierre}"/><path d="M-13-15v-2.4h3.2v2.4h3.2v-2.4h3.2v2.4h6.8v-2.4h3.2v2.4h3.2v-2.4h3.2v2.4z" fill="${c.pierre}"/>` +
+    `<rect x="-5.5" y="-33" width="11" height="18" fill="${c.pierre}"/>` +
+    `<path d="M16-24h4V0h-4zM2.5-33h3v18h-3z" fill="${c.pierre2}" opacity=".7"/>` +
+    `<path d="M-21.5-24l5.5-10 5.5 10zM10.5-24l5.5-10 5.5 10zM-7-33l7-13 7 13z" fill="${c.toit}"/>` +
+    `<path d="M0-46v-5" stroke="${c.pierre2}" stroke-width=".8"/><path d="M0-51l4.4 1.4L0-48.2z" fill="${c.toit}"/>` +
+    `<path d="M-3.6 0v-6.4q3.6-4.4 7.2 0V0z" fill="#2c4a55"/>` +
+    [[-16, -18], [16, -18], [0, -27], [-8.5, -10], [8.5, -10]].map(([x, y]) => `<path d="M${x - 1.4} ${y + 3}v-2.4q1.4-2 2.8 0v2.4z" fill="#2c4a55"/>`).join('') +
+    `<path d="M-22 0q-3-5 0-9t0-8M22 0q3-5 0-9" stroke="#3fa66b" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+    paillettes(c, [[-16, -8], [4, -22], [15, -12], [-2, -38], [-9, -4]]),
   // Le pommier de la Boutique, aussi dans le fond du verger (ZONES) : l'arbre et ses pommes.
   pommier: c => ART.arbre(c) + semis([[-5, -24], [5, -27], [7, -17], [-7, -15], [1, -19]], 2.2, c.pomme),
   tuft: () =>
@@ -1688,6 +2056,8 @@ const teinteDecor = (t, c) => {
   const T = COULEURS_DECOR[t];
   return T && (T[c || 0] || T[0]);
 };
+// Les six morceaux du chemin de pierres (CHEMINS, data.js).
+Object.keys(CHEMINS).forEach(t => (ART[t] = CHEMIN(CHEMINS[t])));
 // Sans teinte donnée (soirée, bascule, fonds des lieux), un décor a sa première couleur.
 // Un objet d'un lot pas encore sorti (LOTS, data.js) peut ne pas encore avoir de dessin.
 Object.keys(COULEURS_DECOR).forEach(t => {
