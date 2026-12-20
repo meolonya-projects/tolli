@@ -374,7 +374,7 @@ function decouverte(a) {
       r ? `${rubanRobe(r, niv, 'apres', t(1))}<p class="apres decouv-niv" style="${t(1)}">${pastilleNiveau(niv)}</p>` : ''
     }${
       v
-        ? `<button type="button" class="apres decouv-album${neuve ? ' neuve' : ''}" id="histoire" style="${t(1.6)}"><span class="vig colle">${dessinVignette(v)}</span><span class="da-t"><b>${DECOUVERTE.vignette} ${n}</b><em>${DECOUVERTE.voir}</em></span>${
+        ? `<button type="button" class="apres decouv-album${neuve ? ' neuve' : ''}" id="histoire" style="${t(1.6)}"><span class="vig colle">${dessinVignette(v)}</span><span class="da-t"><b>${DECOUVERTE.saVignette}</b><em>${DECOUVERTE.voir}</em></span>${
             neuve ? `<span class="tampon"><i class="eclat"></i><span class="tampon-c"><svg viewBox="-7 -7 14 14" aria-hidden="true">${SYMBOLE_NIVEAU.r}</svg><b>${DECOUVERTE.nouveau}</b></span></span>` : ''
           }</button>`
         : ''

@@ -1607,7 +1607,7 @@ const BONUS_JOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.35';
+const VERSION = '0.36';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 // Liens de l'app (fiche 11), chacun une seule valeur : l'adresse de contact (« Une idée, un souci ? », points 5) et le
@@ -2914,7 +2914,7 @@ const FICHE = {
 // Découverte (fiche 01, temps 2 ; maquettes validées le 4/12) : un seul écran. La caisse et « Libérer » (bulle du
 // compagnon) ; l'animal sort et saute, puis tout éclate ensemble (eclat, en s : rayons sur tout l'écran, couleur du
 // niveau, confettis, étoiles) ; au temps F, le cadre et « Félicitations ! » d'un coup, puis l'espèce, la robe et sa
-// pastille, la carte de la vignette (« Vignette 8 · Voir → », tampon « Nouveau » quand elle est nouvelle). Le rythme
+// pastille, la carte de la vignette (« Sa vignette · Voir → », sans numéro depuis le 20/12, tampon « Nouveau » quand elle est nouvelle). Le rythme
 // selon le niveau (récompense variable) : F, chute des confettis (finie avant F), tour des rayons (s).
 const DECOUVERTE = {
   titre: 'Nouvelle arrivée !',
@@ -2922,6 +2922,7 @@ const DECOUVERTE = {
   bravo: 'Félicitations !',
   robe: 'Robe',
   vignette: 'Vignette',
+  saVignette: 'Sa vignette',
   voir: 'Voir →',
   nouveau: 'Nouveau',
   eclat: 1.6,
@@ -2954,6 +2955,7 @@ const ALBUM = {
   terre: 'Sur terre',
   mer: 'Sous la mer',
   inconnue: 'À découvrir',
+  robeInconnue: 'Robe à découvrir',
   robes: 'Les robes',
   robesIntro: 'Chaque nouvelle arrivée porte une robe, plus ou moins rare.',
   chances: { c: '6 fois sur 10', p: '3 fois sur 10', r: '1 fois sur 10', l: '3 fois sur 100' },

@@ -1,7 +1,8 @@
 // Animaux (fiche 18 ; album en vignettes, fiche 01, temps 2, maquettes validées le 3/12) : une section du menu. En
 // haut, les animaux sauvés et les vignettes découvertes ; le ⓘ des chances dans la barre du haut ; « Sur terre » et
-// « Sous la mer » en marque-pages ; les vignettes numérotées (vignettesAlbum, regles.js), 3 par ligne sur terre, 4 sous
-// la mer ; une vignette touchée ouvre sa page.
+// « Sous la mer » en marque-pages ; puis une ligne par robe (retours du 20/12, maquettes validées : le nom de la robe sur
+// son ruban et sa pastille, « Robe à découvrir » tant qu'aucune case n'est trouvée), une vignette par membre (3 sur terre,
+// 2 sous la mer), sans numéro, le membre et « ×3 » ; une vignette touchée ouvre sa page (vignettesAlbum, regles.js).
 function animaux(monde = S.world === 'lagon' && S.lagon ? 'lagon' : 'ferme') {
   const p = {
     title: MENU.find(m => m[0] === 'animaux')[1],
@@ -28,9 +29,10 @@ const lesRobes = () =>
         .map(n => `<p>${pastilleNiveau(n)}<b>${ALBUM.chances[n]}</b></p>`)
         .join('')}</section>`
   });
-// Le dessin d'une vignette sur son petit pré (terre) ou son lagon (mer), à sa taille juste parmi les autres animaux.
-const dessinVignette = v =>
-  `<span class="fa-pre${v.w === 'lagon' ? ' mer' : ''}"><svg viewBox="-24 -34 50 42"><g transform="scale(${r2((TAILLE_CARTE[v.r.e] || 1) / (v.w === 'lagon' ? 1.3 : 1))})">${animalSVG(v.m, 'debout', indiceRobe(v.r))}</g></svg></span>`;
+// Le dessin d'une vignette sur son petit pré (terre) ou son lagon (mer), à sa taille juste parmi les autres animaux ;
+// dans l'album, le nombre de tes animaux de cette vignette dans le coin (« ×3 », retours du 20/12).
+const dessinVignette = (v, k) =>
+  `<span class="fa-pre${v.w === 'lagon' ? ' mer' : ''}"><svg viewBox="-24 -34 50 42"><g transform="scale(${r2((TAILLE_CARTE[v.r.e] || 1) / (v.w === 'lagon' ? 1.3 : 1))})">${animalSVG(v.m, 'debout', indiceRobe(v.r))}</g></svg>${k ? `<i class="vig-nb">×${k}</i>` : ''}</span>`;
 const albumHtml = monde => {
   const V = vignettesAlbum(S),
     tete = (ic, n, mot) => `<div><p><i class="alb-ic">${ic}</i><b>${n}</b></p><span>${mot}</span></div>`;
@@ -46,12 +48,18 @@ const albumHtml = monde => {
     monde,
     'monde',
     'marque-pages'
-  )}<div class="feuille"><div class="alb${monde === 'lagon' ? ' mer' : ''}">${V.filter(v => v.w === monde)
-    .map(v =>
-      v.animaux.length
-        ? `<button type="button" class="vig" data-vig="${v.n}">${dessinVignette(v)}<i class="vig-n">${v.n}</i><b>${nomMembre({ t: v.r.e, m: v.m }, true)}</b><span>${v.r.n}</span></button>`
-        : `<div class="vig inconnue" aria-label="${ALBUM.inconnue}"><i class="vig-n">${v.n}</i><b>?</b></div>`
-    )
+  )}<div class="feuille"><div class="alb${monde === 'lagon' ? ' mer' : ''}">${[...new Set(V.filter(v => v.w === monde).map(v => v.r))]
+    .map(r => {
+      const L = V.filter(v => v.r === r),
+        vue = L.some(v => v.animaux.length);
+      return `<section class="alb-robe">${
+        vue ? `<div class="alb-robe-t">${rubanRobe(r, r.niv, 'mini')}${pastilleNiveau(r.niv)}</div>` : `<div class="alb-robe-t"><p class="ruban mini cache"><span>${ALBUM.robeInconnue}</span></p></div>`
+      }<div class="alb-l">${L.map(v =>
+        v.animaux.length
+          ? `<button type="button" class="vig" data-vig="${v.n}">${dessinVignette(v, v.animaux.length)}<b>${nomMembre({ t: v.r.e, m: v.m }, true)}</b></button>`
+          : `<div class="vig inconnue" role="img" aria-label="${ALBUM.inconnue}"><span class="fa-pre"></span><b>&nbsp;</b><i class="vig-q">?</i></div>`
+      ).join('')}</div></section>`;
+    })
     .join('')}</div></div>`;
 };
 // Page d'une vignette (maquettes T11-V1 à V3) : la vignette en grand, sa pastille, puis vos animaux en liste, triés
@@ -72,7 +80,7 @@ function pageVignette(n) {
     return `<ul class="vig-liste">${L.map(a => ligne(a, true)).join('')}</ul>`;
   };
   const p = {
-    title: `${DECOUVERTE.vignette} ${n}`,
+    title: DECOUVERTE.vignette,
     sous: true,
     html: () =>
       `${carteRobe(v.r, v.m)}${v.r.d ? `<p class="vig-histoire-l"><button type="button" class="btn alt vig-histoire" id="robeB">${picto('autres', 'livre')}${FICHE.histoire}</button></p>` : ''}
