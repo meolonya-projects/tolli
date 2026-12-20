@@ -19,12 +19,10 @@ const NAV_DO = {
   shop: () => shop(),
   soutien: () => soutien()
 };
-// « Ma journée » : bouton rond surélevé, son libellé à l'intérieur (charte « Potager doux »).
+// Menu du bas (fiche 28) : chaque picto dans sa pastille ; « Bilan du soir » au centre, rond plat, son libellé dessous.
 $('tabbar').innerHTML = MENU.map(([k, l]) => {
-  const ic = `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">${NAV_ICON[k]}</svg>`;
-  return k === 'soir'
-    ? `<button id="nav-${k}" class="big"><span class="ic">${ic}<span>${l}</span></span></button>`
-    : `<button id="nav-${k}"><span class="ic">${ic}</span><span>${l}</span></button>`;
+  const ic = `<span class="ic"><svg class="pmenu" viewBox="0 0 32 32" aria-hidden="true">${NAV_ICON[k]}</svg></span>`;
+  return `<button id="nav-${k}"${k === 'soir' ? ' class="big"' : ''}>${ic}<span class="mot">${l}</span></button>`;
 }).join('');
 MENU.forEach(
   ([k]) =>

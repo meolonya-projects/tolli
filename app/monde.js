@@ -153,8 +153,11 @@ function render() {
   // En bas à droite, la bascule terre / mer.
   bascule(w);
   trousCarte();
-  // « Ma journée » scintille tant qu'il reste un soir à raconter (hier à rattraper ou aujourd'hui).
-  $('nav-soir').classList.toggle('glow', !!aRaconter(S));
+  // « Bilan du soir » : jaune tant qu'il reste un soir à raconter (hier à rattraper ou aujourd'hui), sinon beige clair
+  // avec « À demain ! » (fiche 28).
+  const aFaire = !!aRaconter(S);
+  $('nav-soir').classList.toggle('glow', aFaire);
+  $('nav-soir').querySelector('.mot').textContent = aFaire ? MENU.find(([k]) => k === 'soir')[1] : BILAN_FAIT;
   if (curHL) lightOn(curHL);
   souvenirDuJour();
   rappelDuJour();

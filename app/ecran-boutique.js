@@ -127,10 +127,6 @@ function sacHtml(k, filtre, cabine) {
 // Objets : une section du menu, ouverte sur la Boutique, onglet Décors (fiche 18, partie 3). En haut, « Boutique » et
 // « Mon sac » en marque-pages (rayon) ; sur la feuille blanche, les catégories en pastilles avec leur picto (tab), puis
 // le contenu. Les pièces en haut à droite (fiche 22).
-const ICO_OBJETS = {
-  boutique: OBJETS_ICO.boutique,
-  sac: `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">${NAV_ICON.shop}</svg>`
-};
 const CAT_PICTO = {
   decor: () => `<svg viewBox="-32 -40 64 48"><g>${decorArt('arbre', 0)}</g></svg>`,
   food: () => `<svg viewBox="-12 -12 24 24"><g>${PICTO.nourriture.pommes}</g></svg>`,
@@ -149,7 +145,7 @@ function shop(rayon = 'boutique', tab = 'decor', merci = false) {
     html: () => {
       if (!cats().some(t => t[0] === tab)) tab = 'decor';
       return `${onglets(
-        SAC.onglets.map(([k, n]) => [k, `${ICO_OBJETS[k]}<span>${n}</span>`]),
+        SAC.onglets.map(([k, n]) => [k, `${OBJETS_ICO[k]}<span>${n}</span>`]),
         rayon,
         'rayon',
         'marque-pages'

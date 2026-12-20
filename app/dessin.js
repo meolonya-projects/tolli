@@ -1958,19 +1958,25 @@ const coeurHumeur = plein =>
   `<svg viewBox="1.63 3.38 20.73 17.62" aria-hidden="true"><path d="${HEART_PATH}" fill="${plein ? '#ff7a8a' : 'none'}" stroke="#ff7a8a" stroke-width="2"/></svg>`;
 const HEART_SVG = `<svg viewBox="0 0 24 24" width="16" height="16"><path d="${HEART_PATH}" fill="#ff7a8a"/></svg>`;
 // Menu du bas (MENU, data.js) : visible sur le monde seulement ; chaque entrée ouvre sa page.
-// Objets (fiche 22) : le marque-page « Boutique » (un étal) ; « Mon sac » reprend le sac du menu (NAV_ICON.shop).
+// Objets (fiche 22) : les marque-pages « Boutique » (un étal) et « Mon sac » (un sac).
 const OBJETS_ICO = {
   boutique:
-    '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 9.5 5 4h14l2 5.5c0 1.4-1.1 2.5-2.5 2.5S16 10.9 16 9.5c0 1.4-1.1 2.5-2.5 2.5h-3C9.1 12 8 10.9 8 9.5 8 10.9 6.9 12 5.5 12S3 10.9 3 9.5z"/><path d="M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 20v-4.5h4V20"/></svg>'
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 9.5 5 4h14l2 5.5c0 1.4-1.1 2.5-2.5 2.5S16 10.9 16 9.5c0 1.4-1.1 2.5-2.5 2.5h-3C9.1 12 8 10.9 8 9.5 8 10.9 6.9 12 5.5 12S3 10.9 3 9.5z"/><path d="M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 20v-4.5h4V20"/></svg>',
+  sac: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M5 9h14l-1 11H6zM8 9V7a4 4 0 0 1 8 0v2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M5 9h14l-1 11H6z"/></svg>'
 };
+// Pictos du menu du bas (fiche 28, maquettes validées le 20/12) : pleins, d'une seule couleur, comme les animaux de
+// Tölli : contour foncé (--s), ton principal (--f), ton clair (--l), reflet blanc ; couleurs dans style.css (.pmenu).
+// Monde : la colline (pousse, eau à mi-hauteur), la même sur terre et sous la mer ; Objets : le coffre ; Bilan du
+// soir : l'assiette et ses couverts ; Animaux : la patte ; Soutien : le cœur.
+const COLLINE = 'M2.6 25.4c0-7 6-12 13.4-12s13.4 5 13.4 12c0 1.4-1 2.4-2.4 2.4H5c-1.4 0-2.4-1-2.4-2.4z';
 const NAV_ICON = {
-  monde: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
-  shop: '<path d="M5 9h14l-1 11H6zM8 9V7a4 4 0 0 1 8 0v2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M5 9h14l-1 11H6z"/>',
-  soir: '<path d="M15 3a8 8 0 1 0 6 13A9 9 0 0 1 15 3z"/><circle cx="7" cy="6" r="1.2"/><circle cx="4" cy="10" r=".9"/>',
-  soutien:
-    '<path d="M12 20s-7-4.4-7-10a3.8 3.8 0 0 1 7-2.2A3.8 3.8 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  monde: `<defs><clipPath id="navColline"><path d="${COLLINE}"/></clipPath></defs><path d="${COLLINE}" class="f"/><path clip-path="url(#navColline)" d="M1 20.6c2.2-1.4 4.4-1.4 6.6 0s4.4 1.4 6.4 0 4.4-1.4 6.4 0 4.4 1.4 6.6 0 4.4-1.4 6.6 0V30H1z" class="l"/><path d="M10 25c1.4.5 2.7.4 4-.4c2-1.4 4.4-1.4 6.4 0c1.3.9 2.6 1 4 .4" class="vague"/><path d="${COLLINE}" fill="none"/><path d="M16 13.6v-3" class="tige"/><ellipse cx="13.8" cy="8.4" rx="1.8" ry="3.1" transform="rotate(-40 13.8 8.4)" class="f"/><ellipse cx="18.2" cy="8.4" rx="1.8" ry="3.1" transform="rotate(40 18.2 8.4)" class="f"/><path d="M9 17.6a6.5 6.5 0 0 1 2.6-2" class="wl"/>`,
+  shop: '<path d="M4 15.4h24v10.2a2.4 2.4 0 0 1-2.4 2.4H6.4A2.4 2.4 0 0 1 4 25.6z" class="f"/><path d="M4 15.4v-2.6c0-4.2 3-7 6.4-7h11.2c3.4 0 6.4 2.8 6.4 7v2.6z" class="f"/><path d="M4 15.4h24" fill="none"/><path d="M9.6 5.9V28M22.4 5.9V28" class="bande"/><rect x="13.2" y="13" width="5.6" height="6.6" rx="1.8" class="l"/><circle cx="16" cy="16.6" r="1" class="d"/><path d="M7 9.6a4.4 4.4 0 0 1 2.2-2.4" class="wl"/>',
+  soir: '<circle cx="16" cy="16" r="10.2" class="f"/><circle cx="16" cy="16" r="6.6" class="l"/><path d="M12.4 13.4a4.6 4.6 0 0 1 2.4-2.2" class="wl0"/><path d="M2.2 5h5.2v5.2a1.9 1.9 0 0 1-1.4 1.8v13.4a1.2 1.2 0 0 1-2.4 0V12a1.9 1.9 0 0 1-1.4-1.8z" class="f"/><path d="M3.95 4.6v5M5.65 4.6v5" class="fente"/><path d="M28.6 5c-1.8.4-3 2.6-3 6.4v1.8h1.4v12.2a1.2 1.2 0 0 0 2.4 0V5.4z" class="f"/>',
   animaux:
-    '<ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10.5" r="2.1"/><circle cx="9.6" cy="6.6" r="2.1"/><circle cx="14.4" cy="6.6" r="2.1"/><circle cx="18" cy="10.5" r="2.1"/>'
+    '<path d="M16 15.6c4.6 0 8.4 4.6 8.4 8.2 0 2.8-2.2 4.2-4.6 4.2-1.6 0-2.4-.8-3.8-.8s-2.2.8-3.8.8c-2.4 0-4.6-1.4-4.6-4.2 0-3.6 3.8-8.2 8.4-8.2z" class="f"/><ellipse cx="5.6" cy="14.2" rx="2.9" ry="3.6" transform="rotate(-24 5.6 14.2)" class="f"/><ellipse cx="11.4" cy="7.6" rx="3" ry="3.9" transform="rotate(-8 11.4 7.6)" class="f"/><ellipse cx="20.6" cy="7.6" rx="3" ry="3.9" transform="rotate(8 20.6 7.6)" class="f"/><ellipse cx="26.4" cy="14.2" rx="2.9" ry="3.6" transform="rotate(24 26.4 14.2)" class="f"/><ellipse cx="16" cy="23.6" rx="4" ry="2.6" class="l0"/><ellipse cx="11" cy="6.4" rx=".9" ry="1.3" class="w"/><ellipse cx="20.2" cy="6.4" rx=".9" ry="1.3" class="w"/>',
+  soutien:
+    '<path d="M16 28s-12-6.8-12-15.2a6.4 6.4 0 0 1 12-3.2 6.4 6.4 0 0 1 12 3.2C28 21.2 16 28 16 28z" class="f"/><path d="M8.4 11a3.4 3.4 0 0 1 3-1.6" class="wl"/><path d="M16 21.4c-2-1.2-3.8-2.8-3.8-4.7a2 2 0 0 1 3.8-.9 2 2 0 0 1 3.8.9c0 1.9-1.8 3.5-3.8 4.7z" class="l0"/>'
 };
 // Bouton Statistiques en haut du monde (fiche 18) : une petite feuille qui pousse.
 const POUSSE =
@@ -2322,8 +2328,8 @@ const NUAGE_CALIN =
 const ruleIcon = i =>
   `<svg viewBox="0 0 24 24" fill="currentColor">${
     {
-      soir: NAV_ICON.soir,
-      maison: NAV_ICON.monde,
+      soir: '<path d="M15 3a8 8 0 1 0 6 13A9 9 0 0 1 15 3z"/><circle cx="7" cy="6" r="1.2"/><circle cx="4" cy="10" r=".9"/>',
+      maison: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
       patte:
         '<ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="6.2" cy="10.5" r="2.1"/><circle cx="9.7" cy="6.7" r="2.2"/><circle cx="14.3" cy="6.7" r="2.2"/><circle cx="17.8" cy="10.5" r="2.1"/>'
     }[i]

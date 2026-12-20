@@ -1477,7 +1477,7 @@ const RETOUR = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.32';
+const VERSION = '0.33';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 // Liens de l'app (fiche 11), chacun une seule valeur : l'adresse de contact (« Une idée, un souci ? », points 5) et le
@@ -1627,7 +1627,7 @@ const TUTOS = {
     { t: 'Bienvenue dans ton monde !', joie: true },
     { t: "C'est ici que vivent les animaux que tu sauves." },
     { t: "Pour l'instant, la terre est aride. Elle verdira un peu plus à chaque journée enregistrée." },
-    { t: 'Pour enregistrer une journée, touche « Ma journée ».', hl: 'soir', wait: 'soir' },
+    { t: 'Pour enregistrer une journée, touche « Bilan du soir ».', hl: 'soir', wait: 'soir' },
     { t: 'Commençons par hier : raconte-moi ta journée !', wait: 'soiree' },
     { t: "Ces jauges se remplissent avec tes repas végétaux. Quand l'une est pleine, un animal arrive !", wait: 'bilan' },
     { t: 'Décore ton monde à ton goût : touche « Objets ».', hl: 'objets' },
@@ -2716,15 +2716,17 @@ const CARTE = {
   fissure: '#c9a873',
   voile: '#6b6a5a'
 };
-// Menu du bas (fiche 18, décidé le 27/11, essai du sac) : [clé, libellé] ; « Ma journée » au centre. En haut du monde, à
+// Menu du bas (fiche 18, décidé le 27/11, essai du sac ; fiche 28, 20/12) : [clé, libellé] ; « Bilan du soir » au centre,
+// jaune tant qu'il reste un soir à raconter, puis beige clair avec BILAN_FAIT jusqu'au lendemain. En haut du monde, à
 // droite : Statistiques (STATS_TITRE) et la roue crantée (réglages).
 const MENU = [
   ['monde', 'Monde'],
   ['shop', 'Objets'],
-  ['soir', 'Ma journée'],
+  ['soir', 'Bilan du soir'],
   ['animaux', 'Animaux'],
   ['soutien', 'Soutien']
 ];
+const BILAN_FAIT = 'À demain !';
 // Statistiques (fiche 18) : un moment à part, ouvert par le petit bouton en haut du monde ; sous les pourcentages des
 // jauges, une seule légende.
 const STATS_TITRE = 'Statistiques';
