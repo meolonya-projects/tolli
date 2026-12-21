@@ -82,7 +82,7 @@ function info(id) {
       document.querySelectorAll('#pgBody .fa-pre svg').forEach(svg => centrerDessin(svg));
       // Un nom long rétrécit pour que le panneau tienne entre Retour et Fermer (19 px au plus petit : texte en grand, contraste 3:1 sur le bois clair).
       const nom = document.querySelector('#pgBody .fa-enseigne h2');
-      for (let t = 28; nom.scrollWidth > nom.clientWidth && t > 19; ) nom.style.fontSize = --t + 'px';
+      for (let t = 28; nom.scrollWidth > nom.clientWidth && t > 19;) nom.style.fontSize = --t + 'px';
       // Caractère : une bulle par-dessus la page (elle ne pousse rien), la pointe sous le milieu de la carte ; un toucher
       // n'importe où la referme.
       const bulle = $('carInfo'),
@@ -136,15 +136,15 @@ function info(id) {
       // Son foyer (fiche 18, fiche 23 : le même bloc que sur l'écran du nom) : « Changer » ouvre la liste ; un toucher le
       // déplace, la carte montre son nouveau lieu ; s'il complète pour la première fois le lieu en cours, la fête s'ouvre.
       bindFoyer(i => {
-          if (i === a.z || !changerDeLieu(S, a.id, i)) return;
-          save();
-          voirLieu(i);
-          render();
-          if (aFeter(S).length) {
-            home();
-            feteDue();
-          } else redraw(p);
-        });
+        if (i === a.z || !changerDeLieu(S, a.id, i)) return;
+        save();
+        voirLieu(i);
+        render();
+        if (aFeter(S).length) {
+          home();
+          feteDue();
+        } else redraw(p);
+      });
       // Nourrir : un plaisir, jamais une obligation ; grisé quand tous ses cœurs sont remplis (sanctuaire complet compris,
       // fiche 20) ; stock vide : le panneau de sa seule nourriture, par-dessus la fiche (fiche 22).
       $('feedB').onclick = () => {

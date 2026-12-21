@@ -53,7 +53,7 @@ h1,h2,h3,h4{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.
 .page .wrap{padding:6px 18px 32px;animation:up .25s ease}
 @keyframes up{from{transform:translateY(16px);opacity:0}}
 .page h3{font-size:var(--t-xl);margin-bottom:6px}.page p{margin:0 0 12px;color:var(--soft)}.page h4{font-size:var(--t-m);margin:16px 0 6px}
-.wide{width:100%}.center{display:block;margin:10px auto 0;text-align:center}.soft{color:var(--soft)}
+.wide{width:100%}.center{display:block;margin:10px auto 0;text-align:center}
 .menu{display:flex;flex-direction:column;gap:12px;margin:6px 0 14px}
 .hero{display:flex;justify-content:center;gap:4px;margin:4px 0 8px}.hero svg{width:84px;height:70px}
 /* Soirée « Ma journée » : Oui / Pas tout à fait, puis grille moments × catégories */

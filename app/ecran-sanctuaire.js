@@ -36,14 +36,18 @@ function bindListeLieux(id, choisi, cache) {
     if (on) $('lieux').scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   };
   $(id).onclick = () => ouvre($('lieux').hidden);
-  $('lieux').querySelectorAll('[data-lieu]').forEach(
-    b =>
-      (b.onclick = () => {
-        $('lieux').querySelectorAll('[data-lieu]').forEach(c => c.setAttribute('aria-pressed', c === b));
-        ouvre(false);
-        choisi(+b.dataset.lieu);
-      })
-  );
+  $('lieux')
+    .querySelectorAll('[data-lieu]')
+    .forEach(
+      b =>
+        (b.onclick = () => {
+          $('lieux')
+            .querySelectorAll('[data-lieu]')
+            .forEach(c => c.setAttribute('aria-pressed', c === b));
+          ouvre(false);
+          choisi(+b.dataset.lieu);
+        })
+    );
 }
 // « Son foyer : » (fiche 18 ; écran du nom et fiche d'un animal, fiche 23) : le lieu z comme dans la liste des lieux
 // (petite image, nom, habitants) et, à droite sur sa carte, « Changer » s'il y a d'autres lieux possibles dans L ; la

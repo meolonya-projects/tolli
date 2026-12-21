@@ -718,8 +718,7 @@ const pattesO = (xs, c, palme, L = 5) =>
     .join('');
 // Tête d'oiseau : crête, tête ronde (peau nue colorée pour le faisan, la perdrix, le dindon), yeux, bec, barbillons.
 function teteO(F, r, hx, hy, yk, smile, M) {
-  const S = tr(r.l),
-    hr = F.hr,
+  const hr = F.hr,
     soie = r.soie,
     e = hr / 12;
   const shape = soie ? fuzzy(hx, hy, hr, hr * 0.95, 22, 0.7) : ell(hx, hy, hr, hr * 0.95);
@@ -740,8 +739,7 @@ function teteO(F, r, hx, hy, yk, smile, M) {
   return h;
 }
 function corpsO(r, cx, cy, rx, ry) {
-  const S = tr(r.l),
-    shape = r.soie ? fuzzy(cx, cy, rx, ry, 26, 1) : `<path d="M${r2(cx - rx)} ${r2(cy - ry * 0.3)}C${r2(cx - rx)} ${r2(cy - ry * 1.1)} ${r2(cx + rx * 0.9)} ${r2(cy - ry * 1.15)} ${r2(cx + rx)} ${r2(cy + ry * 0.1)}C${r2(cx + rx)} ${r2(cy + ry)} ${r2(cx - rx * 0.6)} ${r2(cy + ry * 1.1)} ${r2(cx - rx)} ${r2(cy - ry * 0.3)}Z"`;
+  const shape = r.soie ? fuzzy(cx, cy, rx, ry, 26, 1) : `<path d="M${r2(cx - rx)} ${r2(cy - ry * 0.3)}C${r2(cx - rx)} ${r2(cy - ry * 1.1)} ${r2(cx + rx * 0.9)} ${r2(cy - ry * 1.15)} ${r2(cx + rx)} ${r2(cy + ry * 0.1)}C${r2(cx + rx)} ${r2(cy + ry)} ${r2(cx - rx * 0.6)} ${r2(cy + ry * 1.1)} ${r2(cx - rx)} ${r2(cy - ry * 0.3)}Z"`;
   let g = r.pat ? MOTIF[r.pat](cx, cy, rx, ry, r) : '';
   if (r.neck) g += `${ell(cx + rx * 0.75, cy - ry * 0.75, rx * 0.42, ry * 0.5)} fill="${r.neck}"/>`;
   if (r.poitrine) g += `${ell(cx + rx * 0.8, cy + ry * 0.1, rx * (r.jabot ? 0.5 : 0.35), ry * (r.jabot ? 0.85 : 0.7))} fill="${r.poitrine}"/>`;
@@ -805,8 +803,7 @@ function poisson(F, r, pose, M) {
   const S = tr(r.l),
     lx = F.lx * (M.petit ? 0.72 : 1),
     hy = F.hy * (M.petit ? 0.85 : 1);
-  const nage = pose !== 'couche',
-    cy = pose === 'couche' ? -9 * hy : pose === 'geste' ? -18 : -20,
+  const cy = pose === 'couche' ? -9 * hy : pose === 'geste' ? -18 : -20,
     eyk = pose === 'couche' ? 'repos' : pose === 'sourit' ? 'ferme' : 'ouvert',
     up = pose === 'couche' ? -13.8 : -15.5;
   const p = (x, y) => [x * lx, cy + y * hy];

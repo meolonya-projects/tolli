@@ -39,15 +39,25 @@ function nourritures() {
 const parGroupe = (groupes, L, filtre, groupeDe, caseDe) =>
   groupes
     .filter(([k]) => filtre === 'tous' || k === filtre)
-    .map(([k, n]) => `${filtre === 'tous' ? `<h4 class="rayon-t">${n}</h4>` : ''}<div class="fa-amis objets">${L.filter(x => groupeDe(x) === k).map(caseDe).join('')}</div>`)
+    .map(
+      ([k, n]) =>
+        `${filtre === 'tous' ? `<h4 class="rayon-t">${n}</h4>` : ''}<div class="fa-amis objets">${L.filter(
+          x => groupeDe(x) === k
+        )
+          .map(caseDe)
+          .join('')}</div>`
+    )
     .join('');
-const parRayon = (w, L, filtre, caseDe) => parGroupe(filtre === 'tous' ? rayonsDu(w, L) : RAYONS[w], L, filtre, rayonDe, caseDe);
+const parRayon = (w, L, filtre, caseDe) =>
+  parGroupe(filtre === 'tous' ? rayonsDu(w, L) : RAYONS[w], L, filtre, rayonDe, caseDe);
 // Ligne sous les catégories : le nombre d'objets à gauche, le filtre des rayons à droite (« Tous les rayons ») ;
 // ligneChoix, pages.js.
-const ligneFiltre = (n, w, L, filtre) => ligneChoix(nb(n, MOTS.decor), OBJETS.rayon, [['tous', OBJETS.tous]].concat(rayonsDu(w, L)), filtre);
+const ligneFiltre = (n, w, L, filtre) =>
+  ligneChoix(nb(n, MOTS.decor), OBJETS.rayon, [['tous', OBJETS.tous]].concat(rayonsDu(w, L)), filtre);
 /* ---- Vêtements du compagnon (fiche 26, partie B ; maquettes validées le 19/12) ---- */
 // Un vêtement seul dans sa case, centré (retour du 19/12) par cadrerVet une fois affiché.
-const vetImg = (k, c) => `<svg class="vet-seul" viewBox="-19 -19 31 31"><g>${VET_DESSIN.seul(vetement(k).z, k, c)}</g></svg>`;
+const vetImg = (k, c) =>
+  `<svg class="vet-seul" viewBox="-19 -19 31 31"><g>${VET_DESSIN.seul(vetement(k).z, k, c)}</g></svg>`;
 // Centré dans les deux sens, dans un cadre d'au moins 30 (un petit objet reste petit) ; ce qui est découpé dans un corps
 // invisible (couverture, cape) ne compte pas : sans rien d'autre, le cadre fixe de vetImg reste.
 function cadrerVet(svg) {
@@ -62,7 +72,8 @@ function cadrerVet(svg) {
 }
 // Le compagnon en grand, sur son pré, qui porte hab (essai de la page d'un vêtement, cabine d'essayage) ; sans scaphandre,
 // pour bien voir ce qu'on essaie.
-const compagnonHabille = (hab, grand) => `<div class="apercu-comp${grand ? ' grand' : ''}">${surPre(surDessin(artOf(comp(S), 'assis', { hab, casque: false })))}</div>`;
+const compagnonHabille = (hab, grand) =>
+  `<div class="apercu-comp${grand ? ' grand' : ''}">${surPre(surDessin(artOf(comp(S), 'assis', { hab, casque: false })))}</div>`;
 // Boutique › Vêtements : le nombre de vêtements et un filtre par zone (et « Noël » pendant le kit), groupés par zone ;
 // chaque vêtement seul sur son petit pré, dans sa première couleur en vente, son prix dessous ; un toucher ouvre sa page.
 const groupeVet = v => (v.kit ? 'noel' : v.z);
@@ -73,8 +84,12 @@ function vetementsBoutique(filtre) {
   const L = vetementsEnVente(S),
     G = groupesVet(L);
   return (
-    ligneChoix(nb(L.filter(v => filtre === 'tous' || groupeVet(v) === filtre).length, MOTS.vet), VET_TXT.zone, [['tous', VET_TXT.toutes]].concat(G), filtre) +
-    parGroupe(G, L, filtre, groupeVet, caseVet)
+    ligneChoix(
+      nb(L.filter(v => filtre === 'tous' || groupeVet(v) === filtre).length, MOTS.vet),
+      VET_TXT.zone,
+      [['tous', VET_TXT.toutes]].concat(G),
+      filtre
+    ) + parGroupe(G, L, filtre, groupeVet, caseVet)
   );
 }
 // Mon sac › Vêtements, la cabine d'essayage : le compagnon en grand avec ce qu'il porte, un filtre par zone, ses
@@ -83,7 +98,9 @@ function vetementsBoutique(filtre) {
 function cabineHtml(zone) {
   const L = mesVets(S);
   if (!L.length) return `<p class="note">${SAC.vide}</p>`;
-  return `${compagnonHabille(habDe(S))}${onglets([['tout', VET_TXT.tout]].concat(ZONES_VET), zone, 'zone', 'cats zones')}<div class="fa-amis objets">${L.filter(([k]) => zone === 'tout' || vetement(k).z === zone)
+  return `${compagnonHabille(habDe(S))}${onglets([['tout', VET_TXT.tout]].concat(ZONES_VET), zone, 'zone', 'cats zones')}<div class="fa-amis objets">${L.filter(
+    ([k]) => zone === 'tout' || vetement(k).z === zone
+  )
     .map(
       ([k, c]) =>
         `<button type="button" class="fa-ami obj${porte(S, k, c) ? ' sel' : ''}" aria-pressed="${porte(S, k, c)}" data-essai="${k}|${c}">${surPre(vetImg(k, c))}<b>${nomVet(k)}<small>${COULEURS_VET[c].n}</small></b></button>`
@@ -109,7 +126,12 @@ function sacHtml(k, filtre, cabine) {
   if (k === 'vet') return cabineHtml(cabine.zone);
   const c = sacContenu(S, S.world, zoneVue()),
     garde = t => filtre === 'tous' || rayonDe(t) === filtre,
-    tous = c.ranges.map(d => d.t).concat(c.cadeaux.map(x => x.t), ...c.lieux.map(l => l.decors.map(d => d.t))),
+    tous = c.ranges
+      .map(d => d.t)
+      .concat(
+        c.cadeaux.map(x => x.t),
+        ...c.lieux.map(l => l.decors.map(d => d.t))
+      ),
     ranges = c.ranges.filter(d => garde(d.t)),
     cadeaux = c.cadeaux.filter(x => garde(x.t)),
     lieux = c.lieux.map(l => ({ i: l.i, decors: l.decors.filter(d => garde(d.t)) })).filter(l => l.decors.length),
@@ -119,7 +141,9 @@ function sacHtml(k, filtre, cabine) {
   return `${ligneFiltre(n, S.world, tous, filtre)}${
     ranges.length + cadeaux.length
       ? `<h4 class="rayon-t">${SAC.aPoser}</h4>${grille(
-          ranges.map(d => caseSac(d.t, d.c, SAC.poser, `data-poser="${d.id}"`)).concat(cadeaux.map(({ t, i }) => caseSac(t, 0, SAC.poser, `data-tr="${i}"`)))
+          ranges
+            .map(d => caseSac(d.t, d.c, SAC.poser, `data-poser="${d.id}"`))
+            .concat(cadeaux.map(({ t, i }) => caseSac(t, 0, SAC.poser, `data-tr="${i}"`)))
         )}`
       : ''
   }${lieux.map(l => `<h4 class="rayon-t">${esc(nomDuLieu(S, l.i))}</h4>${grille(l.decors.map(d => caseSac(d.t, d.c, SAC.ranger, `data-ranger="${d.id}"`, 1)))}`).join('')}`;
@@ -192,7 +216,9 @@ function shop(rayon = 'boutique', tab = 'decor', merci = false) {
           redraw(p);
         };
       $$('.objets svg.sur-pre').forEach(cadrerSurPre);
-      $$('.objets svg:not(.sur-pre):not(.vet-seul), .cats .pi svg').forEach(s => cadrerDessin(s, s.classList.contains('nourr') ? 0.32 : 0.12));
+      $$('.objets svg:not(.sur-pre):not(.vet-seul), .cats .pi svg').forEach(s =>
+        cadrerDessin(s, s.classList.contains('nourr') ? 0.32 : 0.12)
+      );
       $$('[data-d]').forEach(b => (b.onclick = () => objetPage(b.dataset.d)));
       $$('[data-poser]').forEach(b => (b.onclick = () => objetPage(null, { id: +b.dataset.poser })));
       $$('[data-tr]').forEach(b => (b.onclick = () => objetPage(null, { tr: +b.dataset.tr })));
@@ -228,7 +254,8 @@ const APERCU_H = 300 + ROAM;
 // Commun aux pages d'un objet et d'un vêtement : le panneau en bois du nom ; la rangée des couleurs ([clé, image, nom],
 // la choisie entourée de sauge ; plus de 3 : elles défilent, des points dessous) ; un nom long rétrécit pour que le
 // panneau tienne entre Retour et Fermer (comme sur la fiche d'un animal).
-const enseigne = nom => `<div class="fa-enseigne" aria-hidden="true"><span class="cordes"><i></i><i></i></span><h2>${nom}</h2></div>`;
+const enseigne = nom =>
+  `<div class="fa-enseigne" aria-hidden="true"><span class="cordes"><i></i><i></i></span><h2>${nom}</h2></div>`;
 const rangeeCouleurs = (L, choisie) =>
   `<div class="couleurs${L.length > 3 ? ' defile' : ''}">${L.map(([k, img, n]) => `<button type="button" class="coul" aria-pressed="${k === choisie}" data-coul="${k}">${img}<b>${n}</b></button>`).join('')}</div>${
     L.length > 3 ? `<div class="points-c" aria-hidden="true">${L.map(() => '<i></i>').join('')}</div>` : ''
@@ -253,7 +280,7 @@ function lierEnseigneCouleurs(etat) {
     vus();
   }
   const nom = document.querySelector('#pgBody .fa-enseigne h2');
-  for (let k = 28; nom.scrollWidth > nom.clientWidth && k > 19; ) nom.style.fontSize = --k + 'px';
+  for (let k = 28; nom.scrollWidth > nom.clientWidth && k > 19;) nom.style.fontSize = --k + 'px';
 }
 function objetPage(t, o = {}) {
   const sorti = o.id != null && S.decor.find(d => d.id === o.id);
@@ -343,7 +370,13 @@ ${rangeeCouleurs(
       };
       $('objOk').onclick = () => {
         if (achat && S.coins < prixDecor(t)) return;
-        placeDecor(S, achat ? { t, c, p: prixDecor(t) } : sorti ? { t, p: 0, id: sorti.id } : { t, p: 0, tr: o.tr }, pos[0], pos[1], z);
+        placeDecor(
+          S,
+          achat ? { t, c, p: prixDecor(t) } : sorti ? { t, p: 0, id: sorti.id } : { t, p: 0, tr: o.tr },
+          pos[0],
+          pos[1],
+          z
+        );
         save();
         voirLieu(z);
         home();
@@ -362,7 +395,15 @@ ${rangeeCouleurs(
 // ramène alors sur la carte, où le compagnon dit merci (retour du 19/12).
 function vetPage(k, cadeau) {
   const v = vetement(k),
-    couleurs = () => [...new Set(couleursEnVenteDe(S, v).concat(mesVets(S).filter(e => e[0] === k).map(e => e[1])))],
+    couleurs = () => [
+      ...new Set(
+        couleursEnVenteDe(S, v).concat(
+          mesVets(S)
+            .filter(e => e[0] === k)
+            .map(e => e[1])
+        )
+      )
+    ],
     etat = { defileC: 0 };
   let c = cadeau || couleurs().find(x => porte(S, k, x)) || couleurs()[0];
   const P = {
@@ -391,7 +432,7 @@ ${compagnonHabille(Object.assign({}, habDe(S), { [v.z]: [k, c] }), true)}`,
         else if (!acheterVet(S, k, c)) return;
         save();
         render(); // il se promène habillé ainsi sur la carte
-        if (cadeau && porte(S, k, cadeau)) return fermer(), toast(VET_TXT.merci);
+        if (cadeau && porte(S, k, cadeau)) return (fermer(), toast(VET_TXT.merci));
         redraw(P);
       };
     }

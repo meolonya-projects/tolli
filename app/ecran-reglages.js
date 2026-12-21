@@ -262,9 +262,13 @@ function settings() {
               .map(([k, [l]]) => `<button id="${k}">${l}</button>`)
               .join(
                 ''
-              )}</div><p class="note viv">Vivacité</p><div class="seg viv" role="tablist" aria-label="Vivacité">${Object.entries(VIVACITE)
+              )}</div><p class="note viv">Vivacité</p><div class="seg viv" role="tablist" aria-label="Vivacité">${Object.entries(
+              VIVACITE
+            )
               .map(([k, v]) => `<button role="tab" data-viv="${k}" aria-selected="${niveau(S) === v}">${v.n}</button>`)
-              .join('')}</div>${interrupteur('rapide', 'Animations rapides', S.rapide)}${interrupteur('kitTest', 'Kit de Noël', S.kitTest)}`
+              .join(
+                ''
+              )}</div>${interrupteur('rapide', 'Animations rapides', S.rapide)}${interrupteur('kitTest', 'Kit de Noël', S.kitTest)}`
           : ''
       }<p class="version" id="version">${APP} ${VERSION}</p>`,
     bind: () => {

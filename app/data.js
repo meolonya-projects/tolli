@@ -179,48 +179,6 @@ const SPEC = {
   hippo: { n: 'Hippocampe', w: 'lagon', food: 'microalgues', mv: 'swim', vis: 1 },
   etoile: { n: 'Étoile de mer', w: 'lagon', fe: 1, food: 'laitue', mv: 'still', vis: 1 }
 };
-// Équivalents réels (docs/sources.md) : kg mangés par animal. Sous-catégorie absente = pas de chiffre réel.
-// Viande : carcasse × part vendue quand connue (porc 95,5 kg × 86 %, bovin 308 × 66 %, ovin 20 × 76 %).
-const EQ = {
-  poulet: [['poule', 1.4, 'poulet', 'poulets']],
-  dinde: [['dinde', 7.4, 'dinde', 'dindes']],
-  canard: [['canard', 2, 'canard', 'canards']],
-  porc: [['cochon', 82, 'cochon', 'cochons']],
-  boeuf: [['vache', 203, 'bovin', 'bovins']],
-  agneau: [['agneau', 15, 'agneau', 'agneaux']],
-  mouton: [['mouton', 15, 'mouton', 'moutons']],
-  saumon: [['saumon', 3, 'saumon', 'saumons']],
-  thon: [['thon', 3.4, 'thon', 'thons']],
-  sardine: [
-    ['sardine', 0.012, 'sardine', 'sardines'],
-    ['maquereau', 0.25, 'maquereau', 'maquereaux']
-  ],
-  blanc: [
-    ['cabillaud', 1.1, 'cabillaud', 'cabillauds'],
-    ['colin', 0.42, 'colin', 'colins'],
-    ['sole', 0.15, 'sole', 'soles']
-  ],
-  truite: [['truite', 0.165, 'truite', 'truites']],
-  crevettes: [['crevette', 0.01, 'crevette', 'crevettes']],
-  coquillages: [
-    ['moule', 0.005, 'moule', 'moules'],
-    ['huitre', 0.0075, 'huître', 'huîtres']
-  ],
-  crabe: [
-    ['crabe', 0.175, 'tourteau', 'tourteaux'],
-    ['poulpe', 0.8, 'poulpe', 'poulpes']
-  ]
-};
-// Sous-catégories sans chiffre réel fiable : affichées sans nombre d'animaux dans Statistiques.
-const NOFIG = { veau: 'Veau' };
-const LAIT_VACHE = [8993 / 365, "jour de lait d'une vache", "jours de lait d'une vache"];
-const YEAR = {
-  oeufs: [300 / 365, "jour de ponte d'une poule", "jours de ponte d'une poule"],
-  laitvache: LAIT_VACHE,
-  fromvache: LAIT_VACHE,
-  chevre: [1027 / 365, "jour de lait d'une chèvre", "jours de lait d'une chèvre"],
-  brebis: [301 / 365, "jour de lait d'une brebis", "jours de lait d'une brebis"]
-};
 // Nourritures : leur nom (prix : PRIX_FRIANDISE) ; leur picto est dans dessin.js (PICTO.nourriture), boutique et fiche d'un animal.
 const FOOD = {
   graines: 'graines',

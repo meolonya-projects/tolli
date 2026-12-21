@@ -48,12 +48,16 @@ const albumHtml = monde => {
     monde,
     'monde',
     'marque-pages'
-  )}<div class="feuille"><div class="alb${monde === 'lagon' ? ' mer' : ''}">${[...new Set(V.filter(v => v.w === monde).map(v => v.r))]
+  )}<div class="feuille"><div class="alb${monde === 'lagon' ? ' mer' : ''}">${[
+    ...new Set(V.filter(v => v.w === monde).map(v => v.r))
+  ]
     .map(r => {
       const L = V.filter(v => v.r === r),
         vue = L.some(v => v.animaux.length);
       return `<section class="alb-robe">${
-        vue ? `<div class="alb-robe-t">${rubanRobe(r, r.niv, 'mini')}${pastilleNiveau(r.niv)}</div>` : `<div class="alb-robe-t"><p class="ruban mini cache"><span>${ALBUM.robeInconnue}</span></p></div>`
+        vue
+          ? `<div class="alb-robe-t">${rubanRobe(r, r.niv, 'mini')}${pastilleNiveau(r.niv)}</div>`
+          : `<div class="alb-robe-t"><p class="ruban mini cache"><span>${ALBUM.robeInconnue}</span></p></div>`
       }<div class="alb-l">${L.map(v =>
         v.animaux.length
           ? `<button type="button" class="vig" data-vig="${v.n}">${dessinVignette(v, v.animaux.length)}<b>${nomMembre({ t: v.r.e, m: v.m }, true)}</b></button>`
@@ -74,7 +78,13 @@ function pageVignette(n) {
     if (tri === 'lieu')
       return [...new Set(L.map(a => zoneDe(S, a)))]
         .sort((x, y) => x - y)
-        .map(z => `<h4 class="rayon-t">${esc(nomDuLieu(S, z))}</h4><ul class="vig-liste">${L.filter(a => zoneDe(S, a) === z).sort((x, y) => x.day - y.day || x.id - y.id).map(a => ligne(a)).join('')}</ul>`)
+        .map(
+          z =>
+            `<h4 class="rayon-t">${esc(nomDuLieu(S, z))}</h4><ul class="vig-liste">${L.filter(a => zoneDe(S, a) === z)
+              .sort((x, y) => x.day - y.day || x.id - y.id)
+              .map(a => ligne(a))
+              .join('')}</ul>`
+        )
         .join('');
     L.sort(tri === 'nom' ? (x, y) => x.name.localeCompare(y.name, 'fr') : (x, y) => y.day - x.day || y.id - x.id);
     return `<ul class="vig-liste">${L.map(a => ligne(a, true)).join('')}</ul>`;
@@ -108,7 +118,9 @@ const histoireRobe = r => {
   const vie = vieDe(r);
   return r.d || r.surnom || vie
     ? `<section class="card sr-livre">${r.surnom ? `<p class="sr-surnom">${esc(r.surnom)}</p>` : ''}${
-        vie ? `<p class="sr-vie">${picto('autres', 'pousse')}${vie === 'toujours' ? FICHE.immortel : FICHE.vie(vie)}</p>` : ''
+        vie
+          ? `<p class="sr-vie">${picto('autres', 'pousse')}${vie === 'toujours' ? FICHE.immortel : FICHE.vie(vie)}</p>`
+          : ''
       }${r.d ? `<p class="sr-txt">${insecables(esc(r.d))}</p>` : ''}</section>`
     : '';
 };
@@ -119,7 +131,8 @@ function ficheRobe(r, m) {
   page({
     title: FICHE.robe,
     sous: true,
-    html: () => `${carteRobe(r, m)}${h ? `<h4 class="fa-titre">${picto('autres', 'livre')}${FICHE.histoire}</h4>${h}` : ''}`,
+    html: () =>
+      `${carteRobe(r, m)}${h ? `<h4 class="fa-titre">${picto('autres', 'livre')}${FICHE.histoire}</h4>${h}` : ''}`,
     bind: () => centrerDessin(document.querySelector('#pgBody .fa-pre svg'))
   });
 }

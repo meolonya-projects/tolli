@@ -278,7 +278,8 @@ function takeName(self, lieu) {
   if (pris(name)) {
     const v = variant(name, pris);
     el.value = v;
-    $('nmsg').textContent = `${lieu ? LIEU.pris : `${taken(S, name, self).name} porte déjà ce joli nom.`} Et « ${v} » ?`;
+    $('nmsg').textContent =
+      `${lieu ? LIEU.pris : `${taken(S, name, self).name} porte déjà ce joli nom.`} Et « ${v} » ?`;
     return null;
   }
   return name;
@@ -301,7 +302,11 @@ const ligneChoix = (compte, lu, options, choisi) =>
 function centrerDessin(svg, g = svg, vertical = false) {
   const b = g.getBBox(),
     v = svg.viewBox.baseVal;
-  if (b.width) svg.setAttribute('viewBox', `${r2(b.x + b.width / 2 - v.width / 2)} ${vertical ? r2(b.y + b.height / 2 - v.height / 2) : v.y} ${v.width} ${v.height}`);
+  if (b.width)
+    svg.setAttribute(
+      'viewBox',
+      `${r2(b.x + b.width / 2 - v.width / 2)} ${vertical ? r2(b.y + b.height / 2 - v.height / 2) : v.y} ${v.width} ${v.height}`
+    );
 }
 // Pastille du niveau d'une robe (courante… légendaire), la même partout (fiche 01, temps 2).
 const pastilleNiveau = niv =>
@@ -419,7 +424,14 @@ const sceneComp = (m, c = comp(S)) =>
   }</svg>${m.coeurs ? [0, 1, 2].map(i => `<i class="sc-coeur" style="--i:${i}">${HEART_SVG}</i>`).join('') : ''}${
     m.zzz ? [0, 1, 2].map(i => `<i class="sc-z" style="--i:${i}">z</i>`).join('') : ''
   }`;
-const ETOILES_SCENE = [[30, 30], [90, 60], [140, 22], [210, 48], [320, 80], [250, 14]];
+const ETOILES_SCENE = [
+  [30, 30],
+  [90, 60],
+  [140, 22],
+  [210, 48],
+  [320, 80],
+  [250, 14]
+];
 const scene = (txt, m, avant = '') => {
   const c = comp(S);
   return `<div class="scene"><i class="sc-soleil"></i>${ETOILES_SCENE.map(([x, y], i) => `<i class="sc-etoile" style="left:${x}px;top:${y}px;--i:${i}"></i>`).join('')}<svg class="sc-colline" viewBox="0 0 360 92" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C90 6 200 20 260 34S340 46 360 38V92H0z" class="c1"/><path d="M0 62C80 44 170 48 240 58S330 70 360 62V92H0z" class="c2"/></svg><div class="sc-c" id="scComp">${sceneComp(m, c)}</div><div class="say sc-say"><div class="bub"><span class="nom">${esc(c.name)}</span><div class="dit">${avant}${phrases(txt)}</div></div></div></div>`;

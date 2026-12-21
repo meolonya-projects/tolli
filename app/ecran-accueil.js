@@ -30,7 +30,8 @@ const brouillonCompagnon = (t, c = {}) => ({ t, m: c.m || ALIAS[t], robe: c.robe
 // Le compagnon debout, sur son pré (fonds des cases, règles §7).
 const compagnonSurPre = (m, robe) => surPre(surDessin(animalSVG(m, 'debout', robe)));
 // Un toucher choisit : le bouton touché marqué, ses voisins non (sans redessiner la page : la liste garde sa place).
-const choisirBouton = b => b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+const choisirBouton = b =>
+  b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
 const pageCompagnon = (suite, etape, html, foot, bind) => ({
   title: COMPAGNON.titre,
   cls: 'aere',
@@ -52,7 +53,10 @@ function compEspece(d, suite) {
       1,
       () =>
         `${say(COMPAGNON.espece, null)}<div class="pick choix-comp">${['chat', 'chien']
-          .map(k => `<button class="item" data-esp="${k}" aria-pressed="${d.t === k}">${compagnonSurPre(ALIAS[k], 0)}<b>${SPEC[k].n}</b></button>`)
+          .map(
+            k =>
+              `<button class="item" data-esp="${k}" aria-pressed="${d.t === k}">${compagnonSurPre(ALIAS[k], 0)}<b>${SPEC[k].n}</b></button>`
+          )
           .join('')}</div>`,
       'compEsp',
       () => {
@@ -60,7 +64,8 @@ function compEspece(d, suite) {
           b =>
             (b.onclick = () => {
               choisirBouton(b);
-              if (d.t !== b.dataset.esp) Object.assign(d, brouillonCompagnon(b.dataset.esp, d.nomMain ? { name: d.name } : {}));
+              if (d.t !== b.dataset.esp)
+                Object.assign(d, brouillonCompagnon(b.dataset.esp, d.nomMain ? { name: d.name } : {}));
             })
         );
         $('compEsp').onclick = () => compForme(d, suite);
@@ -77,7 +82,8 @@ function compForme(d, suite) {
       2,
       () =>
         `${say(COMPAGNON.forme, null)}<div class="pick choix-comp${L.length === 3 ? ' p3' : ''}">${L.map(
-          ([m, n]) => `<button class="item" data-sil="${m}" aria-pressed="${d.m === m}">${compagnonSurPre(m, d.robe)}<b>${n}</b></button>`
+          ([m, n]) =>
+            `<button class="item" data-sil="${m}" aria-pressed="${d.m === m}">${compagnonSurPre(m, d.robe)}<b>${n}</b></button>`
         ).join('')}</div>`,
       'compForme',
       () => {
@@ -97,8 +103,12 @@ function compRobe(d, suite) {
       suite,
       3,
       () =>
-        `${say(COMPAGNON.robe, null)}<div class="apercu-comp" id="apercu">${apercuCompagnon(d)}</div><div class="robes-comp">${ROBES[d.t]
-          .map((r, i) => `<button data-robe="${i}" aria-pressed="${i === d.robe}">${carreRobe(r)}<i>${r.n}</i></button>`)
+        `${say(COMPAGNON.robe, null)}<div class="apercu-comp" id="apercu">${apercuCompagnon(d)}</div><div class="robes-comp">${ROBES[
+          d.t
+        ]
+          .map(
+            (r, i) => `<button data-robe="${i}" aria-pressed="${i === d.robe}">${carreRobe(r)}<i>${r.n}</i></button>`
+          )
           .join('')}</div>`,
       fin,
       () => {
@@ -122,7 +132,8 @@ function compNom(d, suite) {
     pageCompagnon(
       suite,
       4,
-      () => `${say(COMPAGNON.nom, null)}<div class="apercu-comp">${apercuCompagnon(d)}</div>${nameField(d.t, d.name, d.m, '')}`,
+      () =>
+        `${say(COMPAGNON.nom, null)}<div class="apercu-comp">${apercuCompagnon(d)}</div>${nameField(d.t, d.name, d.m, '')}`,
       'compOk',
       () => {
         bindName();
@@ -164,7 +175,9 @@ function ronde(svg, comp) {
     px = v => `${v.toFixed(1)}px`,
     halo = svg.querySelector('.halo-comp'),
     lights = svg.querySelectorAll('.light');
-  Object.entries({ cx, cy, rx: b.width / 2 + 9, ry: b.height / 2 + 2 }).forEach(([k, v]) => halo.setAttribute(k, v.toFixed(1)));
+  Object.entries({ cx, cy, rx: b.width / 2 + 9, ry: b.height / 2 + 2 }).forEach(([k, v]) =>
+    halo.setAttribute(k, v.toFixed(1))
+  );
   svg.querySelectorAll('.gath').forEach((el, i) => {
     const a = (i / n) * Math.PI * 2 - Math.PI / 2 + Math.PI / n,
       h = Math.PI * (1.08 + (i * 0.84) / (n - 1)),
@@ -176,7 +189,8 @@ function ronde(svg, comp) {
       dy = y - (s.y + s.height / 2);
     el.style.cssText = `--sx:${px(dx + Math.cos(a) * 60)};--sy:${px(dy + Math.sin(a) * 60)};--cx:${px(dx)};--cy:${px(dy)};--d:${(i * 0.12).toFixed(2)}s`;
     el.querySelector('.fade').style.setProperty('--m', m);
-    lights[i].style.cssText = `--cx:${px(x)};--cy:${px(y)};--hx:${px(cx + Math.cos(h) * 30)};--hy:${px(b.y - 21 + Math.sin(h) * 12)};--m:${m}`;
+    lights[i].style.cssText =
+      `--cx:${px(x)};--cy:${px(y)};--hx:${px(cx + Math.cos(h) * 30)};--hy:${px(b.y - 21 + Math.sin(h) * 12)};--m:${m}`;
   });
 }
 // La couche « plein » (découverte) sur toute la page : rayons, confettis et, en plus, extra (étoiles), partis du centre
@@ -216,8 +230,9 @@ function pageFete(b) {
         fin = () => {
           oterPlein();
           home();
-          if (veilleDue()) evening(); // hier à rattraper : comme à l'ouverture de l'app
-          else souvenirDuJour(), rappelDuJour();
+          if (veilleDue())
+            evening(); // hier à rattraper : comme à l'ouverture de l'app
+          else (souvenirDuJour(), rappelDuJour());
         };
       corps.dataset.niv = niv;
       corps.dataset.teinte = b.teinte;
@@ -345,8 +360,10 @@ function pageAllure() {
     cls: 'aere',
     close: false,
     must: true,
-    html: () => `${say(A.bulle, c)}<div class="allures n${L.length}">${L.map(([m]) => compagnonSurPre(m, A.apercu[m])).join('')}</div>`,
-    foot: () => `<button class="btn wide" id="choisir">${A.choisir}</button><button class="btn alt wide" id="tard">${A.tard}</button>`,
+    html: () =>
+      `${say(A.bulle, c)}<div class="allures n${L.length}">${L.map(([m]) => compagnonSurPre(m, A.apercu[m])).join('')}</div>`,
+    foot: () =>
+      `<button class="btn wide" id="choisir">${A.choisir}</button><button class="btn alt wide" id="tard">${A.tard}</button>`,
     bind: () => {
       $$('#pgBody .fa-pre svg.sur-pre').forEach(cadrerSurPre);
       $('choisir').onclick = () =>
@@ -389,7 +406,8 @@ function totalHabitude(c, v) {
   return `${Math.abs(v - n) < 1e-9 ? '' : 'environ '}${fmt(n)} ${c.uu} par semaine`;
 }
 // En-tête teinté d'une catégorie : l'animal de sa jauge dans une pastille blanche, puis le titre.
-const enteteHabitude = (c, titre) => `<i class="hab-ico"><svg viewBox="-16 -30 36 36">${gaugeIcon(c)}</svg></i><b>${titre}</b>`;
+const enteteHabitude = (c, titre) =>
+  `<i class="hab-ico"><svg viewBox="-16 -30 36 36">${gaugeIcon(c)}</svg></i><b>${titre}</b>`;
 // Une ligne-lien de la carte (« Détailler », « Voir le détail » avec un chevron ; « Revenir à un total » sans).
 const ligneLien = (attr, texte, chevron = true) =>
   `<button type="button" class="hab-lien${chevron ? '' : ' doux'}" ${attr}><span>${texte}</span>${chevron ? '<i aria-hidden="true">›</i>' : ''}</button>`;
@@ -412,7 +430,8 @@ function habitPage(draft, i = 0) {
           ? ''
           : S.mode[c.k] === 'd'
             ? `<p class="hab-det">Détaillé<small>${totalHabitude(c, catTotal(c.k, S.base))}</small></p>${ligneLien(`data-det="${c.k}"`, 'Voir le détail')}${ligneLien(`data-simple="${c.k}"`, 'Revenir à un total', false)}`
-            : stepper(c.k, S.total[c.k], 'Combien ?', frequenceRare(S.total[c.k]) ? c.uu : c.u) + (c.subs.length > 1 ? ligneLien(`data-det="${c.k}"`, 'Détailler') : '')
+            : stepper(c.k, S.total[c.k], 'Combien ?', frequenceRare(S.total[c.k]) ? c.uu : c.u) +
+              (c.subs.length > 1 ? ligneLien(`data-det="${c.k}"`, 'Détailler') : '')
       }</div></section>`,
     foot: () => `<button class="btn wide" id="go">Suivant</button>`,
     bind: () => {

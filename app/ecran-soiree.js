@@ -1,7 +1,7 @@
 // Soirée « Ma journée » : la question, la grille, puis la soirée de célébration (jauges, découvertes, nom, réussite).
 // Message de palier pour la bulle du compagnon : { m, coins }.
 const palMsg = p => ({
-  m: `Palier${p.length > 1 ? 's' : ''} ${p.map(x => x[0]).join(', ')} soirs !${p.some(x => x[2]) ? ' Un décor t\'attend dans tes cadeaux.' : ''}`,
+  m: `Palier${p.length > 1 ? 's' : ''} ${p.map(x => x[0]).join(', ')} soirs !${p.some(x => x[2]) ? " Un décor t'attend dans tes cadeaux." : ''}`,
   coins: palCoins(p)
 });
 const plantTxt = w => `Une plante a poussé ${esc(dansLieu(S, S.zone[w]))} !`;
@@ -56,11 +56,7 @@ function eveningPage(veille, replace, hi0) {
     hi = tuto
       ? TUTOS.monde.find(x => x.wait === 'soiree').t
       : hi0 ||
-        (veille
-          ? VEILLE.bulle
-          : retour(S) && !retourFete(S)
-            ? nouvelleRetour(S)
-            : COMP_HI[S.soirs % COMP_HI.length]);
+        (veille ? VEILLE.bulle : retour(S) && !retourFete(S) ? nouvelleRetour(S) : COMP_HI[S.soirs % COMP_HI.length]);
   const cats = gridCats(S),
     // Page d'hier (fiche 29) : « Oups ! » en tête de la bulle, le petit calendrier d'hier à côté de la question.
     oups = hi === VEILLE.bulle ? `<b class="oups">${VEILLE.oups}</b>` : '',
@@ -243,11 +239,18 @@ function reussitePage() {
   const R = S.soiree,
     L = R.libres,
     sp = R.surprise,
-    merci = L.length === 1 ? paquet(S, 'merci1', SOIR_COMP.merci1).replace('{n}', esc(L[0].name)) : L.length ? paquet(S, 'merci', SOIR_COMP.merci) : R.mots[1],
+    merci =
+      L.length === 1
+        ? paquet(S, 'merci1', SOIR_COMP.merci1).replace('{n}', esc(L[0].name))
+        : L.length
+          ? paquet(S, 'merci', SOIR_COMP.merci)
+          : R.mots[1],
     total = soireeGains(R),
     // Pièces trouvées en balade (fiche 13) : une ligne des gains (« Biscotte a trouvé des pièces sous un buisson »).
     poste = k =>
-      k === 'surprise' && sp ? esc(BALADE.pieces.replace('{n}', sp.who).replace(' {l}', sp.l ? ' ' + sp.l : '')) : SOIREE.pieces[k],
+      k === 'surprise' && sp
+        ? esc(BALADE.pieces.replace('{n}', sp.who).replace(' {l}', sp.l ? ' ' + sp.l : ''))
+        : SOIREE.pieces[k],
     apres = nouvelles(R),
     [id, txt] = apres.length ? ['suite', 'Suivant'] : boutonFin();
   const p = {
@@ -255,14 +258,15 @@ function reussitePage() {
     ciel: 'fete',
     must: true,
     // Fiche 29 : le compagnon saute de joie sous les rayons ; les gains sur un ticket doré, le total dedans.
-    html: () => `${scene(merci, SCENE.reussite)}<div class="fl">${
-      L.length
-        ? `<div class="sauves">${L.map(a => `<div class="sauve seq">${surPre(surDessin(artOf(arrivee(a))), SPEC[arrivee(a).t].w === 'lagon')}<b>${esc(a.name)}</b></div>`).join('')}</div>`
-        : ''
-    }<div class="ticket"><ul class="gains">${Object.entries(R.pieces)
-      .filter(([k, n]) => n && k !== 'sanct')
-      .map(([k, n]) => `<li class="seq"><span>${poste(k)}</span>${gain(n)}</li>`)
-      .join('')}</ul><p class="total seq" id="total">${gain(0)}</p></div></div>`,
+    html: () =>
+      `${scene(merci, SCENE.reussite)}<div class="fl">${
+        L.length
+          ? `<div class="sauves">${L.map(a => `<div class="sauve seq">${surPre(surDessin(artOf(arrivee(a))), SPEC[arrivee(a).t].w === 'lagon')}<b>${esc(a.name)}</b></div>`).join('')}</div>`
+          : ''
+      }<div class="ticket"><ul class="gains">${Object.entries(R.pieces)
+        .filter(([k, n]) => n && k !== 'sanct')
+        .map(([k, n]) => `<li class="seq"><span>${poste(k)}</span>${gain(n)}</li>`)
+        .join('')}</ul><p class="total seq" id="total">${gain(0)}</p></div></div>`,
     foot: () => `<button class="btn wide" id="${id}" hidden>${txt}</button>`,
     bind: () => {
       const on = el => el.classList.add('on'),
@@ -273,7 +277,14 @@ function reussitePage() {
       jouerSon('soiree');
       enchaine(p, [
         ...[...$$('.seq')].filter(el => el !== tot).map((el, i) => [i ? 450 : 150, () => on(el)]),
-        [500, vite => (on(tot), vite || jouerSon('pieces'), compte(tot.querySelector('.gainc').lastChild, 0, total, vite ? 0 : 1200, n => '+' + n))],
+        [
+          500,
+          vite => (
+            on(tot),
+            vite || jouerSon('pieces'),
+            compte(tot.querySelector('.gainc').lastChild, 0, total, vite ? 0 : 1200, n => '+' + n)
+          )
+        ],
         [1300, () => (tot.classList.add('fete'), etincelles(tot, 12, 48))],
         [600, () => ($(id).hidden = false)]
       ]);
@@ -309,7 +320,11 @@ function nouvelles(R) {
   return [
     sp && sp.k !== 'pieces' && [ARTS[sp.k](), surpriseTxt(sp), MERS[sp.k]()],
     R.pals.length && [(ART[deco] || ART.coffre)(), esc(palMsg(R.pals).m), !!deco && decorWorld(deco) === 'lagon'],
-    ...vets.map(([k, c]) => [VET_DESSIN.seul(vetement(k).z, k, c), esc(VET_TXT.cadeau.replace('{n}', comp(S).name).replace('{v}', vetement(k).palier.cadeau)), S.world === 'lagon']),
+    ...vets.map(([k, c]) => [
+      VET_DESSIN.seul(vetement(k).z, k, c),
+      esc(VET_TXT.cadeau.replace('{n}', comp(S).name).replace('{v}', vetement(k).palier.cadeau)),
+      S.world === 'lagon'
+    ]),
     ...R.plantes.map(w => [(w === 'lagon' ? ART.corail : ART.fleurs)(), plantTxt(w), w === 'lagon'])
   ].filter(Boolean);
 }
@@ -324,13 +339,19 @@ function nouvellesPage(apres) {
     must: true,
     html: () =>
       `${scene(mot, SCENE.nouvelles)}<div class="fl">${apres
-        .map(([a, t, m], i) => `<div class="nouv seq ${TEINTES_NOUV[i % TEINTES_NOUV.length]}">${surPre(surDessin(a), m)}<p>${t}</p></div>`)
+        .map(
+          ([a, t, m], i) =>
+            `<div class="nouv seq ${TEINTES_NOUV[i % TEINTES_NOUV.length]}">${surPre(surDessin(a), m)}<p>${t}</p></div>`
+        )
         .join('')}</div>`,
     foot: () => `<button class="btn wide" id="${boutonFin()[0]}">${boutonFin()[1]}</button>`,
     bind: () => {
       $(boutonFin()[0]).onclick = versFin;
       $$('#pgBody svg.sur-pre').forEach(cadrerSurPre);
-      enchaine(p, [...$$('.seq')].map((el, i) => [i ? 500 : 150, () => el.classList.add('on')]));
+      enchaine(
+        p,
+        [...$$('.seq')].map((el, i) => [i ? 500 : 150, () => el.classList.add('on')])
+      );
     }
   };
   return p;
@@ -349,7 +370,10 @@ function finSoiree() {
   cagnotte(de);
 }
 const aide = () =>
-  page({ title: 'Comment ça marche', html: () => `<ul class="aide">${AIDE.map(t => `<li>${phrases(t)}</li>`).join('')}</ul>` });
+  page({
+    title: 'Comment ça marche',
+    html: () => `<ul class="aide">${AIDE.map(t => `<li>${phrases(t)}</li>`).join('')}</ul>`
+  });
 // Confettis de la découverte (CONFETTIS, data.js) : semés sur toute la scène, chacun tombe de sa hauteur au temps --d.
 const confettis = (niv, combien) => {
   const cols = CONFETTIS.couleurs[niv];
@@ -362,7 +386,10 @@ const confettis = (niv, combien) => {
 // Grandes étoiles des robes rares et légendaires, l'une après l'autre à partir de delai (s).
 const etoilesNiveau = (niv, delai) =>
   (CONFETTIS.etoiles[niv] || [])
-    .map(([x, y, t], i) => `<svg class="conf-etoile" viewBox="-7 -7 14 14" style="left:${x}%;top:${y}%;width:${t}px;height:${t}px;fill:${CONFETTIS.couleursEtoiles[niv][i % CONFETTIS.couleursEtoiles[niv].length]};--d:${r2(delai + i * 0.25)}s">${SYMBOLE_NIVEAU.r}</svg>`)
+    .map(
+      ([x, y, t], i) =>
+        `<svg class="conf-etoile" viewBox="-7 -7 14 14" style="left:${x}%;top:${y}%;width:${t}px;height:${t}px;fill:${CONFETTIS.couleursEtoiles[niv][i % CONFETTIS.couleursEtoiles[niv].length]};--d:${r2(delai + i * 0.25)}s">${SYMBOLE_NIVEAU.r}</svg>`
+    )
     .join('');
 // Le ruban de la robe : « Robe » en petit devant son nom (découverte, Bienvenue).
 const rubanRobe = (r, niv, cls = '', style = '') =>
@@ -404,11 +431,15 @@ function decouverte(a) {
   };
   const revele = () =>
     `<p class="apres congrats decouv-t" style="${t(0.5)}">C'est ${nomMembre(a)} !</p>${
-      r ? `${rubanRobe(r, niv, 'apres', t(1))}<p class="apres decouv-niv" style="${t(1)}">${pastilleNiveau(niv)}</p>` : ''
+      r
+        ? `${rubanRobe(r, niv, 'apres', t(1))}<p class="apres decouv-niv" style="${t(1)}">${pastilleNiveau(niv)}</p>`
+        : ''
     }${
       v
         ? `<button type="button" class="apres decouv-album${neuve ? ' neuve' : ''}" id="histoire" style="${t(1.6)}"><span class="vig colle">${dessinVignette(v)}</span><span class="da-t"><b>${DECOUVERTE.saVignette}</b><em>${DECOUVERTE.voir}</em></span>${
-            neuve ? `<span class="tampon"><i class="eclat"></i><span class="tampon-c"><svg viewBox="-7 -7 14 14" aria-hidden="true">${SYMBOLE_NIVEAU.r}</svg><b>${DECOUVERTE.nouveau}</b></span></span>` : ''
+            neuve
+              ? `<span class="tampon"><i class="eclat"></i><span class="tampon-c"><svg viewBox="-7 -7 14 14" aria-hidden="true">${SYMBOLE_NIVEAU.r}</svg><b>${DECOUVERTE.nouveau}</b></span></span>`
+              : ''
           }</button>`
         : ''
     }`;
@@ -429,7 +460,8 @@ function decouverte(a) {
       centrerDessin(lib, lib.querySelector('.ani'), true);
       const vb = lib.viewBox.baseVal,
         pos = lib.querySelector('.caisse-pos');
-      if (pos) pos.setAttribute('transform', `translate(${r2(vb.x + vb.width / 2)} ${r2(vb.y + vb.height / 2 + 19.5)})`);
+      if (pos)
+        pos.setAttribute('transform', `translate(${r2(vb.x + vb.width / 2)} ${r2(vb.y + vb.height / 2 + 19.5)})`);
       oterPlein();
       const c = lib.getBoundingClientRect(),
         couche = document.createElement('div');
@@ -444,7 +476,8 @@ function decouverte(a) {
         $('revele').innerHTML = revele();
         corps.classList.add('libre');
         couche.classList.add('libre');
-        if ($('histoire')) $('histoire').onclick = e => (e.stopPropagation(), finir(), oterPlein(), ficheRobe(r, membreDe(a)));
+        if ($('histoire'))
+          $('histoire').onclick = e => (e.stopPropagation(), finir(), oterPlein(), ficheRobe(r, membreDe(a)));
       };
       // Déjà libérée (animations rapides, ou retour depuis « Sa robe ») : l'état final, directement.
       if (libere) {

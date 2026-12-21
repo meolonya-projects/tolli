@@ -137,7 +137,17 @@ function render() {
     const T = TRAITS[a.trait];
     g.innerHTML = `<g class="body">${corps(a, w)}</g>${T ? signeSVG(T.signe) : ''}<text class="tag" y="9">${esc(a.vis ? 'visiteur' : a.name)}</text>${isComp(a) && missionDue() ? MISSION_BULLE : ''}${a.vis ? '' : NUAGE_CALIN}`;
     L.appendChild(g);
-    const o = { a, g, body: g.firstChild, tag: g.querySelector('.tag'), tx: a.x, ty: a.y, wait: Math.random() * 60 * niveau(S).pause[1] * rythme(T).pause, ph: Math.random() * 6, dir: 1 };
+    const o = {
+      a,
+      g,
+      body: g.firstChild,
+      tag: g.querySelector('.tag'),
+      tx: a.x,
+      ty: a.y,
+      wait: Math.random() * 60 * niveau(S).pause[1] * rythme(T).pause,
+      ph: Math.random() * 6,
+      dir: 1
+    };
     // Caractère (fiche 13) : T, son signe (caché tant qu'il ne le suit pas) ; leg : la promenade en cours suit le caractère.
     // Une première pause d'une durée au hasard : les animaux ne partent pas tous ensemble (aucun autre tirage ici : la
     // flânerie est choisie au départ).
@@ -195,7 +205,9 @@ const encres = {};
 function encre(g, b) {
   const cle = g.innerHTML;
   if (encres[cle]) return encres[cle];
-  const els = [...g.querySelectorAll('path,ellipse,circle,rect')].filter(e => !e.closest('clipPath') && !e.classList.contains('ombre'));
+  const els = [...g.querySelectorAll('path,ellipse,circle,rect')].filter(
+    e => !e.closest('clipPath') && !e.classList.contains('ombre')
+  );
   if (!els.length || !els[0].isPointInFill) return (encres[cle] = b.width * b.height * 0.6);
   const N = 24,
     G = g.getCTM(),
@@ -204,7 +216,16 @@ function encre(g, b) {
   for (let i = 0; i < N; i++)
     for (let j = 0; j < N; j++) {
       const p = new DOMPoint(b.x + ((i + 0.5) * b.width) / N, b.y + ((j + 0.5) * b.height) / N);
-      if (els.some((e, m) => { const q = p.matrixTransform(T[m]); return (e.getAttribute('fill') !== 'none' && e.isPointInFill(q)) || (e.hasAttribute('stroke') && e.isPointInStroke(q)); })) n++;
+      if (
+        els.some((e, m) => {
+          const q = p.matrixTransform(T[m]);
+          return (
+            (e.getAttribute('fill') !== 'none' && e.isPointInFill(q)) ||
+            (e.hasAttribute('stroke') && e.isPointInStroke(q))
+          );
+        })
+      )
+        n++;
     }
   return (encres[cle] = Math.max(1, (n / (N * N)) * b.width * b.height));
 }
@@ -272,7 +293,11 @@ function majNuage(o) {
   let vu = veutCalin(o.a) && !o.vu;
   if (vu && !o.nuy) {
     const b = o.body.getBBox();
-    if (b.height) o.nuage.setAttribute('transform', `translate(${Math.round(b.x + b.width * 0.62)} ${(o.nuy = Math.round(b.y + 1))})`);
+    if (b.height)
+      o.nuage.setAttribute(
+        'transform',
+        `translate(${Math.round(b.x + b.width * 0.62)} ${(o.nuy = Math.round(b.y + 1))})`
+      );
     else vu = false;
   }
   if (o.nuageVu !== vu) o.nuage.setAttribute('visibility', (o.nuageVu = vu) ? 'visible' : 'hidden');
@@ -299,7 +324,15 @@ const aCote = (q, mv, w) => {
 const atteint = (o, p) => !!p && !dansTrou(p[0], p[1], VB.trous) && cheminLibre([o.a.x, o.a.y], p, VB.trous);
 // Une flânerie à la mesure de son caractère, à l'écart des autres.
 const flanerie = (o, mv, w) =>
-  flane(o.a, w, mv, VB.bas, actors.filter(q => q !== o).flatMap(q => [q.a, { x: q.tx, y: q.ty }]), VB.trous, rythme(o.T).pas);
+  flane(
+    o.a,
+    w,
+    mv,
+    VB.bas,
+    actors.filter(q => q !== o).flatMap(q => [q.a, { x: q.tx, y: q.ty }]),
+    VB.trous,
+    rythme(o.T).pas
+  );
 // Arrivée au bout d'une promenade (carte paisible, CALME dans data.js) : l'animal se pose longtemps, avec une pose
 // (assis, broute, regarde autour de lui) ; s'il suivait son caractère, il le montre (signe, pose, arrêt plus long).
 // Puis la promenade suivante est choisie : suivre un ami quelques fois (deux amis se rapprochent et se suivent un
@@ -330,11 +363,26 @@ function arrive(o, mv, w) {
   // Le caractère de temps en temps (TRAIT_P), et au moins une fois par CALME.montre secondes.
   if (a.trait != null && (Math.random() < TRAIT_P || o.sans > 60 * CALME.montre)) {
     // Pas d'attroupement autour d'un décor : un point déjà occupé par un autre animal (posé ou en route) est retiré une fois.
-    const occupe = p => p && actors.some(q => q !== o && Math.min(Math.hypot(q.a.x - p[0], q.a.y - p[1]), Math.hypot(q.tx - p[0], q.ty - p[1])) < CALME.ecart * 0.6),
-      vise = () => envie(a, w, mv, VB.bas, actors.map(q => q.a), S.decor.filter(d => d.z === zoneVue()));
+    const occupe = p =>
+        p &&
+        actors.some(
+          q =>
+            q !== o &&
+            Math.min(Math.hypot(q.a.x - p[0], q.a.y - p[1]), Math.hypot(q.tx - p[0], q.ty - p[1])) < CALME.ecart * 0.6
+        ),
+      vise = () =>
+        envie(
+          a,
+          w,
+          mv,
+          VB.bas,
+          actors.map(q => q.a),
+          S.decor.filter(d => d.z === zoneVue())
+        );
     // Câlins, farces (aller près d'un autre) et sieste, rêverie (sur place) n'en tiennent pas compte ; un caractère pas
     // montré depuis CALME.montre secondes non plus.
-    const libre = p => ['ami', 'voisin', 'reste'].includes(TRAITS[a.trait].but) || o.sans > 60 * CALME.montre || !occupe(p);
+    const libre = p =>
+      ['ami', 'voisin', 'reste'].includes(TRAITS[a.trait].but) || o.sans > 60 * CALME.montre || !occupe(p);
     let e = vise();
     if (e && !(libre(e) && atteint(o, e))) e = vise();
     if (e && libre(e) && atteint(o, e)) {
@@ -351,7 +399,10 @@ function arrive(o, mv, w) {
     }
   }
   // Aller voir un ami : moins souvent pour un caractère posé (sieste, rêverie) ; on n'entraîne pas un ami posé à suivre.
-  const ami = a.friends && a.friends.length && Math.random() < 0.4 / rythme(T).pause ? actors.find(q => q.a.id === pickOne(a.friends)) : null,
+  const ami =
+      a.friends && a.friends.length && Math.random() < 0.4 / rythme(T).pause
+        ? actors.find(q => q.a.id === pickOne(a.friends))
+        : null,
     p = ami && aCote(ami, mv, w);
   if (atteint(o, p)) {
     [o.tx, o.ty] = p;
@@ -362,7 +413,15 @@ function arrive(o, mv, w) {
 // Dessin de la pose pendant l'arrêt (fiche 14) : couché, souriant, son geste (il broute, picore, fait des bulles…), et pour
 // le compagnon assis, en boule, s'étire ; « dort » : couché, les yeux au repos. Toujours des poses d'animal. Redessiné
 // seulement quand la pose change ; debout sinon (et toujours en mouvement réduit).
-const POSE_DESSIN = { couche: 'couche', dort: 'couche', sourit: 'sourit', geste: 'geste', assis: 'assis', boule: 'boule', etire: 'etire' };
+const POSE_DESSIN = {
+  couche: 'couche',
+  dort: 'couche',
+  sourit: 'sourit',
+  geste: 'geste',
+  assis: 'assis',
+  boule: 'boule',
+  etire: 'etire'
+};
 function dessine(o) {
   const p = POSE_DESSIN[o.pose] || 'debout',
     yeux = o.pose === 'dort' ? 'repos' : '';

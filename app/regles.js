@@ -96,11 +96,16 @@ function nouvelleRetour(s, fete) {
     ),
     salut = fete ? '' : RETOUR.salut,
     j = aujourdhui(s),
-    tour = (L, n) => L[(n % L.length + L.length) % L.length];
+    tour = (L, n) => L[((n % L.length) + L.length) % L.length];
   // Le même jour, toujours la même phrase (la bulle de la soirée est redessinée) ; d'un jour à l'autre, elle change.
   if (paires.length && j % 2 === 0) {
     const [a, b] = tour(paires, s.soirs + j / 2);
-    return salut + tour(RETOUR.amis, j / 2).replace('{a}', a.name).replace('{b}', b.name);
+    return (
+      salut +
+      tour(RETOUR.amis, j / 2)
+        .replace('{a}', a.name)
+        .replace('{b}', b.name)
+    );
   }
   const k = paires.length ? Math.floor(j / 2) : j;
   if (sauves.length) return salut + tour(RETOUR.animal, k).replace('{n}', tour(sauves, s.soirs + k).name);
@@ -160,8 +165,7 @@ function bonusDuJour(s, j = aujourdhui(s)) {
 }
 // Invitation au questionnaire (fiche 11, point 8 ; AVIS, data.js) : le nombre de soirs atteint et pas encore invité
 // (s.avis, facultatif : les nombres déjà proposés), seulement s'il y a un lien ; sinon null.
-const avisDu = s =>
-  (LIENS.questionnaire && AVIS.soirs.find(n => s.soirs >= n && !(s.avis || []).includes(n))) || null;
+const avisDu = s => (LIENS.questionnaire && AVIS.soirs.find(n => s.soirs >= n && !(s.avis || []).includes(n))) || null;
 // Rappel doux de sauvegarde (fiche 11, point 3) : à partir de 7 soirs, une fois par mois au plus après le dernier rappel
 // ou la dernière copie (s.rappel, s.sauvee : jours, champs facultatifs).
 const rappelSauvegarde = (s, j = aujourdhui(s)) =>
@@ -245,7 +249,9 @@ const dansLieu = (s, i) => (s.zones[i].n || s.zones[i].propose ? 'dans ' + leLie
 // un lieu pas encore nommé : « sous la mer ».
 const leLieu = (s, i) => {
   const n = s.zones[i].n || s.zones[i].propose;
-  return n ? n.replace(/^(L[ae]s?) |^L(['’])/, (m, a, q) => (q ? 'l' + q : a.toLowerCase() + ' ')) : LIEU.dans[s.zones[i].w];
+  return n
+    ? n.replace(/^(L[ae]s?) |^L(['’])/, (m, a, q) => (q ? 'l' + q : a.toLowerCase() + ' '))
+    : LIEU.dans[s.zones[i].w];
 };
 // Zone d'un animal (le compagnon est dans la zone en cours du monde affiché).
 const zoneDe = (s, a) => (a.z != null ? a.z : s.zone[isComp(a) ? s.world : SPEC[a.t].w]);
@@ -351,7 +357,9 @@ const accueille = (s, w) => {
 function deuxLieuxPasPleins(s) {
   const w = 'ferme';
   s.world = w;
-  let i = lieuxFetes(s).filter(j => s.zones[j].w === w).pop();
+  let i = lieuxFetes(s)
+    .filter(j => s.zones[j].w === w)
+    .pop();
   if (i == null) {
     remplirLieu(s, w, ZONE_CIBLE[w]);
     i = fermerZone(s, w);
@@ -389,8 +397,6 @@ function changerDeLieu(s, id, i, t) {
   arriveeDans(s, i);
   return true;
 }
-// Où vit un animal (Animaux) : le nom de son lieu.
-const lieuDe = (s, a) => s.zones[zoneDe(s, a)].n;
 // Animaux sauvés (dans le jeu), compagnon et visiteurs non compris.
 const savedCount = s => s.animals.filter(a => a.saved).length;
 const isComp = a => !!SPEC[a.t].comp;
@@ -476,7 +482,8 @@ const inRoam = (w, mv, x, y, bas, trous) => {
 const cheminLibre = (p, q, trous = []) => {
   if (!trous.length) return true;
   const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 6));
-  for (let i = 0; i <= n; i++) if (dansTrou(p[0] + ((q[0] - p[0]) * i) / n, p[1] + ((q[1] - p[1]) * i) / n, trous)) return false;
+  for (let i = 0; i <= n; i++)
+    if (dansTrou(p[0] + ((q[0] - p[0]) * i) / n, p[1] + ((q[1] - p[1]) * i) / n, trous)) return false;
   return true;
 };
 function spot(mv, w, bas, trous) {
@@ -592,7 +599,8 @@ const suggest = (s, t, m = (MEMBRES[t] || [t])[0]) => {
 };
 // Lieux (fiche 10) : deux ne portent jamais le même nom (self : le lieu qu'on nomme, s'il a déjà un nom proposé) ; nom
 // proposé d'office parmi ceux de leur monde.
-const lieuPris = (s, n, self) => s.zones.some(z => z !== self && (z.n || z.propose) && norm(z.n || z.propose) === norm(n));
+const lieuPris = (s, n, self) =>
+  s.zones.some(z => z !== self && (z.n || z.propose) && norm(z.n || z.propose) === norm(n));
 const suggestLieu = (s, w) => libreDans(LIEU_NOMS[w], n => lieuPris(s, n));
 /* ================= soirée « Ma journée » ================= */
 // Repas évités d'une catégorie = 2 − min(2, moments où il y en avait) (règles §2).
@@ -679,7 +687,11 @@ function day(s, meals, veille, t) {
       const avoided = P.filter(([b]) => s.since[b.k] > 0),
         pl = avoided.length ? avoided : P,
         sw = pl.reduce((a, [b]) => a + s.since[b.k], 0);
-      const pick = ligneTiree(c, pl.map(([b]) => [b, s.since[b.k]]), P);
+      const pick = ligneTiree(
+        c,
+        pl.map(([b]) => [b, s.since[b.k]]),
+        P
+      );
       const k = pickOne(pick.sp.filter(especeSortie));
       arrivals.push({ k, c: c.k, ...tirage(s, k, ((s.soiree && s.soiree.ani) || []).concat(arrivals).map(arrivee)) });
       pl.forEach(([b]) => (s.since[b.k] = sw > U ? s.since[b.k] * (1 - U / sw) : 0));
@@ -802,7 +814,10 @@ const soireeEtape = s => s.soiree && s.soiree.etapes && s.soiree.etapes[s.soiree
 const soireeJauges = (s, i = s.soiree.i) =>
   Object.fromEntries(
     CATS.map(c => {
-      const e = s.soiree.etapes.slice(0, i).filter(x => x.t === 'jauge' && x.c === c.k).pop();
+      const e = s.soiree.etapes
+        .slice(0, i)
+        .filter(x => x.t === 'jauge' && x.c === c.k)
+        .pop();
       return [c.k, e ? e.a : s.soiree.de[c.k]];
     })
   );
@@ -957,7 +972,10 @@ function flane(a, w, mv, bas, loin = [], trous = [], k = 1) {
   for (let i = 0; i < 12; i++) {
     const ang = Math.random() * 2 * Math.PI,
       r = CALME.pas * k * (0.3 + 0.7 * Math.random()),
-      p = [+Math.max(x0, Math.min(x1, a.x + Math.cos(ang) * r)).toFixed(1), +Math.max(y0, Math.min(y1, a.y + Math.sin(ang) * r * 0.6)).toFixed(1)];
+      p = [
+        +Math.max(x0, Math.min(x1, a.x + Math.cos(ang) * r)).toFixed(1),
+        +Math.max(y0, Math.min(y1, a.y + Math.sin(ang) * r * 0.6)).toFixed(1)
+      ];
     if (dansTrou(p[0], p[1], trous) || !cheminLibre([a.x, a.y], p, trous)) continue;
     // Le point le plus à l'écart des autres parmi les essais : les animaux se répartissent sur toute la prairie.
     const d = Math.min(400, ...loin.map(o => Math.hypot(o.x - p[0], o.y - p[1])));
@@ -1059,11 +1077,16 @@ const kitOuvert = (k, j, essai) => {
 // Couleurs d'un décor en vente le jour j (indices dans COULEURS_DECOR) : celles de base, les « Plus » si l'offre existe,
 // celle d'un kit pendant ce kit.
 const couleursEnVente = (t, j, essai) =>
-  COULEURS_DECOR[t].map((c, i) => ((c.plus ? OFFRE_PLUS : !c.kit || kitOuvert(c.kit, j, essai)) ? i : -1)).filter(i => i >= 0);
+  COULEURS_DECOR[t]
+    .map((c, i) => ((c.plus ? OFFRE_PLUS : !c.kit || kitOuvert(c.kit, j, essai)) ? i : -1))
+    .filter(i => i >= 0);
 // Décors de la Boutique d'un monde en vente le jour j (DECOR, data.js : 5e champ) : un objet d'un kit seulement pendant
 // ce kit, un objet d'un lot à partir de sa sortie (LOTS), jamais un objet pas encore dessiné. Ce qui a été acheté reste à soi pour toujours (Mon sac, carte).
 const decorsEnVente = (w, j, essai) =>
-  DECOR[w].filter(([, , , , o = {}]) => !o.aDessiner && (!o.kit || kitOuvert(o.kit, j, essai)) && (!o.lot || j >= jourDate(LOTS[o.lot])));
+  DECOR[w].filter(
+    ([, , , , o = {}]) =>
+      !o.aDessiner && (!o.kit || kitOuvert(o.kit, j, essai)) && (!o.lot || j >= jourDate(LOTS[o.lot]))
+  );
 // Les décors en vente pour une partie (jour du jeu, interrupteur de test du kit).
 const enVente = (s, w = s.world) => decorsEnVente(w, aujourdhui(s), s.kitTest);
 /* ================= vêtements du compagnon (fiche 26, partie B) ================= */
@@ -1076,7 +1099,10 @@ const prixVet = k => PRIX_TAILLE[vetement(k).taille];
 const couleursVetEnVente = (v, j, essai) =>
   (v.palier && v.palier.seul) || (v.reserve === 'plus' && !OFFRE_PLUS) || (v.kit && !kitOuvert(v.kit, j, essai))
     ? []
-    : v.couleurs.concat(OFFRE_PLUS ? v.plus : [], v.kitCouleur && kitOuvert(v.kitCouleur, j, essai) ? [v.kitCouleur] : []);
+    : v.couleurs.concat(
+        OFFRE_PLUS ? v.plus : [],
+        v.kitCouleur && kitOuvert(v.kitCouleur, j, essai) ? [v.kitCouleur] : []
+      );
 // Les vêtements en vente pour une partie (jour du jeu, interrupteur de test du kit), dans l'ordre du catalogue.
 const vetementsEnVente = s => VETEMENTS.filter(v => couleursVetEnVente(v, aujourdhui(s), s.kitTest).length);
 const couleursEnVenteDe = (s, v) => couleursVetEnVente(v, aujourdhui(s), s.kitTest);
@@ -1134,7 +1160,8 @@ function inviterVet(s) {
   delete s.aPorter;
   return [L.length > 1 ? VET_TXT.invitePlusieurs : vetement(L[0][0]).palier.invite, L];
 }
-const decorWorld = t => (DECOR.lagon.some(d => d[0] === t) || ZONES.lagon.some(z => z.cadeau === t) ? 'lagon' : 'ferme');
+const decorWorld = t =>
+  DECOR.lagon.some(d => d[0] === t) || ZONES.lagon.some(z => z.cadeau === t) ? 'lagon' : 'ferme';
 // Un décor du catalogue (boutique, paliers, cadeaux des lieux) : tout autre décor est gardé hors du jeu (sauvegarde.js).
 const decorConnu = t =>
   !!decorBoutique(t) ||
@@ -1177,7 +1204,11 @@ const setSub = (s, id, v) => (s.base[id] = Math.max(0, Math.min(21, v)));
 // les crans du compteur (0, les fréquences de la plus rare à la plus courante, puis 1, 2, 3… jusqu'à max) ; le cran
 // suivant (sens +1) ou précédent (−1) d'une valeur ; la fréquence rare d'une valeur (null : une valeur par semaine).
 const parSemaine = ([x, par]) => x * PAR_SEMAINE[par];
-const crans = max => [0, ...FREQUENCES_RARES.map(parSemaine).reverse(), ...Array.from({ length: max }, (_, i) => i + 1)];
+const crans = max => [
+  0,
+  ...FREQUENCES_RARES.map(parSemaine).reverse(),
+  ...Array.from({ length: max }, (_, i) => i + 1)
+];
 const cranSuivant = (v, sens, max = 21) => {
   const C = crans(max);
   return sens > 0 ? (C.find(x => x > v + 1e-9) ?? C[C.length - 1]) : (C.filter(x => x < v - 1e-9).pop() ?? 0);
@@ -1189,7 +1220,9 @@ const auCran = (v, max = 21) => crans(max).reduce((b, x) => (Math.abs(x - v) < M
 // une fois par mois), sinon à l'an ([x, 'mois' | 'an']).
 const enMoisOuAn = v =>
   frequenceRare(v) ||
-  (v / PAR_SEMAINE.mois >= 1 - 1e-9 ? [Math.round(v / PAR_SEMAINE.mois), 'mois'] : [Math.max(1, Math.round(v / PAR_SEMAINE.an)), 'an']);
+  (v / PAR_SEMAINE.mois >= 1 - 1e-9
+    ? [Math.round(v / PAR_SEMAINE.mois), 'mois']
+    : [Math.max(1, Math.round(v / PAR_SEMAINE.an)), 'an']);
 // Caresse : un câlin compté par jour ; false si l'animal a déjà eu le sien.
 // Réaction à une caresse ou à un repas (fiche 13) : une des 3 de son groupe (REACTIONS, data.js), ou, rarement, la rare,
 // notée dans son journal la première fois. { t: texte avec le nom, anim, rare }.
@@ -1357,7 +1390,12 @@ function tirage(s, e, deja = []) {
 // animaux sauvés qui la remplissent.
 const vignettesAlbum = s => {
   const sauves = s.animals.filter(a => a.saved);
-  return VIGNETTES.map((v, i) => ({ ...v, n: i + 1, w: SPEC[v.r.e].w, animaux: sauves.filter(a => vignetteDe(a) === i + 1) })).filter(v => v.r.sortie);
+  return VIGNETTES.map((v, i) => ({
+    ...v,
+    n: i + 1,
+    w: SPEC[v.r.e].w,
+    animaux: sauves.filter(a => vignetteDe(a) === i + 1)
+  })).filter(v => v.r.sortie);
 };
 /* ================= stats ================= */
 function imp(o) {

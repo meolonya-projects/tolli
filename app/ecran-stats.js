@@ -93,7 +93,8 @@ const methode = () =>
     title: 'Méthode et limites',
     sous: true,
     // une phrase par ligne dans chaque point (phrases, pages.js)
-    html: () => `<h4>Calcul</h4><ul class="aide">
+    html: () =>
+      `<h4>Calcul</h4><ul class="aide">
  <li>Ce que tu n'as pas mangé chaque soir est compté par rapport à tes habitudes de départ (par semaine ÷ 7) ; un repas évité compte pour la moitié d'une journée.</li>
  <li>Pour ce que tu ne mangeais déjà plus, on utilise le repère des habitudes moyennes en France (par semaine : ${fmt(FAVG.oeufs, 1)} œufs, ${fmt(FAVG.viande, 1)} repas carnés, ${fmt(FAVG.poisson, 1)} de poisson, ${fmt(FAVG.laitiers)} portions de laitiers) : c'est une estimation.</li>
  <li>« Cette semaine » : la moyenne de tes 7 derniers soirs enregistrés.</li></ul>
@@ -107,5 +108,8 @@ const methode = () =>
  <li>Moules et huîtres ne sont pas comptées dans le CO₂, l'eau et les terres (pas de source).</li>
  <li>Poisson pêché (thon, sardine, maquereau, cabillaud, colin, sole, crabe, poulpe, calamar) : eau douce et terres à 0, puisque la pêche en mer n'en utilise pas ; CO₂ non compté faute de source fiable : on préfère sous-estimer. Le saumon, la truite et les crevettes, surtout d'élevage, gardent les chiffres de Poore et Nemecek.</li>
  <li>Ce sont des ordres de grandeur ; les chiffres au repère sont des estimations.</li>
- <li>Les animaux de tes mondes suivent une règle de jeu symbolique, à partir de tes repas végétaux.</li></ul>`.replace(/<li>(.*?)<\/li>/g, (m, t) => `<li>${phrases(t)}</li>`)
+ <li>Les animaux de tes mondes suivent une règle de jeu symbolique, à partir de tes repas végétaux.</li></ul>`.replace(
+        /<li>(.*?)<\/li>/g,
+        (m, t) => `<li>${phrases(t)}</li>`
+      )
   });

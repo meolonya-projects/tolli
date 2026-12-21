@@ -110,7 +110,11 @@ function toZones(s) {
 // nommé garde le sien ; le lagon encore caché sera nommé à son ouverture). Un sanctuaire qui attendait sa fête la garde :
 // le lieu suivant reste sans nom, il le reçoit à la fin de la fête. Le journal dit l'arrivée sans nom générique.
 function toNoms(s) {
-  const fete = new Set(lieuxFetes(s).filter(i => !s.zones[i].n).map(i => lieuSuivant(s, i)));
+  const fete = new Set(
+    lieuxFetes(s)
+      .filter(i => !s.zones[i].n)
+      .map(i => lieuSuivant(s, i))
+  );
   s.zones.forEach((z, i) => {
     if (!z.n && !fete.has(i) && (z.w === 'ferme' || s.lagon)) z.n = suggestLieu(s, z.w);
   });
@@ -225,14 +229,27 @@ function relirePartie(texte, t, ancienne = false) {
 // effacée qu'au premier enregistrement relu sans erreur. Parties mises de côté (COTE) : une partie illisible, qu'on n'a
 // pas pu convertir ou afficher, ou qu'il a fallu réparer, y est rangée intacte (pour « Retrouver ma partie », relue par
 // relirePartie) ; on ne les efface jamais.
+// Copies du jour (COPIE + 0, 1, 2) : une par jour, sur les trois derniers jours où l'on a joué, la partie telle qu'elle
+// était au premier enregistrement de la journée, écrite seulement après avoir été relue sans erreur, chacune sous sa
+// propre clé (une copie abîmée n'abîme pas les autres). Si la partie ne se relit plus, ou ne s'affiche plus, la copie
+// la plus récente qui se relit prend sa place (la partie abîmée est mise de côté, comme avant) ; sans copie lisible,
+// une nouvelle partie commence.
+// Deux onglets (ou deux fenêtres) : chacun retient le texte qu'il a lu ou écrit (dernier) ; si un autre onglet a
+// enregistré depuis, il n'écrase jamais sa partie : il est « périmé » et se recharge (game.js).
 const store = {
   KEY: 'monde-v3',
   OLD: 'monde-v2',
   SECOURS: 'monde-secours',
   COTE: 'monde-mis-de-cote',
+  COPIE: 'monde-copie-',
+  COPIES: 3,
   secours: false, // une copie de secours attend un enregistrement relu sans erreur
   bloque: false, // une copie n'a pas pu être écrite : la partie d'origine n'est jamais écrasée
   brut: null, // le texte de la partie chargée (mis de côté si son affichage échoue : abandonner)
+  dernier: null, // le texte de la partie tel que cet onglet l'a lu ou écrit en dernier
+  perime: false, // un autre onglet a enregistré la partie depuis : celui-ci ne l'écrase pas
+  copieDu: null, // jour de la copie du jour déjà écrite par cet onglet
+  essayees: [], // copies du jour déjà essayées à ce lancement (une copie qui ne s'affiche pas n'est pas reprise)
   // Accès au stockage : une erreur (stockage inaccessible, plein) n'interrompt jamais le jeu. lire : undefined si le
   // stockage ne répond pas ; ecrire, effacer : true si c'est fait.
   lire(k) {
@@ -285,9 +302,13 @@ const store = {
   load(t) {
     this.bloque = false;
     this.brut = null;
+    this.perime = false;
+    this.copieDu = null;
+    this.essayees = [];
     this.secours = this.lire(this.SECOURS) != null;
     let texte = this.lire(this.KEY),
       ancienne = false;
+    this.dernier = texte === undefined ? null : texte;
     if (texte == null) {
       texte = this.lire(this.OLD);
       ancienne = true;
@@ -296,34 +317,94 @@ const store = {
     const r = relirePartie(texte, t, ancienne);
     if (r.erreur) {
       // L'ancienne clé n'est jamais réécrite : elle reste telle quelle. Une partie illisible et sa copie de secours
-      // sont mises de côté avant qu'une nouvelle partie ne prenne leur place.
-      if (!ancienne) {
-        this.mettreDeCote(texte, r.erreur, t);
-        if (this.secours) this.mettreDeCote(this.lire(this.SECOURS), 'secours', t);
-      }
-      return fresh();
+      // sont mises de côté avant que la copie du jour la plus récente (ou une nouvelle partie) ne prenne leur place.
+      if (ancienne) return fresh();
+      this.mettreDeCote(texte, r.erreur, t);
+      if (this.secours) this.mettreDeCote(this.lire(this.SECOURS), 'secours', t);
+      return this.depuisCopie(t);
     }
     if (r.converti) this.copieDeSecours(texte);
     if (r.repare.length) this.mettreDeCote(texte, 'réparée', t);
     this.brut = texte;
     return r.s;
   },
-  // L'affichage de la partie chargée a échoué (game.js) : elle est mise de côté, une nouvelle partie commence.
+  // L'affichage de la partie chargée a échoué (game.js) : elle est mise de côté, la copie du jour suivante (ou une
+  // nouvelle partie) prend sa place.
   abandonner(t) {
     if (this.brut != null) this.mettreDeCote(this.brut, 'affichage', t);
     if (this.secours) this.mettreDeCote(this.lire(this.SECOURS), 'secours', t);
     this.brut = null;
+    return this.depuisCopie(t);
+  },
+  // Les copies du jour : [{ i, jour, texte }] (i : sa case), la plus récente d'abord (sans jour lisible : à la fin).
+  copies() {
+    const l = [];
+    for (let i = 0; i < this.COPIES; i++) {
+      const v = this.lire(this.COPIE + i),
+        n = v ? v.indexOf(':') : -1;
+      if (n > 0) l.push({ i, jour: +v.slice(0, n) || 0, texte: v.slice(n + 1) });
+    }
+    return l.sort((a, b) => b.jour - a.jour);
+  },
+  // La copie du jour la plus récente qui se relit, pas encore essayée à ce lancement ; sinon une nouvelle partie.
+  depuisCopie(t) {
+    for (const c of this.copies()) {
+      if (this.essayees.includes(c.texte)) continue;
+      this.essayees.push(c.texte);
+      const r = relirePartie(c.texte, t);
+      if (r.erreur) continue;
+      this.brut = c.texte;
+      return r.s;
+    }
     return fresh();
   },
+  // Copie du jour : au premier enregistrement de la journée (jour du téléphone), dans la case du jour, le texte que
+  // l'on vient d'enregistrer et de relire sans erreur. Une copie qui ne peut pas être écrite (stockage plein) laisse la
+  // précédente intacte.
+  copieDuJour(texte, t = Date.now()) {
+    const jour = Math.floor(t / 864e5);
+    if (this.copieDu === jour || relirePartie(texte, t).erreur) return;
+    this.copieDu = jour;
+    this.ecrire(this.COPIE + (jour % this.COPIES), jour + ':' + texte);
+  },
   // Enregistre l'état ; true si c'est fait. Une copie de secours en attente est effacée dès que la partie enregistrée
-  // est relue sans erreur.
-  save(s) {
-    if (this.bloque) return false;
+  // est relue sans erreur. Si un autre onglet a enregistré depuis (le texte enregistré n'est plus celui que cet onglet
+  // a lu ou écrit), ou si la partie a été effacée (données du site effacées par la personne), rien n'est écrit :
+  // l'onglet est périmé. Stockage plein : les copies du jour les plus anciennes laissent la place à la partie en cours
+  // (la plus récente est gardée).
+  save(s, t) {
+    if (this.bloque || this.perime) return false;
+    const ici = this.lire(this.KEY);
+    if (ici !== undefined && ici !== this.dernier) {
+      this.perime = true;
+      return false;
+    }
     const texte = JSON.stringify(s);
-    if (!this.ecrire(this.KEY, texte)) return false;
-    if (this.secours && this.lire(this.KEY) === texte && !relirePartie(texte).erreur && this.effacer(this.SECOURS))
-      this.secours = false;
+    let ok = this.ecrire(this.KEY, texte);
+    for (const c of this.copies().slice(1).reverse()) {
+      if (ok) break;
+      this.effacer(this.COPIE + c.i);
+      ok = this.ecrire(this.KEY, texte);
+    }
+    if (!ok) return false;
+    const relu = this.lire(this.KEY),
+      relue = relu === texte;
+    this.dernier = relu === undefined ? texte : relu;
+    if (this.secours && relue && !relirePartie(texte, t).erreur && this.effacer(this.SECOURS)) this.secours = false;
+    if (relue) this.copieDuJour(texte, t);
     return true;
+  },
+  // Demande au navigateur de ne jamais effacer la partie de lui-même pour faire de la place (stockage « persistant ») :
+  // sans question à la personne dans Chrome, Edge, Samsung Internet et Safari (dès la 17) ; pas dans Firefox, qui
+  // poserait une question. Une erreur ne gêne jamais le jeu.
+  proteger() {
+    try {
+      const m = navigator.storage;
+      if (!m || !m.persist || !m.persisted || /Firefox\//.test(navigator.userAgent)) return;
+      m.persisted()
+        .then(p => p || m.persist())
+        .catch(() => {});
+    } catch (e) {}
   }
 };
 // Code de sauvegarde (fiche 11, point 3 ; même format pour passer à l'app native) : « TOLLI1: » puis la partie en
@@ -336,7 +417,8 @@ const versBase64 = t => {
   for (let i = 0; i < b.length; i += 8192) x += String.fromCharCode(...b.subarray(i, i + 8192));
   return btoa(x);
 };
-const deBase64 = c => new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(c), ch => ch.charCodeAt(0)));
+const deBase64 = c =>
+  new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(c), ch => ch.charCodeAt(0)));
 const codePartie = s => CODE_PARTIE + versBase64(JSON.stringify(s));
 // Relit un code collé, un fichier ou le texte d'une partie mise de côté (fonction pure) : comme relirePartie, { s, ... }
 // ou { erreur: 'illisible' | 'conversion' }. Les espaces et retours à la ligne ajoutés en copiant sont ignorés.

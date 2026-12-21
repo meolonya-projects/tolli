@@ -8,10 +8,33 @@ let S = null;
 // avec douceur, une seule fois par ouverture de l'app (SAUVEGARDE_ECHEC).
 let echecSignale = false;
 const save = () => {
-  if (store.save(S) || echecSignale) return;
+  if (store.save(S)) return;
+  if (store.perime) return recharger();
+  if (echecSignale) return;
   echecSignale = true;
   toast(SAUVEGARDE_ECHEC);
 };
+// Deux onglets de Tölli (sauvegarde.js) : celui qui n'a pas la dernière partie ne l'écrase jamais ; il la relit en se
+// rechargeant, aussitôt s'il est caché, sinon à son prochain enregistrement ou quand on y revient.
+const recharger = () => location.reload();
+addEventListener('storage', e => {
+  if (e.key !== store.KEY && e.key !== null) return;
+  store.perime = true;
+  if (document.hidden) recharger();
+});
+addEventListener('focus', () => {
+  if (store.perime) recharger();
+});
+// App quittée, mise en arrière-plan ou fermée : la partie est enregistrée une dernière fois (sans attendre la prochaine
+// action), sauf si un autre onglet l'a enregistrée ou effacée depuis.
+const enregistrerEnPartant = () => {
+  if (S) store.save(S);
+};
+addEventListener('pagehide', enregistrerEnPartant);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) enregistrerEnPartant();
+  else if (store.perime) recharger();
+});
 const NAV_DO = {
   monde: null,
   animaux: () => animaux(),
@@ -68,12 +91,19 @@ const veilleDue = () => S.onb && comp(S) && !S.guide && !S.soiree && veilleOuver
 // Lancement, une fois les polices embarquées (polices.css) chargées : le premier dessin a toujours la bonne police (la
 // hauteur des textes change le cadrage de la carte), sans saut à l'écran ; quelques millisecondes, une seule fois.
 function lancer() {
-  try {
-    demarrer(store.load());
-  } catch (e) {
-    console.error(e);
-    demarrer(store.abandonner());
-  }
+  // Une partie qui ne s'affiche pas laisse la place à la copie du jour suivante (sauvegarde.js), puis à une nouvelle
+  // partie.
+  let s = store.load();
+  for (let essai = 0; ; essai++)
+    try {
+      demarrer(s);
+      break;
+    } catch (e) {
+      console.error(e);
+      if (essai > store.COPIES) throw e;
+      s = store.abandonner();
+    }
+  store.proteger();
   requestAnimationFrame(tick);
   mesureInstallation();
   // Au chargement : accueil ; compagnon manquant (ancienne sauvegarde) ; soirée en cours ; fête ; « Du nouveau ! » ;
