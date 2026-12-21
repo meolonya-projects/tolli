@@ -288,6 +288,8 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
    (partie 3) ; le dessin suit la taille de la jauge, les icônes gardent la même taille visuelle (centerIcons). */
 .jauges{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:4px 0 0}
 .nav.rond{border-radius:50%;color:var(--soft)}
+/* Statistiques et roue crantée : une pastille de couleur, comme les onglets choisis du menu (Monde sauge, Objets bois). */
+#statsBtn{color:#2C6A3A;background:#DDF1DF;border-color:#B4E4AE}#gear{color:#7A4A22;background:#F3E3D1;border-color:#EBC9A2}
 .stage{flex:1;position:relative;overflow:hidden;width:100%;max-width:560px;margin:0 auto}
 .stage>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .jauge{width:100%;aspect-ratio:1;border-radius:50%;border:0;background:var(--card);padding:2px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
@@ -299,32 +301,34 @@ details summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:32px}
 .dock.world .bascule{display:inline-flex;align-self:flex-end;gap:2px;margin:0 12px 12px;padding:3px;background:var(--card);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 12px -4px #0005}
 .bascule button{display:flex;align-items:center;justify-content:center;width:56px;height:48px;border:0;border-radius:999px;padding:0;background:none;color:var(--ink);font:800 var(--t-m)/1 Nunito,sans-serif;cursor:pointer}
 .bascule button svg{width:26px;height:30px;flex:none}
-.bascule button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.bascule button[aria-pressed=true]{background:#CDEBD0}
 /* Mission du soir (fiche 09) : petite bulle « … » au-dessus du compagnon sur la carte, qui flotte doucement. */
 .mbulle rect,.mbulle path{fill:var(--card);stroke:var(--second);stroke-width:1.2}.mbulle circle{fill:var(--soft)}
 .mbulle>g{animation:flotte 2.4s ease-in-out infinite}@keyframes flotte{50%{transform:translateY(-2px)}}
 .calme .mbulle>g{animation:none}
 .nuage path,.nuage circle{fill:var(--card);stroke:var(--soft);stroke-width:.8}.nuage .nc path{fill:#ff7a8a;stroke:none}
 .nuage>g{animation:flotte 2.6s ease-in-out infinite}.calme .nuage>g{animation:none}
-/* Menu du bas (fiche 28) : pictos pleins dans une pastille de la couleur de l'onglet choisi ; « Bilan du soir » au centre,
-   rond plat jaune tant qu'il reste un soir à raconter, beige clair une fois fait, son libellé dessous. */
+/* Menu du bas (fiche 28 ; pictos redessinés le 21/12 dans le style des objets) : au repos, tous du même gris ; l'onglet
+   choisi en couleurs dans une pastille de sa couleur. « Bilan du soir » au centre : rond jaune tant qu'il reste un soir à
+   raconter, beige clair une fois fait, une ombre douce dessous, son libellé dessous ; son assiette toujours en couleurs. */
 .tabbar{flex:none;display:grid;grid-template-columns:1fr 1fr 1.32fr 1fr 1fr;align-items:center;width:100%;max-width:560px;margin:0 auto;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(env(safe-area-inset-bottom,0px) + 4px);position:relative;z-index:2}
 .tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:var(--soft);font:700 var(--t-xs) Nunito,sans-serif;cursor:pointer;padding:2px 0 4px;min-height:64px}
 .tabbar .ic{display:grid;place-items:center;width:62px;height:42px;border-radius:21px}
 .tabbar .ic svg{width:38px;height:38px}
+.pnav{--f:#8E8E8E;--f2:#747474;--f3:#A8A8A8;--a:#5E5E5E;--l:#E6E6E6;--p:#C9C9C9;--eau:#B5B5B5;--o:#000;overflow:visible}
+.pnav .f{fill:var(--f)}.pnav .f2{fill:var(--f2)}.pnav .f3{fill:var(--f3)}.pnav .a{fill:var(--a)}.pnav .l{fill:var(--l)}.pnav .p{fill:var(--p)}.pnav .eau{fill:var(--eau)}.pnav .o{fill:var(--o);opacity:.13}
+#nav-monde[aria-current=page]{color:#2C6A3A}#nav-monde[aria-current=page] .ic{background:#DDF1DF}#nav-monde[aria-current=page] .pnav{--f:#5FB866;--f3:#9BD995;--a:#4F7F49;--l:#C8EFC4;--eau:#6DBFE0;--o:#2A5A20}
+#nav-shop[aria-current=page]{color:#7A4A22}#nav-shop[aria-current=page] .ic{background:#F3E3D1}#nav-shop[aria-current=page] .pnav{--f:#B5763F;--f2:#9A6232;--f3:#C98A4E;--a:#F6BC34;--l:#FFE58A;--o:#5A3D1E}
+#nav-animaux[aria-current=page]{color:#A4461C}#nav-animaux[aria-current=page] .ic{background:#FFE2D3}#nav-animaux[aria-current=page] .pnav{--f:#E39A5C;--p:#FFB3BF;--l:#FFE2C8;--o:#5A3D1E}
+#nav-soutien[aria-current=page]{color:#B02E4A}#nav-soutien[aria-current=page] .ic{background:#FFE0E6}#nav-soutien[aria-current=page] .pnav{--f:#FF7A8A;--f2:#EC5F72;--l:#FFD0D6;--o:#5A1E2A}
+.tabbar .big{gap:3px;color:var(--soft)}.tabbar .big .mot{white-space:nowrap}
+.tabbar .big .ic{width:74px;height:74px;margin-top:-32px;border-radius:50%;background:#EFE9DF;box-shadow:0 3px 8px -2px rgba(90,60,10,.35)}
+.tabbar .big .ic svg{width:48px;height:48px}
+.tabbar .big.glow{color:var(--ink)}.tabbar .big.glow .ic{background:var(--honey)}
+/* « Pas tout à fait » de la question du soir (fiche 29) : l'assiette au trait (ASSIETTE_PAS, dessin.js). */
 .pmenu{--s:#6B6152;--f:#A39784;--l:#E2DACD;overflow:visible}
 .pmenu *{stroke:var(--s);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
-.pmenu .f{fill:var(--f)}.pmenu .l{fill:var(--l)}.pmenu .l0{fill:var(--l);stroke:none}.pmenu .d{fill:var(--s);stroke:none}
-.pmenu .w{fill:#fff;stroke:none;opacity:.85}.pmenu .wl{fill:none;stroke:#fff;stroke-width:1.6;opacity:.8}.pmenu .wl0{fill:none;stroke:#fff;stroke-width:1.4;opacity:.9}
-.pmenu .fente{fill:none;stroke-width:1.1}.pmenu .bande{fill:none;stroke:var(--l);stroke-width:2.2}.pmenu .tige{fill:none;stroke-width:1.8}.pmenu .vague{fill:none;stroke-width:1.3}
-#nav-monde[aria-current=page]{color:#2C6A3A}#nav-monde[aria-current=page] .ic{background:#DDF1DF}#nav-monde[aria-current=page] .pmenu{--s:#2C6A3A;--f:#348446;--l:#B4E4AE}
-#nav-shop[aria-current=page]{color:#7A4A22}#nav-shop[aria-current=page] .ic{background:#F3E3D1}#nav-shop[aria-current=page] .pmenu{--s:#6E4020;--f:#B5763F;--l:#EBC9A2}
-#nav-animaux[aria-current=page]{color:#A4461C}#nav-animaux[aria-current=page] .ic{background:#FFE2D3}#nav-animaux[aria-current=page] .pmenu{--s:#A4461C;--f:#EE8757;--l:#FFD3BE}
-#nav-soutien[aria-current=page]{color:#B02E4A}#nav-soutien[aria-current=page] .ic{background:#FFE0E6}#nav-soutien[aria-current=page] .pmenu{--s:#B02E4A;--f:#EE6A80;--l:#FFC6D0}
-.tabbar .big{gap:3px;color:var(--soft)}.tabbar .big .mot{white-space:nowrap}
-.tabbar .big .ic{width:74px;height:74px;margin-top:-32px;border-radius:50%;background:#EFE9DF}
-.tabbar .big .ic svg{width:48px;height:48px}.tabbar .big .pmenu{--s:#8C8070;--f:#FFFDF9;--l:#E2DACD}
-.tabbar .big.glow{color:var(--ink)}.tabbar .big.glow .ic{background:var(--honey)}.tabbar .big.glow .pmenu{--s:#7A5410;--f:#FFFDF9;--l:#FFE7A6}
+.pmenu .f{fill:var(--f)}.pmenu .l{fill:var(--l)}.pmenu .wl0{fill:none;stroke:#fff;stroke-width:1.4;opacity:.9}.pmenu .fente{fill:none;stroke-width:1.1}
 /* Bulle du compagnon : tous les messages et la mission. Sur le monde, posée sur le bas de la carte ; sur une page, au-dessus du menu. */
 .dock{flex:none;position:relative;width:100%;max-width:560px;margin:0 auto}
 .flot{display:flex;flex-direction:column}.dock.world .flot{position:absolute;left:0;right:0;bottom:100%;pointer-events:none}.flot>*{pointer-events:auto}

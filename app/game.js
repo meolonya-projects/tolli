@@ -19,9 +19,9 @@ const NAV_DO = {
   shop: () => shop(),
   soutien: () => soutien()
 };
-// Menu du bas (fiche 28) : chaque picto dans sa pastille ; « Bilan du soir » au centre, rond plat, son libellé dessous.
+// Menu du bas (fiche 28) : chaque picto dans sa pastille ; « Bilan du soir » au centre, en rond, son libellé dessous.
 $('tabbar').innerHTML = MENU.map(([k, l]) => {
-  const ic = `<span class="ic"><svg class="pmenu" viewBox="0 0 32 32" aria-hidden="true">${NAV_ICON[k]}</svg></span>`;
+  const ic = `<span class="ic"><svg class="pnav" viewBox="0 0 32 32" aria-hidden="true">${NAV_ICON[k]}</svg></span>`;
   return `<button id="nav-${k}"${k === 'soir' ? ' class="big"' : ''}>${ic}<span class="mot">${l}</span></button>`;
 }).join('');
 MENU.forEach(

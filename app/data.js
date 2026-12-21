@@ -1644,7 +1644,7 @@ const SONS = {
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.38';
+const VERSION = '0.39';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 // Liens de l'app (fiche 11), chacun une seule valeur : l'adresse de contact (« Une idée, un souci ? », points 5) et le

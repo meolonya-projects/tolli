@@ -2341,20 +2341,30 @@ const OBJETS_ICO = {
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 9.5 5 4h14l2 5.5c0 1.4-1.1 2.5-2.5 2.5S16 10.9 16 9.5c0 1.4-1.1 2.5-2.5 2.5h-3C9.1 12 8 10.9 8 9.5 8 10.9 6.9 12 5.5 12S3 10.9 3 9.5z"/><path d="M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 20v-4.5h4V20"/></svg>',
   sac: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M5 9h14l-1 11H6zM8 9V7a4 4 0 0 1 8 0v2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M5 9h14l-1 11H6z"/></svg>'
 };
-// Pictos du menu du bas (fiche 28, maquettes validées le 20/12) : pleins, d'une seule couleur, comme les animaux de
-// Tölli : contour foncé (--s), ton principal (--f), ton clair (--l), reflet blanc ; couleurs dans style.css (.pmenu).
-// Monde : la colline (pousse, eau à mi-hauteur), la même sur terre et sous la mer ; Objets : le coffre ; Bilan du
-// soir : l'assiette et ses couverts ; Animaux : la patte ; Soutien : le cœur.
-const COLLINE = 'M2.6 25.4c0-7 6-12 13.4-12s13.4 5 13.4 12c0 1.4-1 2.4-2.4 2.4H5c-1.4 0-2.4-1-2.4-2.4z';
+// Pictos du menu du bas (fiche 28 ; redessinés le 21/12 dans le style des objets de la Boutique) : formes pleines et
+// rondes, sans contour, un reflet rond et une ombre plate dessous. Leurs tons sont des classes (.pnav, style.css) : gris
+// au repos, tous du même gris ; l'onglet choisi prend ses couleurs. Monde : la colline (pousse, eau), la même sur terre
+// et sous la mer ; Objets : le coffre ; Animaux : la patte ; Soutien : le cœur. Au centre, « Bilan du soir » : l'assiette
+// garnie et ses couverts, toujours en couleurs.
+const OMBRE_NAV = rx => `<ellipse cx="16" cy="28.6" rx="${rx}" ry="1.9" class="o"/>`;
 const NAV_ICON = {
-  monde: `<defs><clipPath id="navColline"><path d="${COLLINE}"/></clipPath></defs><path d="${COLLINE}" class="f"/><path clip-path="url(#navColline)" d="M1 20.6c2.2-1.4 4.4-1.4 6.6 0s4.4 1.4 6.4 0 4.4-1.4 6.4 0 4.4 1.4 6.6 0 4.4-1.4 6.6 0V30H1z" class="l"/><path d="M10 25c1.4.5 2.7.4 4-.4c2-1.4 4.4-1.4 6.4 0c1.3.9 2.6 1 4 .4" class="vague"/><path d="${COLLINE}" fill="none"/><path d="M16 13.6v-3" class="tige"/><ellipse cx="13.8" cy="8.4" rx="1.8" ry="3.1" transform="rotate(-40 13.8 8.4)" class="f"/><ellipse cx="18.2" cy="8.4" rx="1.8" ry="3.1" transform="rotate(40 18.2 8.4)" class="f"/><path d="M9 17.6a6.5 6.5 0 0 1 2.6-2" class="wl"/>`,
-  shop: '<path d="M4 15.4h24v10.2a2.4 2.4 0 0 1-2.4 2.4H6.4A2.4 2.4 0 0 1 4 25.6z" class="f"/><path d="M4 15.4v-2.6c0-4.2 3-7 6.4-7h11.2c3.4 0 6.4 2.8 6.4 7v2.6z" class="f"/><path d="M4 15.4h24" fill="none"/><path d="M9.6 5.9V28M22.4 5.9V28" class="bande"/><rect x="13.2" y="13" width="5.6" height="6.6" rx="1.8" class="l"/><circle cx="16" cy="16.6" r="1" class="d"/><path d="M7 9.6a4.4 4.4 0 0 1 2.2-2.4" class="wl"/>',
-  soir: '<circle cx="16" cy="16" r="10.2" class="f"/><circle cx="16" cy="16" r="6.6" class="l"/><path d="M12.4 13.4a4.6 4.6 0 0 1 2.4-2.2" class="wl0"/><path d="M2.2 5h5.2v5.2a1.9 1.9 0 0 1-1.4 1.8v13.4a1.2 1.2 0 0 1-2.4 0V12a1.9 1.9 0 0 1-1.4-1.8z" class="f"/><path d="M3.95 4.6v5M5.65 4.6v5" class="fente"/><path d="M28.6 5c-1.8.4-3 2.6-3 6.4v1.8h1.4v12.2a1.2 1.2 0 0 0 2.4 0V5.4z" class="f"/>',
+  monde:
+    OMBRE_NAV(12) +
+    '<path d="M3 26.6c0-7.4 5.8-13 13-13s13 5.6 13 13c0 .8-.6 1.4-1.4 1.4H4.4C3.6 28 3 27.4 3 26.6z" class="f"/><path d="M3.8 22.6c2-1 4.2-1 6.2 0s4 1 6 0 4-1 6 0 4.2 1 6.4 0c.4 1.2.6 2.6.6 4 0 .8-.6 1.4-1.4 1.4H4.4C3.6 28 3 27.4 3 26.6c0-1.4.3-2.8.8-4z" class="eau"/><circle cx="9.4" cy="18.4" r="1.8" class="l"/><rect x="15" y="9.6" width="2" height="4.6" rx="1" class="a"/><ellipse cx="13.2" cy="8.6" rx="2.4" ry="3.6" transform="rotate(-45 13.2 8.6)" class="f3"/><ellipse cx="18.8" cy="8.6" rx="2.4" ry="3.6" transform="rotate(45 18.8 8.6)" class="f"/>',
+  shop:
+    OMBRE_NAV(11.5) +
+    '<rect x="4.5" y="14" width="23" height="14" rx="3" class="f"/><path d="M4.5 15.4C4.5 9 9.6 5.6 16 5.6S27.5 9 27.5 15.4z" class="f3"/><rect x="4" y="13.2" width="24" height="3" rx="1.5" class="a"/><rect x="13.2" y="12.4" width="5.6" height="7" rx="2" class="a"/><circle cx="16" cy="16.6" r="1.2" class="f2"/><circle cx="9.2" cy="9.8" r="1.8" class="l"/>',
+  soir: '<path d="M.6 5.4v5.2c0 1 .5 1.6 1.2 1.8V26a1 1 0 0 0 2 0V12.4c.7-.2 1.2-.8 1.2-1.8V5.4z" fill="#B5763F"/><path d="M1.8 5v4M3.4 5v4" stroke="#8A5A30" stroke-width=".6"/><path d="M31.4 5c-1.6.4-2.6 2.6-2.6 6.4v1.8h1.2V26a1 1 0 0 0 2 0V5.4z" fill="#B5763F"/><g transform="translate(16.4 16.6) scale(.9) translate(-16 -16.6)"><circle cx="16" cy="17" r="13.4" fill="#FFFDF9"/><ellipse cx="16" cy="17.6" rx="12.6" ry="12" fill="none" stroke="#E2DACD"/><circle cx="16" cy="16.6" r="8.6" fill="#F3ECE0"/><path d="M10.4 15c1-3.6 5-5 7.6-3.2-1.6 3-4.8 4.4-7.6 3.2z" fill="#5FB866"/><path d="M11 14.4l5.6-1.8" stroke="#3F8A45" stroke-width=".7"/><circle cx="19.4" cy="18.2" r="3" fill="#E8655A"/><circle cx="19.4" cy="18.2" r="1.8" fill="#F38A7F"/><path d="M11.6 19.4l4.4 2.2" stroke="#F2A57C" stroke-width="2.4" stroke-linecap="round"/><circle cx="16.4" cy="13.4" r="1.4" fill="#F6BC34"/><circle cx="12.4" cy="10.4" r="1.6" fill="#fff" opacity=".9"/></g>',
   animaux:
-    '<path d="M16 15.6c4.6 0 8.4 4.6 8.4 8.2 0 2.8-2.2 4.2-4.6 4.2-1.6 0-2.4-.8-3.8-.8s-2.2.8-3.8.8c-2.4 0-4.6-1.4-4.6-4.2 0-3.6 3.8-8.2 8.4-8.2z" class="f"/><ellipse cx="5.6" cy="14.2" rx="2.9" ry="3.6" transform="rotate(-24 5.6 14.2)" class="f"/><ellipse cx="11.4" cy="7.6" rx="3" ry="3.9" transform="rotate(-8 11.4 7.6)" class="f"/><ellipse cx="20.6" cy="7.6" rx="3" ry="3.9" transform="rotate(8 20.6 7.6)" class="f"/><ellipse cx="26.4" cy="14.2" rx="2.9" ry="3.6" transform="rotate(24 26.4 14.2)" class="f"/><ellipse cx="16" cy="23.6" rx="4" ry="2.6" class="l0"/><ellipse cx="11" cy="6.4" rx=".9" ry="1.3" class="w"/><ellipse cx="20.2" cy="6.4" rx=".9" ry="1.3" class="w"/>',
+    OMBRE_NAV(9) +
+    '<path d="M16 15c4.8 0 8.6 4.6 8.6 8.4 0 2.8-2.2 4.4-4.6 4.4-1.7 0-2.5-.9-4-.9s-2.3.9-4 .9c-2.4 0-4.6-1.6-4.6-4.4 0-3.8 3.8-8.4 8.6-8.4z" class="f"/><ellipse cx="5.8" cy="14" rx="3.2" ry="3.9" transform="rotate(-24 5.8 14)" class="f"/><ellipse cx="11.4" cy="7.4" rx="3.3" ry="4.2" transform="rotate(-8 11.4 7.4)" class="f"/><ellipse cx="20.6" cy="7.4" rx="3.3" ry="4.2" transform="rotate(8 20.6 7.4)" class="f"/><ellipse cx="26.2" cy="14" rx="3.2" ry="3.9" transform="rotate(24 26.2 14)" class="f"/><ellipse cx="16" cy="22.8" rx="4.4" ry="3" class="p"/><circle cx="10.6" cy="6" r="1.3" class="l"/><circle cx="19.8" cy="6" r="1.3" class="l"/>',
   soutien:
-    '<path d="M16 28s-12-6.8-12-15.2a6.4 6.4 0 0 1 12-3.2 6.4 6.4 0 0 1 12 3.2C28 21.2 16 28 16 28z" class="f"/><path d="M8.4 11a3.4 3.4 0 0 1 3-1.6" class="wl"/><path d="M16 21.4c-2-1.2-3.8-2.8-3.8-4.7a2 2 0 0 1 3.8-.9 2 2 0 0 1 3.8.9c0 1.9-1.8 3.5-3.8 4.7z" class="l0"/>'
+    OMBRE_NAV(8) +
+    '<path d="M16 27.4S3.6 20.6 3.6 12.4a6.4 6.4 0 0 1 12.4-2.4 6.4 6.4 0 0 1 12.4 2.4c0 8.2-12.4 15-12.4 15z" class="f"/><path d="M16 27.4S3.6 20.6 3.6 12.4c0-1 .2-1.9.5-2.7 1.4 7.4 7.6 12.6 11.9 14.8 4.3-2.2 10.5-7.4 11.9-14.8.3.8.5 1.7.5 2.7 0 8.2-12.4 15-12.4 15z" class="f2"/><circle cx="9.4" cy="10.8" r="2.2" class="l"/>'
 };
+// « Pas tout à fait » de la question du soir (fiche 29) : l'assiette du menu dessinée avant le 21/12, au trait, en pêche.
+const ASSIETTE_PAS = '<circle cx="16" cy="16" r="10.2" class="f"/><circle cx="16" cy="16" r="6.6" class="l"/><path d="M12.4 13.4a4.6 4.6 0 0 1 2.4-2.2" class="wl0"/><path d="M2.2 5h5.2v5.2a1.9 1.9 0 0 1-1.4 1.8v13.4a1.2 1.2 0 0 1-2.4 0V12a1.9 1.9 0 0 1-1.4-1.8z" class="f"/><path d="M3.95 4.6v5M5.65 4.6v5" class="fente"/><path d="M28.6 5c-1.8.4-3 2.6-3 6.4v1.8h1.4v12.2a1.2 1.2 0 0 0 2.4 0V5.4z" class="f"/>';
+const PICTO_PAS = `<svg viewBox="0 0 32 32" class="pmenu" aria-hidden="true">${ASSIETTE_PAS}</svg>`;
 // Soirée plus vivante (fiche 29, maquettes validées le 20/12) : un picto par moment de la journée (MOMENTS, data.js) dans
 // la grille ; sur les deux réponses de la question, une pousse (« Oui ! ») et l'assiette du menu en pêche (« Pas tout à
 // fait »).
@@ -2368,7 +2378,6 @@ const PICTO_MOMENT = {
 };
 const PICTO_OUI =
   '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" class="fond"/><path d="M24 38V24" class="tige"/><path d="M24 26c-8 0-12-5-12-12 8 0 12 4 12 12z" class="f1"/><path d="M24.6 23.4c0-7.4 4.2-12 13.4-12 0 7.4-4.4 12-13.4 12z" class="f2"/></svg>';
-const PICTO_PAS = `<svg viewBox="0 0 32 32" class="pmenu" aria-hidden="true">${NAV_ICON.soir}</svg>`;
 // Bouton Statistiques en haut du monde (fiche 18) : une petite feuille qui pousse.
 const POUSSE =
   '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M11 21v-7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M11 14C6 14 3.5 11 3.5 6.5 8.5 6.5 11 9 11 14z"/><path d="M11.4 12.6c0-4.6 2.6-7.6 8.6-7.6 0 4.6-2.8 7.6-8.6 7.6z"/><path d="M7 21h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
