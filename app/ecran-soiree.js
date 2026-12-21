@@ -232,6 +232,7 @@ function plein(r) {
   const st = guideStep();
   scenePose(SCENE.plein, st && st.wait === 'bilan' ? '' : paquet(S, 'arrive', SOIR_COMP.arrive));
   r.classList.add('plein');
+  jouerSon('jauge');
   r.querySelector('.lab').insertAdjacentHTML('beforeend', `<span class="pill gold">${SOIREE.arrive}</span>`);
   etincelles(r.querySelector('.bar').parentNode);
 }
@@ -268,9 +269,11 @@ function reussitePage() {
         tot = $('total');
       $$('#pgBody svg.sur-pre').forEach(cadrerSurPre);
       $(id).onclick = apres.length ? () => page(nouvellesPage(apres), true) : versFin;
+      // Fiche 30 : les clochettes de « Belle soirée ! », puis la pluie de pièces quand le compteur monte (pas s'il est passé).
+      jouerSon('soiree');
       enchaine(p, [
         ...[...$$('.seq')].filter(el => el !== tot).map((el, i) => [i ? 450 : 150, () => on(el)]),
-        [500, vite => (on(tot), compte(tot.querySelector('.gainc').lastChild, 0, total, vite ? 0 : 1200, n => '+' + n))],
+        [500, vite => (on(tot), vite || jouerSon('pieces'), compte(tot.querySelector('.gainc').lastChild, 0, total, vite ? 0 : 1200, n => '+' + n))],
         [1300, () => (tot.classList.add('fete'), etincelles(tot, 12, 48))],
         [600, () => ($(id).hidden = false)]
       ]);
@@ -451,6 +454,7 @@ function decouverte(a) {
       }
       $('free').onclick = () => {
         libere = true;
+        jouerSon('liberer');
         lib.classList.add('free');
         $('free').hidden = true;
         reveler();

@@ -1607,11 +1607,44 @@ const BONUS_JOUR = {
   niveau: 'r',
   absence: 3 // la page du retour : dernière ouverture il y a au moins 3 jours (2 jours entiers sans ouvrir l'app)
 };
+// Sons (fiche 30, choisis par la porteuse le 20/12 en dix tours d'écoute) : des clochettes fabriquées par le téléphone
+// (Web Audio : aucun fichier), seulement aux beaux moments, jamais sur un bouton. Une note = [départ en s, note MIDI
+// (72 = do, 84 = do aigu), durée en s, volume] ; etincelles = petites notes au hasard (toujours les mêmes) de la gamme
+// pentatonique entre deux notes. Les joue : jouerSon, sons.js ; coupés par l'interrupteur « Sons » des Réglages (S.sons).
+const SONS = {
+  // Timbre d'une clochette : [multiple de la note, force, attaque en s, part de la durée].
+  timbre: [
+    [1, 0.8, 0.004, 1.6],
+    [2.76, 0.25, 0.003, 0.6],
+    [5.4, 0.08, 0.002, 0.3]
+  ],
+  // Libérer un animal : do mi sol mi do mi sol, puis un grand accord sur le do et un mi brillant au-dessus (tour 10, A).
+  liberer: {
+    notes: [
+      ...[84, 88, 91, 88, 84, 88, 91].map((n, i) => [i * 0.08, n, 0.32, 0.15]),
+      ...[79, 84, 88, 91, 96].map(n => [0.56, n, 1.2, 0.1]),
+      [0.56, 100, 0.8, 0.05]
+    ]
+  },
+  // Jauge pleine, « Un animal arrive ! » : un ding aigu et deux petites étincelles (« Ding étoilé »).
+  jauge: { notes: [[0, 96, 0.5, 0.2]], etincelles: { t: 0.04, nb: 2, duree: 0.08, bas: 108, haut: 115, vol: 0.05 } },
+  // Pièces (compteur de « Belle soirée ! », pièces qui arrivent sur Objets) : « Pluie de pièces ».
+  pieces: {
+    notes: [95, 100, 98, 103, 100, 105].map((n, i) => [i * 0.055, n, 0.35, 0.13 * (1 - i * 0.1)]),
+    etincelles: { t: 0.2, nb: 4, duree: 0.3, bas: 103, haut: 115, vol: 0.04 }
+  },
+  // « Belle soirée ! » : do mi sol qui montent, puis l'accord.
+  soiree: {
+    notes: [...[72, 76, 79].map((n, i) => [i * 0.16, n, 0.5, 0.2]), ...[72, 76, 79, 84].map(n => [0.55, n, 1.4, 0.13])]
+  },
+  // Caresse : « Petit rire ».
+  caresse: { notes: [88, 91, 88, 91, 96].map((n, i) => [i * 0.07, n, 0.25, 0.12]) }
+};
 // Textes (fiche 02, charte « Droit au but ») : une phrase courte par écran, compagnon en 10 mots au plus.
 const APP = 'Tölli';
 // Numéro de version (fiche 11, point 9) : la seule valeur ; le chiffre après le point augmente à chaque fiche
 // fusionnée, 1.0 pour la version web du 20/12. Affiché en bas des Réglages, donné par les testeurs avec leurs retours.
-const VERSION = '0.37';
+const VERSION = '0.38';
 // Logo de la charte (src/charte/, le seul endroit de la charte ; fiche 11) : premier écran d'accueil.
 const LOGO = 'charte/logo.svg';
 // Liens de l'app (fiche 11), chacun une seule valeur : l'adresse de contact (« Une idée, un souci ? », points 5) et le

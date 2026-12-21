@@ -25,6 +25,7 @@ function reagit(r, box, a) {
 function pet(a, box, p) {
   const r = box.getBoundingClientRect();
   hearts(box, r.width / 2, r.height / 2, 5);
+  jouerSon('caresse');
   // Des câlins à l'infini (décision du 2/12) : une réaction à chaque fois ; la fiche ne se redessine qu'au premier câlin du
   // jour (son cœur), pour que l'animal continue de réagir quand on en refait.
   const re = petAnimal(S, a);

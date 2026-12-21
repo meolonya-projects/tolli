@@ -236,6 +236,7 @@ function cagnotte(de) {
   const t = setTimeout(() => {
     nav.classList.add('recoit');
     etincelles(nav, 10, 34);
+    jouerSon('pieces');
     fin();
   }, 1350);
   setTimeout(() => addEventListener('pointerdown', fin, true), 0);

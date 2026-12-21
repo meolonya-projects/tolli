@@ -235,9 +235,9 @@ function viePrivee() {
 const TEST_ICI =
   location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || window.self !== window.top;
 const testVisible = () => S.test ?? TEST_ICI;
-// Un interrupteur du menu de test (id du bouton, libellé, état).
-const interrupteur = (id, l, on) =>
-  `<div class="inter"><span>${l}</span><button role="switch" id="${id}" aria-checked="${!!on}" aria-label="${l}"><i></i></button></div>`;
+// Un interrupteur (id du bouton, libellé, état ; classe en plus : « reglage » pour une ligne en carte, comme « Sons »).
+const interrupteur = (id, l, on, classe = '') =>
+  `<div class="inter ${classe}"><span>${l}</span><button role="switch" id="${id}" aria-checked="${!!on}" aria-label="${l}"><i></i></button></div>`;
 let touchersVersion = [];
 // Réglages : un moment à part (plein écran, Fermer) ; la section « Test » n'y est que si testVisible().
 let passVege = true; // « +7 jours », « +14 jours », « +1 mois » : journées végétales, ou au hasard selon les habitudes
@@ -245,7 +245,7 @@ function settings() {
   const p = {
     title: 'Réglages',
     html: () =>
-      `<div class="menu"><button class="btn alt wide" id="cam">Carte postale</button><button class="btn alt wide" id="plusAide">ⓘ Comment ça marche</button><button class="btn alt wide" id="sauver">${PARTIE.sauver}</button><button class="btn alt wide" id="retrouver">${PARTIE.retrouver}</button>${
+      `<div class="menu">${interrupteur('sons', 'Sons', sonsActifs(), 'reglage')}<button class="btn alt wide" id="cam">Carte postale</button><button class="btn alt wide" id="plusAide">ⓘ Comment ça marche</button><button class="btn alt wide" id="sauver">${PARTIE.sauver}</button><button class="btn alt wide" id="retrouver">${PARTIE.retrouver}</button>${
         LIENS.contact
           ? `<a class="btn alt wide lien" id="contact" href="mailto:${LIENS.contact}?subject=${encodeURIComponent(APP + ' ' + VERSION)}">${CONTACT_BOUTON}</a>`
           : ''
@@ -268,6 +268,12 @@ function settings() {
           : ''
       }<p class="version" id="version">${APP} ${VERSION}</p>`,
     bind: () => {
+      // Sons (fiche 30) : allumés au départ ; coupés, plus aucun son (champ facultatif S.sons).
+      $('sons').onclick = () => {
+        S.sons = !sonsActifs();
+        save();
+        redraw(p);
+      };
       $('cam').onclick = postcard;
       $('plusAide').onclick = aide;
       if ($('installGuide')) $('installGuide').onclick = guideInstall;
